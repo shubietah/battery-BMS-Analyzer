@@ -36,7 +36,7 @@ with logging and hard limits. It can also flash its own SMBus-bridge firmware on
 | **Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. Includes **Wake a sleeping pack**: a low, current-limited supply on PACK+/PACK− until the gauge answers. |
 | **Recover** | Load 3–9 reads of the same chip; every byte is taken by **majority vote**; uncertain bytes are reported; loaded files are never changed. "Flash-ready" needs 3+ agreeing reads and is still only a candidate. |
 | **Hardware firmware** | Detect, flash, verify and update the bridge firmware on an Arduino Uno / Nano or ESP32-C3 adapter. |
-| **Keys** | Your local key store (below). |
+| **Keys** | Your editable `keys.ini` and optional encrypted store (below). |
 | **Chips** | The honest table of what runs here vs what is handed off. |
 
 Priority path: **laptop packs (TI bq30 / bq40 family) over a CP2112**.
@@ -122,14 +122,39 @@ sketch for the C3; a shared hardware-independent protocol core with a host test 
 OpenBatteryInformation. You may flash a board with [OBI's flasher](https://github.com/mnh-jansson/open-battery-information)
 instead; that firmware is **GPL-3.0** and entirely separate from this project — only the text protocol crosses.
 
-## Local key store
+## Your keys: `keys.ini` and the optional encrypted store
 
-Starts **empty**. Holds only keys you typed (or, *only if you switch it on*, a key that **successfully unsealed** a
-pack — auto-save is off by default). Stored on your computer (`%APPDATA%\ShubietahBMS\keys.json` on Windows,
-`~/.config/shubietah-bms/keys.json` on Linux), **never uploaded and never part of the app**. Set a **master password**
-on the *Keys* tab to encrypt it (PBKDF2-HMAC-SHA256, 200 000 iterations, encrypt-then-MAC, standard library only);
-without one the file is plain JSON and the app says so. These are your own authorised keys — do not collect keys from
-other people's packs.
+Both start **empty**, are **local to your computer**, and are **never uploaded, never bundled with the app and never
+committed** (`keys.ini` is in `.gitignore`). They hold only keys **you** already have or enter yourself — there is no
+shipped or harvested list.
+
+**`keys.ini` — a text file you can edit by hand.** It lives **next to the app** (the exe's folder; the project folder
+when run from source; `BMS_KEYS_FILE` overrides the location; if that folder is not writable it falls back to
+`%APPDATA%\battery-BMS-Analyzer` / `~/.config/battery-BMS-Analyzer`). The app loads it at start-up, fills the Service
+tab's key boxes when the chip / pack id matches a row, and writes to it when you press **Save** (or when auto-save
+fires). Open it from the **Keys** tab (*Open keys file*), edit it in any editor, then press **Reload**.
+
+One row per line — `<chip>[:<pack id or serial>] = <unseal key> [, <full-access key>]`:
+
+```
+# comments start with # or ;
+bq40z50:PACK-SN12345 = 0414 3672 , FFFF FFFF      # chip : pack serial = unseal key , full-access key
+tibqcustom:LAPTOP-A  = 1234 5678                  # no full-access key
+tibqcustom           = 9ABC DEF0                  # no pack id = the default for that chip
+```
+* `chip` is a profile id from the *Chips* tab (`bq40z50`, `tibqcustom`). The exact `chip:pack` row wins; otherwise the
+  chip-only row is used.
+* A key is **two 16-bit hex words** (`1234 5678` or `12345678`). A comma separates the unseal key from the full-access key.
+* A bad line is reported with its line number and skipped; it never stops the app. Your comments survive saves.
+* The file is **plain text** — keep it out of shared folders. A template with no keys is in `keys.ini.example`.
+
+**Encrypted store (optional).** Set a **master password** on the *Keys* tab to keep keys in an encrypted file instead
+(PBKDF2-HMAC-SHA256, 200 000 iterations, encrypt-then-MAC, standard library only; `%APPDATA%\ShubietahBMS\keys.json` or
+`~/.config/shubietah-bms/keys.json`). Choose where **Save** writes with *Save keys to*.
+
+**Auto-save (opt-in, off by default).** On the Service tab tick *Auto-save a key after it successfully unseals a pack*; a
+confirmed unseal key is saved with its pack id to whichever place *Save keys to* selects. Only keys of packs you are
+authorised to service belong in either place.
 
 ## Charge / discharge testing (SCPI)
 

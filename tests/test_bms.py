@@ -18,6 +18,7 @@ import bms_service as svc
 import bms_adapters as adapters
 import bms_scpi as scpi
 import hw_firmware as fw
+import bms_keysfile as kf
 import json, shutil, subprocess
 from bms_keystore import KeyStore
 
@@ -346,6 +347,46 @@ try:
 except ValueError:
     ok(True, "instrument voltage ceiling refuses a wake voltage above it")
 ok(not tr.output, "refused wake never switched the output on")
+
+
+# ---- keys.ini: hand-editable local keys file ---------------------------------------------------
+ents, errs = kf.parse("""# comment
+; another comment
+bq40z50:PACK-1 = 0414 3672 , FFFF FFFF
+TIBQCUSTOM = 1234 5678
+tibqcustom:My Pack = 04143672
+""")
+ok(not errs and len(ents) == 3, "keys.ini rows parse")
+ok(ents[1]["chip"] == "tibqcustom" and ents[1]["pack_id"] == "" and ents[1]["unseal"] == "1234 5678", "chip id is case-insensitive, no pack id = default row")
+ok(ents[2]["pack_id"] == "My Pack" and ents[0]["full"] == "FFFF FFFF", "pack id with a space and a full-access key")
+ok(kf.find(ents, "tibqcustom", "My Pack")["unseal"] == "04143672", "exact chip:pack row wins")
+ok(kf.find(ents, "tibqcustom", "unknown pack")["unseal"] == "1234 5678", "falls back to the chip-only row")
+ok(kf.find(ents, "bq40z50", "other") is None, "no row, no key (nothing is invented)")
+ents, errs = kf.parse("garbage line\nbq40z50 = zz zz\nbq40z50 = 0414\n = 1234 5678\nx = 1 2 3\nbq40z50 = 0414 3672 , FFFF FFFF , 1\nok = 0414 3672")
+ok(len(ents) == 1 and ents[0]["chip"] == "ok" and [e[0] for e in errs] == [1, 2, 3, 4, 5, 6], "bad lines are reported with line numbers and skipped")
+ok(kf.parse(open(os.path.join(HERE, "..", "keys.ini.example")).read()) == ([], []), "the shipped template contains no keys")
+ok("keys.ini" in open(os.path.join(HERE, "..", ".gitignore")).read().split(), "keys.ini is gitignored")
+with tempfile.TemporaryDirectory() as td:
+    kp = os.path.join(td, "sub", "keys.ini")
+    ok(kf.load(kp) == ([], []), "a missing keys file is simply empty")
+    ok(kf.upsert(kp, "tibqcustom", "1234 5678", "", "P1") == "added", "first save creates the file")
+    txt = open(kp).read()
+    ok(txt.startswith("# battery-BMS-Analyzer") and "tibqcustom:P1 = 1234 5678" in txt, "new file starts with the explanatory header")
+    with open(kp, "a") as fh:
+        fh.write("# my own note\nbq40z50:SN9 = 0414 3672 , FFFF FFFF\n")
+    ok(kf.upsert(kp, "tibqcustom", "ABCD 0123", "9999 8888", "p1") == "replaced", "same chip:pack (case-insensitive) is replaced")
+    ents, errs = kf.load(kp)
+    ok(not errs and len(ents) == 2 and kf.find(ents, "tibqcustom", "P1")["full"] == "9999 8888", "reloaded after upsert")
+    ok("# my own note" in open(kp).read(), "hand-written comments survive a save")
+    try:
+        kf.upsert(kp, "tibqcustom", "12", "", "bad"); ok(False, "invalid key must be refused")
+    except ValueError:
+        ok(True, "invalid key refused, file unchanged")
+    ok(kf.remove(kp, "tibqcustom", "P1") and not kf.remove(kp, "tibqcustom", "P1"), "remove deletes exactly one row")
+    ok(len(kf.load(kp)[0]) == 1 and "# my own note" in open(kp).read(), "other rows and comments untouched by remove")
+os.environ["BMS_KEYS_FILE"] = "/tmp/x/custom.ini"
+ok(kf.default_path() == "/tmp/x/custom.ini", "BMS_KEYS_FILE overrides the default location")
+del os.environ["BMS_KEYS_FILE"]
 
 # ---- provenance guardrails ------------------------------------------------------------------
 for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py"):
