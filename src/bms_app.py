@@ -20,6 +20,9 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bms_core as core
+from profile_ui import ProfileUI
+import bms_obi as obi
+import bms_profiles as profiles
 import bms_diagnostics as diagnostics
 import bms_service as svc
 import bms_adapters as adapters
@@ -37,7 +40,7 @@ import bms_keysfile as keysfile
 APP = "battery-BMS-Analyzer"
 
 
-class App:
+class App(ProfileUI):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -85,6 +88,7 @@ class App:
         # NLBA-style top-level tabs (layout idea only); the existing tools live inside them.
         info = self._nested(nb, "Battery Info")
         self._tab_read(info)
+        self._profile_tab(info)
         self._tab_registers(info)
         self._tab_scpi(nb)                       # Charge / Discharge (one tab: mode switch + limits)
         self._tab_calibrate(nb)
@@ -116,17 +120,33 @@ class App:
         return self._adapter_cb.get().split(" — ")[0]
 
     def connect(self):
+        if self.board_busy:
+            return messagebox.showinfo(APP, "Finish adapter operations first.")
+        if self.adapter:
+            return messagebox.showinfo(APP, "Disconnect the existing adapter first.")
+        self.profile_output("")
         self.clear_faults()
         try:
-            self.adapter = adapters.open_adapter(self._kind())
+            if self._kind() == "diy" and not os.environ.get("FWSTUDIO_BMS_FAKE"):
+                port = simpledialog.askstring(APP, "SMBus bridge serial port (not Makita OBI)",
+                                              initialvalue=self._fw_port_name() or os.environ.get("FWSTUDIO_DIY_PORT", ""))
+                if not port:
+                    return
+                from hw_adapters import DiyBridgeAdapter
+                self.adapter = DiyBridgeAdapter(port.strip())
+            else:
+                self.adapter = adapters.open_adapter(self._kind())
             info = self.adapter.probe()
             self.status.config(text="connected: " + info.get("detail", info.get("adapter", "")), foreground="#15803d")
         except Exception as e:  # noqa: BLE001
+            if self.adapter:
+                self.adapter.close()
             self.adapter = None
             self.status.config(text="not connected", foreground="#b45309")
             messagebox.showerror(APP, "Could not open the adapter:\n%s" % e)
 
     def disconnect(self):
+        self.profile_output("")
         if hasattr(self, "reset_txt"):
             self.clear_faults()
         self.stop_monitor()
@@ -257,6 +277,8 @@ class App:
         return keys
 
     def do_action(self, action, out=None):
+        if not self.allow_legacy_service():
+            return
         if out is None:
             out = self.service_txt
         if not self.accepted.get():
@@ -669,10 +691,15 @@ class App:
     def _tab_hwfw(self, nb):
         f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Hardware firmware")
-        ttk.Label(f, text="Flash or update the SMBus-bridge firmware on an Arduino Uno / Nano or ESP32-C3 adapter. "
-                  "CP2112 and TI EV2300/EV2400 adapters have fixed vendor firmware and need no flashing. Only the "
-                  "adapter board is written — disconnect any battery pack first.", wraplength=800,
-                  foreground="#6b7280").pack(anchor="w")
+        ttk.Label(f, text="Adapter firmware only. Detach the pack and close all serial tools. Selecting another firmware "
+                  "replaces the current adapter function. CP2112 and EV2400 use their vendor tools.", wraplength=790).pack(anchor="w")
+        options = ttk.Frame(f)
+        options.pack(fill="x", pady=2)
+        self.fw_target = tk.StringVar(value="SMBus bridge")
+        ttk.Combobox(options, textvariable=self.fw_target, state="readonly", width=26,
+                     values=["SMBus bridge", "Makita OBI"]).pack(side="left")
+        self.old_nano = tk.BooleanVar(value=False)
+        ttk.Checkbutton(options, text="Legacy Nano bootloader (57600)", variable=self.old_nano).pack(side="left")
         self.fw_board = tk.StringVar(value="uno")
         self.fw_port = tk.StringVar()
         row = ttk.Frame(f)
@@ -697,7 +724,7 @@ class App:
         try:
             self.fw_man = hwfw.load_manifest()
             have = ", ".join("%s v%d" % (k, v["version"]) for k, v in self.fw_man["boards"].items()) or "none"
-            self.fw_info.config(text="Bundled firmware: " + have)
+            self.fw_info.config(text="SMBus bridge: " + have + "    •    Makita OBI: Uno / Nano 328P and ESP32-C3 (web release v1.1.0)")
         except Exception as e:  # noqa: BLE001
             self.fw_man = None
             self.fw_info.config(text="No bundled firmware manifest found (%s)" % e)
@@ -720,22 +747,25 @@ class App:
             self._fw_log("%s  %s  %s" % (p["port"], p["desc"], ("-> looks like " + p["note"]) if p["note"] else ""))
         guess = next((p for p in ports if p["board"]), ports[0])
         self.fw_port.set(guess["port"])
-        if guess["board"]:
-            self.fw_board.set(guess["board"])
+        self._fw_log("Confirm the board manually. USB IDs can be shared by different boards.")
 
     def _fw_port_name(self):
         return self.fw_port.get().split(" — ")[0].strip()
 
     def fw_read(self):
+        if self.board_busy or self.adapter:
+            return messagebox.showinfo(APP, "Disconnect the top adapter and wait for other operations.")
         port = self._fw_port_name()
         if not port:
             return messagebox.showinfo(APP, "Choose or detect a port first.")
         try:
+            if self.fw_target.get() == "Makita OBI":
+                return self._fw_log("ArduinoOBI firmware " + obi.read(port, version_only=True))
             v = hwfw.read_version(port)
         except Exception as e:  # noqa: BLE001
             return self._fw_log("could not talk to %s: %s" % (port, e))
         if not v:
-            return self._fw_log("No bridge reply: the board has no bridge firmware (or another firmware) — flash it.")
+            return self._fw_log("No bridge response. Check port, firmware selection and board.")
         bundled = (self.fw_man or {}).get("boards", {}).get(v["board"] or self.fw_board.get(), {}).get("version")
         st = hwfw.update_state(v["version"], bundled) if bundled else "unknown"
         self._fw_log("Installed: bridge firmware v%d (%s). %s" % (v["version"], v["board"] or "board not reported",
@@ -745,24 +775,42 @@ class App:
 
     def fw_flash(self):
         board, port = self.fw_board.get(), self._fw_port_name()
-        if not self.fw_man or not port:
-            return messagebox.showinfo(APP, "Choose a board and port (Detect) first.")
-        if not messagebox.askyesno(APP, hwfw.describe(board, port)):
+        target = self.fw_target.get()
+        if self.adapter or self.board_busy or self.sc_running:
+            return messagebox.showinfo(APP, "Stop scripts and disconnect the top adapter first.")
+        ports, reason = hwfw.list_ports()
+        if not port or not any(item["port"] == port for item in ports):
+            return messagebox.showwarning(APP, reason or "Detect and select a connected serial port.")
+        if target != "Makita OBI" and board not in (self.fw_man or {}).get("boards", {}):
+            return messagebox.showwarning(APP, "No SMBus bridge image for this board in this build.")
+        baud = 57600 if board == "uno" and self.old_nano.get() else None
+        if not messagebox.askyesno(APP, "Replace adapter firmware with %s on %s, %s?\n"
+                                   "Confirm exact board and bootloader, pack disconnected and all other tools closed. "
+                                   "Existing adapter firmware will be overwritten." % (target, hwfw.BOARD_NAMES[board], port)):
             return
-        self._fw_log("Flashing %s on %s …" % (board, port))
+        self.board_busy = True
+        self._fw_log("Updating %s on %s with %s…" % (board, port, target))
         def work():
+            def output(line):
+                self._post(lambda: self._fw_log(line))
             try:
-                res = hwfw.flash_and_verify(self.fw_man, board, port, True,
-                                            on_line=lambda l: self._post(lambda l=l: self._fw_log(l)))
-                msg = ("VERIFIED: board reports bridge firmware v%d." % res["got"]["version"]) if res["verified"] else \
-                      ("Flashed, but the version read-back did NOT match (wanted v%d, got %s). Unplug/replug and use "
-                       "'Read installed version'." % (res["want"], res["got"])) if res["ok"] else "Flash FAILED — see log."
-            except Exception as e:  # noqa: BLE001
-                msg = "Not flashed: %s" % e
-            self._post(lambda: self._fw_log(msg))
+                if target == "Makita OBI":
+                    msg = obi.update(board, port, True, on_line=output, baud=baud)
+                else:
+                    result = hwfw.flash_and_verify(self.fw_man, board, port, True, on_line=output, baud=baud)
+                    msg = ("Bridge verified v%d" % result["want"] if result["verified"] else
+                           "Bridge update unverified. Check the log and re-read the installed version.")
+            except Exception as exc:
+                msg = "Update incomplete or unverified. " + str(exc)
+            def finish():
+                self.board_busy = False
+                self._fw_log(msg)
+            self._post(finish)
         threading.Thread(target=work, daemon=True).start()
 
     def fw_fetch_esptool(self):
+        if getattr(sys, "frozen", False):
+            return self._fw_log("Install esptool externally and add esptool to PATH, then reopen the app.")
         if not messagebox.askyesno(APP, "Download esptool from PyPI with pip (needs internet)?"):
             return
         ok_, log = hwfw.fetch_esptool()
@@ -933,6 +981,8 @@ class App:
 
     # ---- lock status (TI family, read-type subcommand) ----
     def do_lock(self):
+        if not self.allow_legacy_service():
+            return
         if not self._need_adapter():
             return
         try:
@@ -1058,7 +1108,7 @@ class App:
         lines = ["Live DeviceName (SMBus 0x21): %s" % (live or "empty"),
                  "Local database: %s" % (("%s  (%s)" % (rec["chip"], rec["note"])) if rec else
                                           "no entry. Add one in Tools > Pinout > chip table (chips.user.txt).")]
-        if messagebox.askyesno(APP, "Also read the TI DeviceType / FirmwareVersion words?\n"
+        if self.profile.get() == profiles.DEFAULT and messagebox.askyesno(APP, "Also read the TI DeviceType / FirmwareVersion words?\n"
                                "This writes the documented read subcommands 0x0001/0x0002 to ManufacturerAccess. "
                                "Use it only on TI bq-family gauges."):
             try:
@@ -1300,6 +1350,8 @@ class App:
             try:
                 if not self.accepted.get():
                     messagebox.showwarning(APP, "Accept the authorised-servicing notice first.")
+                elif not self.allow_legacy_service():
+                    return
                 elif messagebox.askyesno(APP, "A script asks to run '%s' on chip %s.\nWrites go only to ManufacturerAccess (0x00).\nAllow?" % (name, self.chip.get())):
                     out["res"] = svc.run_action(self.adapter, self.chip.get(), name, self._collect_keys())
             except Exception as e:  # noqa: BLE001
@@ -1361,6 +1413,8 @@ class App:
         self.reset_txt.delete("1.0", "end")
 
     def read_faults(self):
+        if not self.allow_legacy_service():
+            return
         if not self._need_adapter():
             return
         if self.chip.get() != "bq40z50":

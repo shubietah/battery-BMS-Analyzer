@@ -1,10 +1,7 @@
 """battery-BMS-Analyzer — adapter-board firmware: detect, flash, verify, update.
 
-Only OUR OWN bridge firmware (firmware/, MIT) is flashed; nothing from OpenBatteryInformation or any other
-third-party firmware is bundled. Flashing talks to the adapter BOARD's bootloader over its USB serial port. It
-never touches a battery pack: do not connect a pack while flashing.
-
-CP2112 and TI EV2300/EV2400 adapters need no flashing (fixed vendor firmware) — the UI says so.
+The SMBus and OBI images are independent. Only adapter boards may be flashed.
+Disconnect the battery pack first. See bms_obi for OBI image verification.
 """
 import hashlib
 import json
@@ -102,10 +99,10 @@ def find_tool(name, extra_dirs=()):
         p = os.path.join(d, exe)
         if os.path.isfile(p):
             return [p]
-    w = shutil.which(name)
+    w = shutil.which(name) or (shutil.which("esptool.py") if name == "esptool" else None)
     if w:
         return [w]
-    if name == "esptool":
+    if name == "esptool" and not getattr(sys, "frozen", False):
         try:
             import esptool  # noqa: F401
             return [sys.executable, "-m", "esptool"]
@@ -121,7 +118,7 @@ def fetch_esptool(runner=subprocess.run):
 
 
 TOOL_HELP = {
-    "avrdude": "avrdude is not installed. Windows/Linux release builds bundle it. Otherwise: Linux `sudo apt install avrdude`; "
+    "avrdude": "avrdude is not installed. Linux `sudo apt install avrdude`; "
                "Windows: download from github.com/avrdudes/avrdude/releases and put avrdude.exe in the app's tools folder.",
     "esptool": "esptool is not installed. Click 'Fetch esptool' (pip install esptool) or run `pip install esptool`.",
 }
