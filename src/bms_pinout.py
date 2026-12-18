@@ -222,5 +222,6 @@ CONNECTOR_HELP = (
     "Sources (facts only, pin orders as listed there, nothing verified by this project):\n"
     "  PackProbe - https://powercartel.com/projects/packprobe/battery-connection/\n"
     "  pinouts.ru ThinkPad battery - https://pinouts.ru/Power/thinkpad_battery.shtml\n"
+    "  laptopu.ro community thread - https://www.laptopu.ro/community/other-laptop-battery-brand/more-battery-pinouts-including-corrections-please-update/\n"
     "Found a correction, or measured a new pack? Use Add to my database. Rows stay on your computer in "
     "pinouts.user.txt; to share them, open a pull request naming your source or measurement.")

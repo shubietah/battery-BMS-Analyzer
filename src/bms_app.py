@@ -914,6 +914,9 @@ class App:
             tv.insert("", "end", values=(c["name"], key, "EXECUTABLE here"))
         for fam, key, where in core.SVC_UNDOC:
             tv.insert("", "end", values=(fam, key, "reference / " + where))
+        for grp, names in core.CLONE_COMPAT.items():
+            tv.insert("", "end", values=("%s: %s" % (grp, ", ".join(names)), "n/a (vendor list of a clone adapter)",
+                                         "hardware-compatibility claim only; read/reference, NOT executable"))
 
 
     # ---- lock status (TI family, read-type subcommand) ----

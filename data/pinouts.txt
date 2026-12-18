@@ -5,6 +5,7 @@
 #
 # Sources:  PackProbe  = https://powercartel.com/projects/packprobe/battery-connection/  (pin order as listed there)
 #           pinouts.ru = https://pinouts.ru/Power/thinkpad_battery.shtml
+#           laptopu.ro = https://www.laptopu.ro/community/other-laptop-battery-brand/more-battery-pinouts-including-corrections-please-update/  (community thread; only rows stated there)
 #
 # Row:  brand ; part number ; number of pins ; pinout ; note (source)
 # Pinout: <symbol><pin>, comma separated:  - GND   + Vbat   C clock (SCL)   D data (SDA)   T thermistor
@@ -25,3 +26,8 @@ IBM ; 92P1087 ; 6 ; -1,T2,D3,C4,X5,+6 ; PackProbe, unverified
 IBM ; 42T4619 ; 8 ; +1,+2,X3,C4,D5,T6,-7,-8 ; PackProbe, unverified
 Samsung ; AA-PL2NC8B ; 8 ; -1,X2,-3,T4,D5,C6,+7,+8 ; PackProbe, unverified - PackProbe could not read data from these packs
 Lenovo ; ThinkPad 6-pin (generic) ; 6 ; +1,X2,C3,D4,T5,-6 ; pinouts.ru, unverified - 1 VCC, 2 key, 3 CLK, 4 DATA, 5 thermal (10k NTC to GND), 6 GND - no internal pull-ups on CLK/DATA
+Samsung ; AA-PB5NC6B ; 6 ; -1,X2,D4,C5,+6 ; laptopu.ro community, unverified
+HP ; SR04XL (HP OMEN) ; 8 ; +1,C3,D4,-8 ; laptopu.ro community, unverified - only these 4 pins were posted
+Dell ; 9T119 ; 8 ; -1,T3,T4,D6,C7,+8 ; laptopu.ro community, unverified - differs from the PackProbe row; pins 3 and 4 were posted as a group
+Asus ; A32-F82 ; 9 ; -1,T3,D4,C5,E6,E7,+9 ; laptopu.ro community, unverified - posted correction: 6 and 7 are CONT1/CONT2 system-present lines (to ground), 3 is a thermistor
+Acer ; AS09C71 ; 8 ; -1,D3,C4,T6,+8 ; laptopu.ro community, unverified

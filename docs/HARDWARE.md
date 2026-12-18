@@ -114,6 +114,16 @@ diagrams above show an optional **wake supply** (dashed red/black wires):
   can use a CP2112 or a DIY bridge instead.
 * No firmware to flash on these adapters.
 
+### EV2400-style clone adapters (10-pin header)
+
+Some low-cost "EV2400" clones print this 10-pin header (seller diagram, **not verified against TI's EV2400 documentation**):
+pin 1 HDQ, 2 HD, 3 GND, 4 GND, 5 SMBC (SCL), 6 SCL, 7 SMBD (SDA), 8 SDA, 9 Vref, 10 Vref. The pairs look duplicated (SMBC/SCL, SMBD/SDA, two GND, two Vref),
+so confirm with a meter before connecting a pack. This differs from the TI EV2400 Port 1 pins in the section above (1.1 VSS, 1.2 SCL, 1.3 SDA, 1.4 VOUT, from
+TI SLUU446), so do not assume the two connectors are the same. Wire only GND, SCL and SDA to the pack; leave Vref unconnected unless you know your gauge needs it.
+
+The seller's list of chips the clone "works with" (gauges, monitors, chargers, wireless-charging ICs) is shown on the **Tools › Chips** tab as names only.
+It is a hardware-compatibility claim, not evidence of unseal or reset support: only the TI bq40z50 family is executable in this app.
+
 ## Hardware firmware tab: flash / update the Uno or ESP32-C3
 
 Open **Hardware firmware** in the app:
