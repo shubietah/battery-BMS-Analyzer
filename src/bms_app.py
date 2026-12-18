@@ -28,6 +28,7 @@ import bms_pinout as pinout
 import bms_tools as tools
 import bms_script as scr
 import bms_live as live
+import bms_autocycle as autocyc
 import hw_firmware as hwfw
 from bms_keystore import KeyStore, default_path
 import bms_keysfile as keysfile
@@ -1071,8 +1072,30 @@ class App:
         ttk.Button(bar, text="Snapshot BEFORE", command=lambda: self.calib_snap("a")).pack(side="left", padx=2)
         ttk.Button(bar, text="Snapshot AFTER + compare", command=lambda: self.calib_snap("b")).pack(side="left", padx=2)
         self.calib = {}
-        self.calib_txt = tk.Text(f, wrap="word", height=14)
+        self.calib_txt = tk.Text(f, wrap="word", height=8)
         self.calib_txt.pack(fill="both", expand=True)
+        af = ttk.LabelFrame(f, text="Autocycle (EXPERIMENTAL): charge, rest, discharge, rest, charge - N times", padding=6)
+        af.pack(fill="x", pady=4)
+        self.ac_f = {}
+        for i, (k, label, dv) in enumerate([("cycles", "Cycles (1-10)", "1"), ("ca", "Charge A", "1.0"), ("da", "Discharge A", "1.0"),
+                                            ("vmax", "Charge limit mV", "16800"), ("vmin", "Discharge stop mV", "12000"),
+                                            ("rest", "Rest min", "120")]):
+            ttk.Label(af, text=label).grid(row=i // 3, column=(i % 3) * 2, sticky="w")
+            e = ttk.Entry(af, width=8)
+            e.insert(0, dv)
+            e.grid(row=i // 3, column=(i % 3) * 2 + 1, padx=4)
+            self.ac_f[k] = e
+        ttk.Label(af, text="Uses the power supply set on the Charge / Discharge tab, plus an electronic load (transport / target):").grid(row=2, column=0, columnspan=6, sticky="w")
+        self.ac_kind = tk.StringVar(value="fake")
+        ttk.Combobox(af, textvariable=self.ac_kind, width=8, state="readonly", values=["fake", "tcp", "serial"]).grid(row=3, column=0)
+        self.ac_target = ttk.Entry(af, width=22)
+        self.ac_target.insert(0, "192.168.0.11:5025")
+        self.ac_target.grid(row=3, column=1, columnspan=2, padx=4)
+        ttk.Button(af, text="Start autocycle", command=self.ac_start).grid(row=3, column=3, padx=4)
+        ttk.Button(af, text="Stop (both off)", command=self.ac_stop).grid(row=3, column=4)
+        ttk.Label(af, text="Limits come from the Charge / Discharge tab (current ceilings, max temperature). Writes nothing to the gauge; "
+                  "a limit breach switches both instruments off. Stay with the pack.", wraplength=800, foreground="#92400e").grid(row=4, column=0, columnspan=6, sticky="w")
+        self.ac = None
 
     def calib_snap(self, which):
         if not self._need_adapter():
@@ -1087,6 +1110,55 @@ class App:
         for k, x, y, c in rows:
             self.calib_txt.insert("end", "%-24s %-10s %-10s %s\n" % (k, x, y, c))
         self.calib_txt.insert("end", "\n" + verdict)
+
+    def ac_start(self):
+        if not self.accepted.get():
+            messagebox.showwarning(APP, "Accept the authorised-servicing notice first.")
+            return
+        if not self._need_adapter() or (self.ac and self.ac.state == "running"):
+            return
+        try:
+            v = {k: float(e.get()) for k, e in self.ac_f.items()}
+            fld = {k: float(e.get()) for k, e in self.scpi_fields.items()}
+            psu = scpi.Psu(scpi.open_transport(self.scpi_kind.get(), self.scpi_target.get().strip()), v_ceiling=fld["v_ceil"], i_ceiling=fld["i_ceil"])
+            load = scpi.Load(scpi.open_transport(self.ac_kind.get(), self.ac_target.get().strip()), i_ceiling=fld["i_ceil"])
+            ad = self.adapter
+            def read_pack():
+                d = {"voltage_mv": ad.read_word(0x09), "current_ma": core.interpret(0x0A, ad.read_word(0x0A))["value"],
+                     "temp_c": core.interpret(0x08, ad.read_word(0x08))["value"], "rsoc": ad.read_word(0x0D)}
+                try:
+                    d["cells_mv"] = list(adapters.read_cells(ad))
+                except Exception:  # noqa: BLE001
+                    d["cells_mv"] = []
+                return d
+            self.ac = autocyc.Autocycle(psu, load, read_pack, cycles=int(v["cycles"]), charge_a=v["ca"], discharge_a=v["da"],
+                                        vmax_mv=int(v["vmax"]), vmin_mv=int(v["vmin"]), tmax_c=fld["tmax"], rest_s=v["rest"] * 60,
+                                        read_fcc=lambda: ad.read_word(0x10))
+            if not messagebox.askyesno(APP, "Start %d autocycle(s)? This can run for many hours and will charge and discharge the pack "
+                                       "through your instruments within the limits shown. Stay with it." % self.ac.cycles):
+                return
+            self.calib_txt.delete("1.0", "end")
+            self.calib_txt.insert("end", self.ac.start() + "\n")
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, str(e))
+            self.ac = None
+            return
+        threading.Thread(target=self._ac_loop, args=(self.ac,), daemon=True).start()
+
+    def _ac_loop(self, a):
+        while a.state == "running":
+            try:
+                ev = a.step()
+            except Exception as e:  # noqa: BLE001
+                ev = [a.stop("error: %s" % e)]
+            if ev:
+                self._post(lambda ev=ev: (self.calib_txt.insert("end", "\n".join(ev) + "\n"), self.calib_txt.see("end")))
+            time.sleep(5)
+        self._post(lambda: self.calib_txt.insert("end", "\n" + a.report() + "\n"))
+
+    def ac_stop(self):
+        if self.ac:
+            self.calib_txt.insert("end", self.ac.stop() + "\n")
 
     # ---- Cells Check extra: cell sum vs pack voltage ----
     def do_cellsum(self):
