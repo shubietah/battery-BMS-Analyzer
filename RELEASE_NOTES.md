@@ -1,4 +1,4 @@
-**v0.1.0 — first release.** Downloads below: `battery-BMS-Analyzer.exe` (Windows), `battery-BMS-Analyzer-linux-x86_64.tar.gz` (Linux) and the Arduino Uno bridge firmware `bridge_uno.hex` are built and attached by the release workflow; the source is the repository itself. *What could not be built here:* the ESP32-C3 firmware image (source included, needs the ESP32 toolchain) and any signed installer. Nothing has been bench-tested on real adapters/packs yet — see "Implemented vs needs hardware" below.
+**v0.1.0.** Downloads below (attached by the release workflow): `battery-BMS-Analyzer.exe` (Windows), `battery-BMS-Analyzer-linux-x86_64.tar.gz` (Linux) and the Arduino Uno bridge firmware `bridge_uno.hex`. *What could not be built by hand:* the ESP32-C3 firmware image (source included, needs the ESP32 toolchain) and any signed installer. Nothing has been bench-tested on real adapters or packs yet — see "Implemented vs needs hardware" below.
 
 ---
 
@@ -33,7 +33,7 @@ with logging and hard limits. It can also flash its own SMBus-bridge firmware on
 | **Balance** | Per-cell voltages, min / max / **delta**, a plain-language verdict, and a note on the pack's own passive bleed balancing (reported, never forced). |
 | **Service** | Unseal · Full access · Seal · Device reset · PF data reset · *Full service* (unseal → full access → PF reset → device reset). Manual key entry, confirmation prompt, and a **read-back** of the security mode — success is verified, never assumed. |
 | **Monitor / Log** | Passive monitor with stop limits (max/min voltage, max temperature, max current) and a CSV log. |
-| **Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. |
+| **Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. Includes **Wake a sleeping pack**: a low, current-limited supply on PACK+/PACK− until the gauge answers. |
 | **Recover** | Load 3–9 reads of the same chip; every byte is taken by **majority vote**; uncertain bytes are reported; loaded files are never changed. "Flash-ready" needs 3+ agreeing reads and is still only a candidate. |
 | **Hardware firmware** | Detect, flash, verify and update the bridge firmware on an Arduino Uno / Nano or ESP32-C3 adapter. |
 | **Keys** | Your local key store (below). |
@@ -112,7 +112,7 @@ Full instructions and wiring diagrams: **[docs/HARDWARE.md](https://github.com/s
 | Arduino Uno / Nano bridge | Win + Linux | yes (ours) | **5 V → level shifter** | ![](https://github.com/shubietah/battery-BMS-Analyzer/raw/main/docs/img/wiring_uno.svg) |
 | TI EV2400 / EV2300 | Windows | no | 3.3 V | ![](https://github.com/shubietah/battery-BMS-Analyzer/raw/main/docs/img/wiring_ev2400.svg) |
 
-**Connect only SDA, SCL and GND to the pack** — never the adapter's power pins. **An Arduino Uno needs our bridge
+**Connect only SDA, SCL and GND to the pack** — never the adapter's power pins. A pack with flat/replaced cells or a sleeping gauge may need its own **wake supply** (OEM charger or a current-limited bench PSU on PACK+/PACK−, common ground) — see *Power / wake* in [docs/HARDWARE.md](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md); the diagrams show it. **An Arduino Uno needs our bridge
 firmware flashed first**; use the app's **Hardware firmware** tab (detect → confirm board/port → flash → the app reads
 the version back with the `V` command and only reports *VERIFIED* if it matches), and it tells you when a newer
 bundled version exists. CP2112 and EV2300/EV2400 have fixed vendor firmware and need no flashing.

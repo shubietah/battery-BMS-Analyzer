@@ -302,6 +302,51 @@ for f in ("uno/main.c", "esp32c3/esp32c3_bridge/esp32c3_bridge.ino", "common/bri
 ok(open(os.path.join(FWDIR, "uno/main.c")).read().count("BRIDGE_MAC_CMD") == 1, "Uno firmware writes only command BRIDGE_MAC_CMD")
 ok("PORTC &= ~" in open(os.path.join(FWDIR, "uno/main.c")).read(), "Uno firmware keeps internal I2C pull-ups OFF")
 
+
+# ---- wake assist (current-limited supply to wake a sleeping gauge) ------------------------------
+class Clk:
+    def __init__(self): self.t = 0.0
+    def __call__(self): return self.t
+def make_wake(**kw):
+    tr = scpi.FakeTransport(); ps = scpi.Psu(tr, v_ceiling=20.0, i_ceiling=0.6)
+    return tr, ps, kw
+tr, ps, _ = make_wake()
+clk = Clk(); answers = {"n": 0}
+def probe(): answers["n"] += 1; return 15950 if answers["n"] >= 3 else None
+wk = scpi.WakeAssist(ps, cells=4, wake_a=0.1, probe=probe, clock=clk)
+ok(abs(wk.volts - 14.8) < 1e-6 and abs(wk.vmax - 16.8) < 1e-6, "wake voltage = cells x 3.7 V, ceiling cells x 4.2 V")
+wk.start()
+ok(tr.output and abs(tr.curr_set - 0.1) < 1e-9 and abs(tr.volt_set - 14.8) < 1e-9, "wake starts at the low current and matched voltage")
+st = [wk.step()[0] for _ in range(3)]
+ok(st == ["waiting", "waiting", "awake"] and not tr.output, "supply goes OFF as soon as the gauge answers (no hold)")
+tr, ps, _ = make_wake(); clk = Clk()
+wk = scpi.WakeAssist(ps, cells=3, wake_a=0.1, hold=True, probe=lambda: 1, clock=clk); wk.start()
+ok(wk.step()[0] == "awake_holding" and tr.output, "hold keeps the supply on, still current limited")
+wk.stop(); ok(not tr.output, "Stop always switches the supply off")
+tr, ps, _ = make_wake(); clk = Clk()
+ps.measure = lambda: {"volts": 14.8, "amps": 0.02}      # a pack drawing little current, still silent
+wk = scpi.WakeAssist(ps, cells=4, timeout_s=30, probe=lambda: None, clock=clk); wk.start()
+clk.t = 31; s_, msg = wk.step()
+ok(s_ == "stopped" and "no answer" in msg and not tr.output, "timeout stops and turns the output off")
+tr, ps, _ = make_wake(); clk = Clk()                      # fake supply reports the full clamp current
+wk = scpi.WakeAssist(ps, cells=4, probe=lambda: None, clock=clk); wk.start()
+clk.t = 6; s_, msg = wk.step()
+ok(s_ == "stopped" and "current limit" in msg and not tr.output, "sitting at the current clamp without waking stops the wake")
+tr, ps, _ = make_wake(); clk = Clk()
+wk = scpi.WakeAssist(ps, cells=4, probe=lambda: None, read_temp=lambda: 50.0, clock=clk); wk.start()
+s_, msg = wk.step(); ok(s_ == "stopped" and "temperature" in msg and not tr.output, "over-temperature stops the wake")
+for bad in (dict(wake_a=0.0), dict(wake_a=0.6), dict(cells=0), dict(cells=17), dict(v_per_cell=4.3)):
+    try:
+        scpi.WakeAssist(scpi.Psu(scpi.FakeTransport()), **dict(dict(cells=4), **bad)); ok(False, "invalid wake setting accepted: %r" % bad)
+    except ValueError:
+        ok(True, "invalid wake setting refused: %r" % bad)
+tr = scpi.FakeTransport(); ps = scpi.Psu(tr, v_ceiling=10.0, i_ceiling=0.6)
+try:
+    scpi.WakeAssist(ps, cells=4, probe=lambda: None).start(); ok(False, "instrument ceiling must refuse")
+except ValueError:
+    ok(True, "instrument voltage ceiling refuses a wake voltage above it")
+ok(not tr.output, "refused wake never switched the output on")
+
 # ---- provenance guardrails ------------------------------------------------------------------
 for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py"):
     src = open(os.path.join(SRC, mod)).read()

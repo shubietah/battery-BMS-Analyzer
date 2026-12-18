@@ -29,7 +29,7 @@ with logging and hard limits. It can also flash its own SMBus-bridge firmware on
 | **Balance** | Per-cell voltages, min / max / **delta**, a plain-language verdict, and a note on the pack's own passive bleed balancing (reported, never forced). |
 | **Service** | Unseal · Full access · Seal · Device reset · PF data reset · *Full service* (unseal → full access → PF reset → device reset). Manual key entry, confirmation prompt, and a **read-back** of the security mode — success is verified, never assumed. |
 | **Monitor / Log** | Passive monitor with stop limits (max/min voltage, max temperature, max current) and a CSV log. |
-| **Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. |
+| **Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. Includes **Wake a sleeping pack**: a low, current-limited supply on PACK+/PACK− until the gauge answers. |
 | **Recover** | Load 3–9 reads of the same chip; every byte is taken by **majority vote**; uncertain bytes are reported; loaded files are never changed. "Flash-ready" needs 3+ agreeing reads and is still only a candidate. |
 | **Hardware firmware** | Detect, flash, verify and update the bridge firmware on an Arduino Uno / Nano or ESP32-C3 adapter. |
 | **Keys** | Your local key store (below). |
@@ -108,7 +108,7 @@ Full instructions and wiring diagrams: **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 | Arduino Uno / Nano bridge | Win + Linux | yes (ours) | **5 V → level shifter** | ![](docs/img/wiring_uno.svg) |
 | TI EV2400 / EV2300 | Windows | no | 3.3 V | ![](docs/img/wiring_ev2400.svg) |
 
-**Connect only SDA, SCL and GND to the pack** — never the adapter's power pins. **An Arduino Uno needs our bridge
+**Connect only SDA, SCL and GND to the pack** — never the adapter's power pins. A pack with flat/replaced cells or a sleeping gauge may need its own **wake supply** (OEM charger or a current-limited bench PSU on PACK+/PACK−, common ground) — see *Power / wake* in [docs/HARDWARE.md](docs/HARDWARE.md); the diagrams show it. **An Arduino Uno needs our bridge
 firmware flashed first**; use the app's **Hardware firmware** tab (detect → confirm board/port → flash → the app reads
 the version back with the `V` command and only reports *VERIFIED* if it matches), and it tells you when a newer
 bundled version exists. CP2112 and EV2300/EV2400 have fixed vendor firmware and need no flashing.

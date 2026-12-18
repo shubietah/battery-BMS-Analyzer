@@ -91,6 +91,8 @@ class App:
         self.stop_monitor()
         if getattr(self, "scpi_test", None):
             self.scpi_test.stop()
+        if getattr(self, "wake", None):
+            self.wake.stop()
         if self.adapter:
             try:
                 self.adapter.close()
@@ -365,6 +367,23 @@ class App:
             e.insert(0, dv)
             e.grid(row=i // 3, column=(i % 3) * 2 + 1, padx=4, pady=2)
             self.scpi_fields[k] = e
+        wf = ttk.LabelFrame(f, text="Wake a sleeping pack (optional) — current-limited, uses the instrument above", padding=6)
+        wf.pack(fill="x", pady=4)
+        self.wk = {}
+        for i, (k, label, dv) in enumerate([("cells", "Cells in series", "4"), ("ma", "Wake current (mA, max 500)", "100"),
+                                            ("vpc", "Volts per cell", "3.7"), ("tmo", "Timeout (s)", "60")]):
+            ttk.Label(wf, text=label).grid(row=0, column=i * 2, sticky="w")
+            e = ttk.Entry(wf, width=7)
+            e.insert(0, dv)
+            e.grid(row=0, column=i * 2 + 1, padx=4)
+            self.wk[k] = e
+        self.wk_hold = tk.BooleanVar(value=False)
+        ttk.Checkbutton(wf, variable=self.wk_hold, text="Keep the supply on after the gauge answers (still limited)"
+                        ).grid(row=1, column=0, columnspan=6, sticky="w")
+        ttk.Label(wf, text="Wire the supply + to PACK+ and − to PACK− (common ground with the adapter). Connect the adapter "
+                  "first and press Connect so the app can see the gauge answer. Never use on swollen, hot or ~0 V cells.",
+                  wraplength=780, foreground="#92400e").grid(row=2, column=0, columnspan=8, sticky="w")
+        ttk.Button(wf, text="Start wake", command=self.start_wake).grid(row=3, column=0, pady=3, sticky="w")
         row = ttk.Frame(f)
         row.pack(fill="x", pady=4)
         ttk.Button(row, text="Start test", command=self.start_scpi).pack(side="left", padx=2)
@@ -425,10 +444,45 @@ class App:
                               s.get("voltage_mv", "?"), " / ".join(alerts)))
         self.scpi_txt.see("end")
 
+    def start_wake(self):
+        if not self.accepted.get():
+            return messagebox.showwarning(APP, "Accept the authorised-servicing notice on the About tab first.")
+        if not self.adapter:
+            return messagebox.showwarning(APP, "Connect the SMBus adapter first, so the app can see the gauge wake up.")
+        if self.scpi_test and self.scpi_test.running:
+            return messagebox.showinfo(APP, "Stop the running charge/discharge test first.")
+        try:
+            fld = {k: float(e.get()) for k, e in self.scpi_fields.items()}
+            tr = scpi.open_transport(self.scpi_kind.get(), self.scpi_target.get().strip())
+            psu = scpi.Psu(tr, v_ceiling=fld["v_ceil"], i_ceiling=min(fld["i_ceil"], scpi.WAKE_MAX_A))
+            ad = self.adapter
+            self.wake = scpi.WakeAssist(psu, int(float(self.wk["cells"].get())), wake_a=float(self.wk["ma"].get()) / 1000.0,
+                                        v_per_cell=float(self.wk["vpc"].get()), timeout_s=float(self.wk["tmo"].get()),
+                                        tmax_c=fld["tmax"], hold=self.wk_hold.get(),
+                                        probe=lambda: ad.read_word(0x09),
+                                        read_temp=lambda: core.interpret(0x08, ad.read_word(0x08))["value"])
+            self.wake.start()
+        except Exception as e:  # noqa: BLE001
+            return messagebox.showerror(APP, "Wake not started:\n%s" % e)
+        self.scpi_txt.insert("end", "wake: %.2f V, %.0f mA limit, timeout %s s\n" %
+                             (self.wake.volts, self.wake.wake_a * 1000, self.wk["tmo"].get()))
+        threading.Thread(target=self._wake_loop, daemon=True).start()
+
+    def _wake_loop(self):
+        w = self.wake
+        while w and w.state in ("waiting", "awake"):
+            st, msg = w.step()
+            self._post(lambda st=st, msg=msg: (self.scpi_txt.insert("end", "wake: %s — %s\n" % (st, msg)), self.scpi_txt.see("end")))
+            if st in ("stopped", "awake"):
+                break
+            time.sleep(1)
+
     def stop_scpi(self):
+        if getattr(self, "wake", None):
+            self.wake.stop()
         if self.scpi_test:
             self.scpi_test.stop()
-            self.scpi_txt.insert("end", "stopped (output off)\n")
+        self.scpi_txt.insert("end", "stopped (output off)\n")
 
     # ---- Recover ----
     def _tab_recover(self, nb):
