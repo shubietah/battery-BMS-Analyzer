@@ -1,0 +1,676 @@
+#!/usr/bin/env python3
+"""Shubietah BMS Workbench — standalone desktop app (Tkinter).
+
+A local Windows/desktop tool for servicing battery packs you own or are authorised to service, modelled on
+the layout of tools like NLBA but with NO scraped key database. It reuses the Firmware Studio command logic
+(bms_core / bms_service) and adapter drivers. Run with no hardware using the built-in simulated pack.
+
+    python3 bms_app.py            # opens on the simulated pack
+
+Safety rules (enforced in bms_core / bms_service): writes only to ManufacturerAccess (SMBus 0x00); documented
+command values only; the key store starts empty and is the user's own; charge/discharge is monitor+log only.
+"""
+import csv
+import os
+import sys
+import threading
+import time
+import tkinter as tk
+from tkinter import filedialog, messagebox, simpledialog, ttk
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bms_core as core
+import bms_service as svc
+import bms_adapters as adapters
+import bms_scpi as scpi
+import hw_firmware as hwfw
+from bms_keystore import KeyStore, default_path
+
+APP = "battery-BMS-Analyzer"
+
+
+class App:
+    def __init__(self, root):
+        self.root = root
+        self.adapter = None
+        self.adapter_kind = tk.StringVar(value="sim")
+        self.chip = tk.StringVar(value="bq40z50")
+        self.accepted = tk.BooleanVar(value=False)
+        self.autosave = tk.BooleanVar(value=False)
+        self.monitoring = False
+        self.monitor_thread = None
+        self.store = KeyStore()
+        self.store_path = default_path()
+        self._load_store_quiet()
+        root.title(APP)
+        root.geometry("860x620")
+        self._build()
+
+    # ---- shared top bar ----
+    def _build(self):
+        top = ttk.Frame(self.root, padding=6)
+        top.pack(fill="x")
+        ttk.Label(top, text="Adapter:").pack(side="left")
+        cb = ttk.Combobox(top, textvariable=self.adapter_kind, width=34, state="readonly",
+                          values=["%s — %s" % (k, d) for k, d in adapters.ADAPTERS])
+        cb.set("sim — Simulated pack (no hardware)")
+        cb.pack(side="left", padx=4)
+        self._adapter_cb = cb
+        ttk.Button(top, text="Connect", command=self.connect).pack(side="left", padx=2)
+        ttk.Button(top, text="Disconnect", command=self.disconnect).pack(side="left", padx=2)
+        self.status = ttk.Label(top, text="not connected", foreground="#b45309")
+        self.status.pack(side="left", padx=10)
+
+        nb = ttk.Notebook(self.root)
+        nb.pack(fill="both", expand=True, padx=6, pady=4)
+        self._tab_about(nb)
+        self._tab_read(nb)
+        self._tab_balance(nb)
+        self._tab_service(nb)
+        self._tab_monitor(nb)
+        self._tab_scpi(nb)
+        self._tab_recover(nb)
+        self._tab_hwfw(nb)
+        self._tab_keys(nb)
+        self._tab_chips(nb)
+
+    def _kind(self):
+        return self._adapter_cb.get().split(" — ")[0]
+
+    def connect(self):
+        try:
+            self.adapter = adapters.open_adapter(self._kind())
+            info = self.adapter.probe()
+            self.status.config(text="connected: " + info.get("detail", info.get("adapter", "")), foreground="#15803d")
+        except Exception as e:  # noqa: BLE001
+            self.adapter = None
+            self.status.config(text="not connected", foreground="#b45309")
+            messagebox.showerror(APP, "Could not open the adapter:\n%s" % e)
+
+    def disconnect(self):
+        self.stop_monitor()
+        if getattr(self, "scpi_test", None):
+            self.scpi_test.stop()
+        if self.adapter:
+            try:
+                self.adapter.close()
+            except Exception:
+                pass
+        self.adapter = None
+        self.status.config(text="not connected", foreground="#b45309")
+
+    def _need_adapter(self):
+        if not self.adapter:
+            messagebox.showwarning(APP, "Connect an adapter first (the simulated pack needs no hardware).")
+            return False
+        return True
+
+    # ---- About / disclaimer ----
+    def _tab_about(self, nb):
+        f = ttk.Frame(nb, padding=10)
+        nb.add(f, text="About")
+        t = tk.Text(f, wrap="word", height=16)
+        t.insert("1.0", svc.DISCLAIMER)
+        t.config(state="disabled")
+        t.pack(fill="both", expand=True)
+        ttk.Checkbutton(f, variable=self.accepted,
+                        text="I am authorised to service this pack and I accept the above.").pack(anchor="w", pady=6)
+
+    # ---- Read / Health ----
+    def _tab_read(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Read / Health")
+        ttk.Button(f, text="Read pack (read-only)", command=self.do_read).pack(anchor="w")
+        cols = ("field", "value", "unit", "raw")
+        self.read_tv = ttk.Treeview(f, columns=cols, show="headings", height=14)
+        for c, w in zip(cols, (220, 120, 80, 90)):
+            self.read_tv.heading(c, text=c.title())
+            self.read_tv.column(c, width=w, anchor="w")
+        self.read_tv.pack(fill="both", expand=True, pady=6)
+        ttk.Label(f, text="Read-only. Read the pack more than once and compare before trusting it.",
+                  foreground="#6b7280").pack(anchor="w")
+
+    def do_read(self):
+        if not self._need_adapter():
+            return
+        for i in self.read_tv.get_children():
+            self.read_tv.delete(i)
+        for r in svc.read_health(self.adapter):
+            val = r["value"] if r["ok"] else "read error"
+            raw = ("0x%04X" % r["raw"]) if r.get("raw") is not None else ""
+            self.read_tv.insert("", "end", values=(r["label"], val, r["unit"], raw))
+
+    # ---- Balance ----
+    def _tab_balance(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Balance")
+        ttk.Button(f, text="Read cell balance", command=self.do_balance).pack(anchor="w")
+        self.balance_txt = tk.Text(f, wrap="word", height=14)
+        self.balance_txt.pack(fill="both", expand=True, pady=6)
+
+    def do_balance(self):
+        if not self._need_adapter():
+            return
+        self.balance_txt.delete("1.0", "end")
+        try:
+            b = svc.read_balance(self.adapter)
+        except NotImplementedError as e:
+            self.balance_txt.insert("end", "Per-cell read not available on this adapter:\n%s\n" % e)
+            return
+        lines = ["Cells (mV): " + ", ".join(str(v) for v in b["cells"])]
+        if b["delta"] is not None:
+            lines += ["Min %d mV   Max %d mV   Delta %d mV" % (b["min"], b["max"], b["delta"]),
+                      "Verdict: " + b["verdict"], "", b["bleed_note"]]
+        else:
+            lines.append("Verdict: " + b["verdict"])
+        self.balance_txt.insert("end", "\n".join(lines))
+
+    # ---- Service ----
+    def _tab_service(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Service")
+        row = ttk.Frame(f)
+        row.pack(fill="x")
+        ttk.Label(row, text="Chip:").pack(side="left")
+        ttk.Combobox(row, textvariable=self.chip, width=38, state="readonly",
+                     values=list(core.SVC.keys())).pack(side="left", padx=4)
+        ttk.Button(row, text="Load saved key", command=self.load_saved_key).pack(side="left", padx=4)
+
+        keyf = ttk.LabelFrame(f, text="Keys (used this session only unless you save them)", padding=6)
+        keyf.pack(fill="x", pady=6)
+        ttk.Label(keyf, text="Unseal key (two 16-bit words, e.g. 0414 3672):").grid(row=0, column=0, sticky="w")
+        self.e_unseal = ttk.Entry(keyf, width=24)
+        self.e_unseal.grid(row=0, column=1, padx=4)
+        ttk.Label(keyf, text="Full-access key:").grid(row=1, column=0, sticky="w")
+        self.e_full = ttk.Entry(keyf, width=24)
+        self.e_full.grid(row=1, column=1, padx=4)
+        ttk.Label(keyf, text="Pack id (optional, for saving):").grid(row=2, column=0, sticky="w")
+        self.e_packid = ttk.Entry(keyf, width=24)
+        self.e_packid.grid(row=2, column=1, padx=4)
+        ttk.Checkbutton(keyf, variable=self.autosave,
+                        text="Auto-save a key here after it successfully unseals a pack (local only)"
+                        ).grid(row=3, column=0, columnspan=2, sticky="w", pady=2)
+        ttk.Label(keyf, text="Default keys exist only for the TI bq40z50 family. For any other pack, enter its own key.",
+                  foreground="#6b7280").grid(row=4, column=0, columnspan=2, sticky="w")
+
+        btns = ttk.Frame(f)
+        btns.pack(fill="x", pady=4)
+        for label, action in [("Unseal", "unseal"), ("Full access", "fullaccess"), ("Seal", "seal"),
+                              ("Device reset", "reset"), ("PF data reset", "pfclear"),
+                              ("Full service (unseal+full+PF+reset)", "service")]:
+            ttk.Button(btns, text=label, command=lambda a=action: self.do_action(a)).pack(side="left", padx=2)
+        self.service_txt = tk.Text(f, wrap="word", height=12)
+        self.service_txt.pack(fill="both", expand=True, pady=6)
+
+    def _collect_keys(self):
+        keys = {}
+        if self.e_unseal.get().strip():
+            keys["unseal"] = core.parse_key(self.e_unseal.get())
+        if self.e_full.get().strip():
+            keys["full"] = core.parse_key(self.e_full.get())
+        return keys
+
+    def do_action(self, action):
+        if not self.accepted.get():
+            messagebox.showwarning(APP, "Open the About tab and accept the authorised-servicing notice first.")
+            return
+        if not self._need_adapter():
+            return
+        if not messagebox.askyesno(APP, "Run '%s' on chip %s?\nWrites go only to ManufacturerAccess (0x00)."
+                                   % (action, self.chip.get())):
+            return
+        try:
+            keys = self._collect_keys()
+            res = svc.run_action(self.adapter, self.chip.get(), action, keys)
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, str(e))
+            return
+        self.service_txt.delete("1.0", "end")
+        self.service_txt.insert("end", "\n".join(res["log"]))
+        self.service_txt.insert("end", "\n\nResult: %s (%s)\nSource: %s" %
+                                ("CONFIRMED" if res["confirmed"] else "NOT confirmed", res["mode"], res["source"]))
+        if res.get("fuse_blown"):
+            self.service_txt.insert("end", "\nChemical fuse is blown — cannot be restored in software.")
+        # opt-in auto-save after a confirmed unseal/service
+        if res["confirmed"] and action in ("unseal", "service") and self.autosave.get() and self.e_unseal.get().strip():
+            svc.maybe_autosave(self.store, self.chip.get(),
+                               {"unseal": self.e_unseal.get().strip(), "full": self.e_full.get().strip()},
+                               pack_id=self.e_packid.get().strip())
+            self.save_store()
+            self.service_txt.insert("end", "\nKey auto-saved to your local key store.")
+
+    def load_saved_key(self):
+        e = self.store.find(self.chip.get(), self.e_packid.get().strip())
+        if not e:
+            messagebox.showinfo(APP, "No saved key for this chip/pack in your local store.")
+            return
+        self.e_unseal.delete(0, "end")
+        self.e_unseal.insert(0, e.get("unseal", ""))
+        self.e_full.delete(0, "end")
+        self.e_full.insert(0, e.get("full", ""))
+
+    # ---- Monitor (charge/discharge logging, monitor only) ----
+    def _tab_monitor(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Monitor / Log")
+        lim = ttk.LabelFrame(f, text="Stop limits (the monitor logs and alerts — it never drives current)", padding=6)
+        lim.pack(fill="x")
+        self.lim = {}
+        for i, (k, label, default) in enumerate([("vmax_mv", "Max voltage (mV)", "16800"),
+                                                 ("vmin_mv", "Min voltage (mV)", "12000"),
+                                                 ("tmax_c", "Max temp (C)", "45"),
+                                                 ("imax_ma", "Max |current| (mA)", "8000")]):
+            ttk.Label(lim, text=label).grid(row=i, column=0, sticky="w")
+            e = ttk.Entry(lim, width=10)
+            e.insert(0, default)
+            e.grid(row=i, column=1, padx=4)
+            self.lim[k] = e
+        row = ttk.Frame(f)
+        row.pack(fill="x", pady=4)
+        ttk.Label(row, text="Interval (s):").pack(side="left")
+        self.e_interval = ttk.Entry(row, width=6)
+        self.e_interval.insert(0, "5")
+        self.e_interval.pack(side="left", padx=4)
+        ttk.Button(row, text="Start logging", command=self.start_monitor).pack(side="left", padx=2)
+        ttk.Button(row, text="Stop", command=self.stop_monitor).pack(side="left", padx=2)
+        self.monitor_txt = tk.Text(f, wrap="word", height=14)
+        self.monitor_txt.pack(fill="both", expand=True, pady=6)
+
+    def start_monitor(self):
+        if not self._need_adapter() or self.monitoring:
+            return
+        path = filedialog.asksaveasfilename(defaultextension=".csv", title="Save monitor log",
+                                            initialfile="bms_monitor_%s.csv" % time.strftime("%Y%m%d_%H%M%S"))
+        if not path:
+            return
+        try:
+            limits = {k: int(e.get()) for k, e in self.lim.items() if e.get().strip()}
+            interval = max(1, int(self.e_interval.get()))
+        except ValueError:
+            messagebox.showerror(APP, "Limits and interval must be whole numbers.")
+            return
+        self.monitoring = True
+        self.monitor_txt.insert("end", "Logging to %s (monitor only)\n" % path)
+        self.monitor_thread = threading.Thread(target=self._monitor_loop, args=(path, limits, interval), daemon=True)
+        self.monitor_thread.start()
+
+    def _monitor_loop(self, path, limits, interval):
+        with open(path, "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["time", "voltage_mv", "current_ma", "temp_c", "rsoc", "alerts"])
+            while self.monitoring:
+                try:
+                    volt = self.adapter.read_word(0x09)
+                    cur = core.interpret(0x0A, self.adapter.read_word(0x0A))["value"]
+                    temp = core.interpret(0x08, self.adapter.read_word(0x08))["value"]
+                    rsoc = self.adapter.read_word(0x0D)
+                    sample = {"voltage_mv": volt, "current_ma": cur, "temp_c": temp, "rsoc": rsoc}
+                    alerts = core.check_limits(sample, limits)
+                    w.writerow([time.strftime("%H:%M:%S"), volt, cur, temp, rsoc, "; ".join(alerts)])
+                    fh.flush()
+                    self._post(lambda s=sample, a=alerts: self._monitor_line(s, a))
+                    if alerts:
+                        self.monitoring = False
+                        self._post(lambda a=alerts: messagebox.showwarning(APP, "Limit reached — stopping:\n" + "\n".join(a)))
+                        break
+                except Exception as e:  # noqa: BLE001
+                    self._post(lambda err=e: self.monitor_txt.insert("end", "read error: %s\n" % err))
+                time.sleep(interval)
+
+    def _monitor_line(self, s, alerts):
+        self.monitor_txt.insert("end", "%s  V=%s mV  I=%s mA  T=%s C  SOC=%s%%  %s\n" %
+                                (time.strftime("%H:%M:%S"), s["voltage_mv"], s["current_ma"],
+                                 s["temp_c"], s["rsoc"], " / ".join(alerts)))
+        self.monitor_txt.see("end")
+
+    def _post(self, fn):
+        try:
+            self.root.after(0, fn)
+        except RuntimeError:
+            pass
+
+    def stop_monitor(self):
+        self.monitoring = False
+
+    # ---- SCPI charge/discharge (bench PSU + electronic load) ----
+    def _tab_scpi(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Charge / Discharge")
+        ttk.Label(f, text="Controlled charge (bench PSU) or discharge (electronic load) over SCPI, with hard "
+                  "ceilings and stop limits. This drives bench gear only — it never overrides the pack's "
+                  "protection and has no force path.", wraplength=800, foreground="#6b7280").pack(anchor="w")
+        g = ttk.LabelFrame(f, text="Instrument", padding=6)
+        g.pack(fill="x", pady=4)
+        self.scpi_kind = tk.StringVar(value="fake")
+        ttk.Label(g, text="Transport:").grid(row=0, column=0, sticky="w")
+        ttk.Combobox(g, textvariable=self.scpi_kind, width=10, state="readonly",
+                     values=["fake", "tcp", "serial"]).grid(row=0, column=1, padx=4)
+        ttk.Label(g, text="Target (host:port or port:baud):").grid(row=0, column=2, sticky="w")
+        self.scpi_target = ttk.Entry(g, width=18)
+        self.scpi_target.insert(0, "192.168.0.10:5025")
+        self.scpi_target.grid(row=0, column=3, padx=4)
+        self.scpi_mode = tk.StringVar(value="charge")
+        ttk.Label(g, text="Mode:").grid(row=1, column=0, sticky="w")
+        ttk.Combobox(g, textvariable=self.scpi_mode, width=10, state="readonly",
+                     values=["charge", "discharge"]).grid(row=1, column=1, padx=4)
+        self.scpi_fields = {}
+        specs = [("set_a", "Set current (A)", "1.0"), ("i_ceil", "Current ceiling (A)", "2.0"),
+                 ("v_ceil", "Voltage ceiling (V)", "16.8"), ("vmax", "Stop V max (mV)", "16800"),
+                 ("tmax", "Stop temp (C)", "45"), ("interval", "Interval (s)", "5")]
+        gg = ttk.LabelFrame(f, text="Limits (hard — a breach turns the output OFF)", padding=6)
+        gg.pack(fill="x", pady=4)
+        for i, (k, label, dv) in enumerate(specs):
+            ttk.Label(gg, text=label).grid(row=i // 3, column=(i % 3) * 2, sticky="w")
+            e = ttk.Entry(gg, width=10)
+            e.insert(0, dv)
+            e.grid(row=i // 3, column=(i % 3) * 2 + 1, padx=4, pady=2)
+            self.scpi_fields[k] = e
+        row = ttk.Frame(f)
+        row.pack(fill="x", pady=4)
+        ttk.Button(row, text="Start test", command=self.start_scpi).pack(side="left", padx=2)
+        ttk.Button(row, text="Stop (output off)", command=self.stop_scpi).pack(side="left", padx=2)
+        self.scpi_txt = tk.Text(f, wrap="word", height=12)
+        self.scpi_txt.pack(fill="both", expand=True, pady=6)
+        self.scpi_test = None
+
+    def start_scpi(self):
+        if not self.accepted.get():
+            messagebox.showwarning(APP, "Accept the authorised-servicing notice on the About tab first.")
+            return
+        if self.scpi_test and self.scpi_test.running:
+            return
+        try:
+            fld = {k: float(e.get()) for k, e in self.scpi_fields.items()}
+            tr = scpi.open_transport(self.scpi_kind.get(), self.scpi_target.get().strip())
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, "Could not open the instrument:\n%s" % e)
+            return
+        limits = {"vmax_mv": int(fld["vmax"]), "tmax_c": fld["tmax"]}
+        read_pack = None
+        if self.adapter:
+            read_pack = lambda: {"voltage_mv": self.adapter.read_word(0x09),
+                                 "current_ma": core.interpret(0x0A, self.adapter.read_word(0x0A))["value"],
+                                 "temp_c": core.interpret(0x08, self.adapter.read_word(0x08))["value"]}
+        if self.scpi_mode.get() == "charge":
+            inst = scpi.Psu(tr, v_ceiling=fld["v_ceil"], i_ceiling=fld["i_ceil"])
+        else:
+            inst = scpi.Load(tr, i_ceiling=fld["i_ceil"])
+        self.scpi_test = scpi.ChargeDischargeTest(inst, self.scpi_mode.get(), fld["set_a"], limits, read_pack)
+        try:
+            self.scpi_test.start()
+            self.scpi_txt.insert("end", "%s started on %s\n" % (self.scpi_mode.get(), inst.idn()))
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, str(e))
+            return
+        threading.Thread(target=self._scpi_loop, args=(int(fld["interval"]),), daemon=True).start()
+
+    def _scpi_loop(self, interval):
+        test = self.scpi_test
+        while test and test.running:
+            try:
+                sample, alerts = test.step(core.check_limits)
+                self._post(lambda s=sample, a=alerts: self._scpi_line(s, a))
+                if alerts:
+                    self._post(lambda a=alerts: messagebox.showwarning(APP, "Stopped — limit reached:\n" + "\n".join(a)))
+                    break
+            except Exception as e:  # noqa: BLE001
+                self._post(lambda err=e: self.scpi_txt.insert("end", "error: %s\n" % err))
+                test.stop()
+                break
+            time.sleep(max(1, interval))
+
+    def _scpi_line(self, s, alerts):
+        self.scpi_txt.insert("end", "%s  inst %.3f V / %.3f A   pack %s mV  %s\n" %
+                             (s.get("t", ""), s.get("inst_volts", 0), s.get("inst_amps", 0),
+                              s.get("voltage_mv", "?"), " / ".join(alerts)))
+        self.scpi_txt.see("end")
+
+    def stop_scpi(self):
+        if self.scpi_test:
+            self.scpi_test.stop()
+            self.scpi_txt.insert("end", "stopped (output off)\n")
+
+    # ---- Recover ----
+    def _tab_recover(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Recover")
+        ttk.Label(f, text="Load 3+ reads (binary dumps) of the SAME chip. Every byte is taken by majority vote; "
+                  "bytes with no majority stay uncertain. Loaded files are never changed.",
+                  wraplength=800, foreground="#6b7280").pack(anchor="w")
+        ttk.Button(f, text="Load reads and vote…", command=self.do_recover).pack(anchor="w", pady=4)
+        self.recover_txt = tk.Text(f, wrap="none", height=18)
+        self.recover_txt.pack(fill="both", expand=True, pady=6)
+
+    def do_recover(self):
+        paths = filedialog.askopenfilenames(title="Choose 3+ reads of the same chip")
+        if not paths:
+            return
+        reads = []
+        for p in paths:
+            try:
+                with open(p, "rb") as fh:
+                    reads.append({"name": os.path.basename(p), "data": fh.read()})
+            except OSError as e:
+                reads.append({"name": os.path.basename(p), "data": None, "err": str(e)})
+        out = svc.run_recover(reads)
+        self.recover_txt.delete("1.0", "end")
+        self.recover_txt.insert("end", out["report"])
+        if out["vote"].get("out") and messagebox.askyesno(APP, "Save the vote result to a file?"):
+            dst = filedialog.asksaveasfilename(defaultextension=".bin", initialfile="recover_vote.bin")
+            if dst:
+                with open(dst, "wb") as fh:
+                    fh.write(out["vote"]["out"])
+
+    # ---- Hardware firmware (flash OUR bridge firmware onto the adapter board) ----
+    def _tab_hwfw(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Hardware firmware")
+        ttk.Label(f, text="Flash or update the SMBus-bridge firmware on an Arduino Uno / Nano or ESP32-C3 adapter. "
+                  "CP2112 and TI EV2300/EV2400 adapters have fixed vendor firmware and need no flashing. Only the "
+                  "adapter board is written — disconnect any battery pack first.", wraplength=800,
+                  foreground="#6b7280").pack(anchor="w")
+        self.fw_board = tk.StringVar(value="uno")
+        self.fw_port = tk.StringVar()
+        row = ttk.Frame(f)
+        row.pack(fill="x", pady=6)
+        ttk.Label(row, text="Board:").pack(side="left")
+        ttk.Combobox(row, textvariable=self.fw_board, width=10, state="readonly",
+                     values=list(hwfw.BOARD_NAMES)).pack(side="left", padx=4)
+        ttk.Label(row, text="Port:").pack(side="left")
+        self.fw_port_cb = ttk.Combobox(row, textvariable=self.fw_port, width=34)
+        self.fw_port_cb.pack(side="left", padx=4)
+        ttk.Button(row, text="Detect", command=self.fw_detect).pack(side="left", padx=2)
+        self.fw_info = ttk.Label(f, text="", foreground="#374151")
+        self.fw_info.pack(anchor="w")
+        row2 = ttk.Frame(f)
+        row2.pack(fill="x", pady=6)
+        ttk.Button(row2, text="Read installed version", command=self.fw_read).pack(side="left", padx=2)
+        ttk.Button(row2, text="Flash bundled firmware…", command=self.fw_flash).pack(side="left", padx=2)
+        ttk.Button(row2, text="Fetch esptool (pip)", command=self.fw_fetch_esptool).pack(side="left", padx=2)
+        self.fw_txt = tk.Text(f, wrap="word", height=14)
+        self.fw_txt.pack(fill="both", expand=True, pady=4)
+        self._fw_ports = []
+        try:
+            self.fw_man = hwfw.load_manifest()
+            have = ", ".join("%s v%d" % (k, v["version"]) for k, v in self.fw_man["boards"].items()) or "none"
+            self.fw_info.config(text="Bundled firmware: " + have)
+        except Exception as e:  # noqa: BLE001
+            self.fw_man = None
+            self.fw_info.config(text="No bundled firmware manifest found (%s)" % e)
+
+    def _fw_log(self, line):
+        self.fw_txt.insert("end", line + "\n")
+        self.fw_txt.see("end")
+
+    def fw_detect(self):
+        ports, why = hwfw.list_ports()
+        self._fw_ports = ports
+        if why:
+            self._fw_log(why)
+            return
+        self.fw_port_cb["values"] = ["%s — %s %s" % (p["port"], p["desc"], p["note"]) for p in ports]
+        if not ports:
+            self._fw_log("No serial ports found. Plug in the board and click Detect.")
+            return
+        for p in ports:
+            self._fw_log("%s  %s  %s" % (p["port"], p["desc"], ("-> looks like " + p["note"]) if p["note"] else ""))
+        guess = next((p for p in ports if p["board"]), ports[0])
+        self.fw_port.set(guess["port"])
+        if guess["board"]:
+            self.fw_board.set(guess["board"])
+
+    def _fw_port_name(self):
+        return self.fw_port.get().split(" — ")[0].strip()
+
+    def fw_read(self):
+        port = self._fw_port_name()
+        if not port:
+            return messagebox.showinfo(APP, "Choose or detect a port first.")
+        try:
+            v = hwfw.read_version(port)
+        except Exception as e:  # noqa: BLE001
+            return self._fw_log("could not talk to %s: %s" % (port, e))
+        if not v:
+            return self._fw_log("No bridge reply: the board has no bridge firmware (or another firmware) — flash it.")
+        bundled = (self.fw_man or {}).get("boards", {}).get(v["board"] or self.fw_board.get(), {}).get("version")
+        st = hwfw.update_state(v["version"], bundled) if bundled else "unknown"
+        self._fw_log("Installed: bridge firmware v%d (%s). %s" % (v["version"], v["board"] or "board not reported",
+                     {"update": "A newer bundled version (v%s) is available — flash to update." % bundled,
+                      "up_to_date": "Up to date.", "newer": "Newer than this app's bundled firmware.",
+                      "unknown": ""}[st]))
+
+    def fw_flash(self):
+        board, port = self.fw_board.get(), self._fw_port_name()
+        if not self.fw_man or not port:
+            return messagebox.showinfo(APP, "Choose a board and port (Detect) first.")
+        if not messagebox.askyesno(APP, hwfw.describe(board, port)):
+            return
+        self._fw_log("Flashing %s on %s …" % (board, port))
+        def work():
+            try:
+                res = hwfw.flash_and_verify(self.fw_man, board, port, True,
+                                            on_line=lambda l: self._post(lambda l=l: self._fw_log(l)))
+                msg = ("VERIFIED: board reports bridge firmware v%d." % res["got"]["version"]) if res["verified"] else \
+                      ("Flashed, but the version read-back did NOT match (wanted v%d, got %s). Unplug/replug and use "
+                       "'Read installed version'." % (res["want"], res["got"])) if res["ok"] else "Flash FAILED — see log."
+            except Exception as e:  # noqa: BLE001
+                msg = "Not flashed: %s" % e
+            self._post(lambda: self._fw_log(msg))
+        threading.Thread(target=work, daemon=True).start()
+
+    def fw_fetch_esptool(self):
+        if not messagebox.askyesno(APP, "Download esptool from PyPI with pip (needs internet)?"):
+            return
+        ok_, log = hwfw.fetch_esptool()
+        self._fw_log(("esptool installed." if ok_ else "esptool install failed:") + "\n" + log[-500:])
+
+    # ---- Keys (store manager) ----
+    def _tab_keys(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Keys")
+        ttk.Label(f, text="Your local key store. Starts empty. Holds only keys you enter or save — your own, "
+                  "authorised keys, kept on this computer, not distributed with the app.",
+                  wraplength=800, foreground="#6b7280").pack(anchor="w")
+        ttk.Label(f, text="File: " + self.store_path, foreground="#6b7280").pack(anchor="w")
+        cols = ("chip", "pack_id", "unseal", "full", "added", "note")
+        self.keys_tv = ttk.Treeview(f, columns=cols, show="headings", height=10)
+        for c, w in zip(cols, (120, 90, 110, 110, 140, 160)):
+            self.keys_tv.heading(c, text=c.title())
+            self.keys_tv.column(c, width=w, anchor="w")
+        self.keys_tv.pack(fill="both", expand=True, pady=6)
+        row = ttk.Frame(f)
+        row.pack(fill="x")
+        ttk.Button(row, text="Save current Service keys", command=self.save_current_key).pack(side="left", padx=2)
+        ttk.Button(row, text="Remove selected", command=self.remove_key).pack(side="left", padx=2)
+        ttk.Button(row, text="Set / change master password", command=self.set_master).pack(side="left", padx=2)
+        ttk.Button(row, text="Clear store", command=self.clear_store).pack(side="left", padx=2)
+        self._refresh_keys()
+
+    def _refresh_keys(self):
+        for i in self.keys_tv.get_children():
+            self.keys_tv.delete(i)
+        for e in self.store.entries:
+            self.keys_tv.insert("", "end", values=(e["chip"], e.get("pack_id", ""), e.get("unseal", ""),
+                                                    e.get("full", ""), e.get("added", ""), e.get("note", "")))
+
+    def save_current_key(self):
+        if not self.e_unseal.get().strip():
+            messagebox.showinfo(APP, "Enter an unseal key on the Service tab first.")
+            return
+        self.store.add(self.chip.get(), self.e_unseal.get().strip(), self.e_full.get().strip(),
+                       pack_id=self.e_packid.get().strip(), label="", note="")
+        self.save_store()
+        self._refresh_keys()
+
+    def remove_key(self):
+        sel = self.keys_tv.selection()
+        if not sel:
+            return
+        self.store.remove(self.keys_tv.index(sel[0]))
+        self.save_store()
+        self._refresh_keys()
+
+    def clear_store(self):
+        if messagebox.askyesno(APP, "Remove all saved keys from this computer?"):
+            self.store.clear()
+            self.save_store()
+            self._refresh_keys()
+
+    def set_master(self):
+        pw = simpledialog.askstring(APP, "Master password (blank = no password, file stays readable):", show="*")
+        if pw is None:
+            return
+        self._master = pw or None
+        self.save_store()
+        messagebox.showinfo(APP, "Key store %s." % ("encrypted" if self._master else "saved unencrypted"))
+
+    def save_store(self):
+        pw = getattr(self, "_master", None)
+        try:
+            self.store.save(self.store_path, pw)
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, "Could not save the key store:\n%s" % e)
+
+    def _load_store_quiet(self):
+        self._master = None
+        try:
+            if KeyStore.is_encrypted_file(self.store_path):
+                pw = None
+                try:
+                    pw = simpledialog.askstring(APP, "Master password for your key store:", show="*")
+                except tk.TclError:
+                    pw = None
+                self.store = KeyStore.load(self.store_path, pw)
+                self._master = pw
+            else:
+                self.store = KeyStore.load(self.store_path)
+        except Exception:  # noqa: BLE001 — start empty if it can't be read
+            self.store = KeyStore()
+
+    # ---- Chips (honest table) ----
+    def _tab_chips(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Chips")
+        ttk.Label(f, text="What this tool can execute vs what it hands to the maker's own tool.",
+                  foreground="#6b7280").pack(anchor="w")
+        cols = ("family", "key", "status")
+        tv = ttk.Treeview(f, columns=cols, show="headings", height=16)
+        for c, w in zip(cols, (300, 280, 220)):
+            tv.heading(c, text=c.title())
+            tv.column(c, width=w, anchor="w")
+        tv.pack(fill="both", expand=True, pady=6)
+        for cid, c in core.SVC.items():
+            key = "factory default (published)" if not c.get("needs_keys") else "technician enters the key"
+            tv.insert("", "end", values=(c["name"], key, "EXECUTABLE here"))
+        for fam, key, where in core.SVC_UNDOC:
+            tv.insert("", "end", values=(fam, key, "reference / " + where))
+
+
+def main():
+    root = tk.Tk()
+    App(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

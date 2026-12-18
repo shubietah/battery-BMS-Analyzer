@@ -1,0 +1,8 @@
+# battery-BMS-Analyzer runs on the Python 3.8+ standard library (Tkinter ships with Python; Linux: python3-tk).
+# Optional, imported lazily only when you use that feature:
+pyserial>=3.5    # DIY Arduino/ESP32 bridge, USB-ISS, SCPI over serial, detecting boards to flash
+hidapi>=0.14     # Silicon Labs CP2112
+pywin32>=306     # TI EV2300/EV2400 (Windows only, plus TI's BQ80xRW driver)
+esptool>=4.7     # flashing the ESP32-C3 bridge (the app can fetch it for you)
+# Build only:
+pyinstaller>=6.0

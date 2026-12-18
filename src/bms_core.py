@@ -1,0 +1,342 @@
+"""Shubietah BMS Workbench (desktop) — shared logic core.
+
+PURE LOGIC. No GUI, no hardware, no network. The desktop app (bms_app.py) and the test suite both
+build their service plans, decode status words, compute cell balance and run multi-read voting through
+this module, so every safety rule lives in one place.
+
+SAFETY / PROVENANCE (owner-authorised servicing policy, 18 Dec 2026):
+  * Every ManufacturerAccess (MAC) value here comes from the chip maker's own public documentation
+    (TI TRM SLUUBC1/BK0/BU5 + TI E2E). Nothing is taken from any cracked tool or copied from the NLBA
+    key database. No command byte is guessed.
+  * Writes are ONLY ever to ManufacturerAccess (SMBus command 0x00).
+  * This tool ships with NO keys. Default keys exist ONLY for the one chip whose factory-default unseal
+    key is published by the maker (TI bq40z50 family). For every other pack the technician must type the
+    pack's own key; those keys are the technician's own and are never distributed with this tool.
+  * CONFIRMED-EXECUTABLE here: TI bq40z50 family only (+ the technician-key variant). Everything else is
+    REFERENCE / vendor-handoff: listed honestly, no executable byte sequence.
+  * Charge/discharge support is MONITOR + LOG only. It never commands current and never overrides a
+    protection. See bms_monitor rules below.
+"""
+
+MAC = 0x00  # ManufacturerAccess: the only SMBus command this tool ever writes to
+
+# --- Standard SBS read words (read-only health snapshot) -------------------------------------------
+# command -> (label, unit, scale divisor, signed?)   value shown = raw / scale
+SBS_WORDS = [
+    (0x08, "Temperature", "degC", None, False),   # 0.1 K, special-cased in interpret()
+    (0x09, "Voltage", "mV", 1, False),
+    (0x0A, "Current", "mA", 1, True),
+    (0x0B, "AverageCurrent", "mA", 1, True),
+    (0x0D, "RelativeSOC", "%", 1, False),
+    (0x0E, "AbsoluteSOC", "%", 1, False),
+    (0x0F, "RemainingCapacity", "mAh", 1, False),
+    (0x10, "FullChargeCapacity", "mAh", 1, False),
+    (0x16, "BatteryStatus", "flags", None, False),
+    (0x17, "CycleCount", "", 1, False),
+    (0x18, "DesignCapacity", "mAh", 1, False),
+    (0x19, "DesignVoltage", "mV", 1, False),
+]
+
+
+def interpret(cmd, raw):
+    """Turn a raw SBS word into a human value + unit. raw is 0..0xFFFF (two's complement for signed)."""
+    raw &= 0xFFFF
+    for c, label, unit, scale, signed in SBS_WORDS:
+        if c != cmd:
+            continue
+        if cmd == 0x08:  # Temperature: 0.1 K
+            return {"label": label, "value": round(raw * 0.1 - 273.15, 1), "unit": "degC", "raw": raw}
+        v = raw - 0x10000 if (signed and raw & 0x8000) else raw
+        return {"label": label, "value": v, "unit": unit, "raw": raw}
+    return {"label": "0x%02X" % cmd, "value": raw, "unit": "", "raw": raw}
+
+
+# --- Documented service plans (maker-sourced) ------------------------------------------------------
+# Mirror of BMS_SVC in tools/fwstudio/helper/fwstudio_helper.py and SVC in kb-ref/studio-bms.js.
+SVC = {
+    "bq40z50": {
+        "name": "TI bq40z50 / bq40z50-R1..R5",
+        "mac": MAC, "unseal": [0x0414, 0x3672], "full": [0xFFFF, 0xFFFF], "seal": 0x0030,
+        "pf": 0x0029, "reset": 0x0041, "safety": 0x0051, "pfstatus": 0x0053, "op": 0x0054,
+        "doc": "TI SLUUBC1 / SLUUBK0 / SLUUBU5 + TI E2E", "needs_keys": False,
+    },
+    # Same documented bq40z50-family MAC command set, but the technician supplies the pack's own keys.
+    # No default key is kept here; needs_keys forces the keys to come from the caller, never a stored list.
+    "tibqcustom": {
+        "name": "Other TI bq40z50-family gauge (technician key)",
+        "mac": MAC, "unseal": None, "full": None, "seal": 0x0030,
+        "pf": 0x0029, "reset": 0x0041, "safety": 0x0051, "pfstatus": 0x0053, "op": 0x0054,
+        "doc": "TI bq40z50-family TRM (SLUUBC1/BK0/BU5); keys supplied by technician", "needs_keys": True,
+    },
+}
+
+# Honest reference / vendor-handoff table (NOT executable here). (family, key kind, where it goes)
+SVC_UNDOC = [
+    ("TI bq40z80 / bq4050 / bq28z610", "word key (per-pack)", "TI bqStudio / verify per family"),
+    ("TI bq20z6x / bq20z45 (legacy)", "word key", "TI legacy tool / reference"),
+    ("TI bq30z55 / bq78350", "SHA-1 / HMAC challenge via 0x2F (not a word key)", "handshake, reference only"),
+    ("Sanyo bq8030 / bq8055 / bq9000", "proprietary boot/unseal", "vendor tool (NLBA1 / UBRT)"),
+    ("Renesas RAJ240090 / RAJ240100", "GUI flash unlock (reset 0xFF)", "Renesas tool / reference"),
+    ("Daly / JBD / JK smart BMS", "UART/BT app PIN (123456 / 1234)", "vendor app, not SMBus — reference"),
+    ("Makita LXT and similar", "OneWire (NOT SMBus)", "OneWire reader (e.g. OBI) — reference only"),
+]
+
+
+def plan_action(chip, action, keys=None):
+    """Build the word list for ONE documented action. Returns (words, labels). Raises ValueError.
+
+    action: 'unseal' | 'fullaccess' | 'seal' | 'reset' | 'pfclear' | 'service'
+    keys:   {'unseal':[w,w], 'full':[w,w]} — required where the chip has no default (needs_keys).
+    Every word returned is written to MAC 0x00 and nowhere else.
+    """
+    c = SVC.get(chip)
+    if not c:
+        raise ValueError("no documented action for this chip (reference/handoff only): %s" % chip)
+    keys = keys or {}
+
+    def _words(name):
+        v = keys.get(name) or (c["unseal"] if name == "unseal" else c["full"])
+        if not v:
+            raise ValueError("this profile has no default %s key: enter the pack's own key" % name)
+        v = [_u16(x) for x in v]
+        if len(v) != 2:
+            raise ValueError("%s key is two 16-bit words" % name)
+        return v
+
+    if action == "seal":
+        if c.get("seal") is None:
+            raise ValueError("no documented seal command for this chip")
+        return [c["seal"]], ["Seal (0x%04X)" % c["seal"]]
+    if action == "reset":
+        return [c["reset"]], ["Device Reset (0x%04X)" % c["reset"]]
+    if action == "pfclear":
+        return [c["pf"]], ["PF Data Reset (0x%04X)" % c["pf"]]
+    if action == "unseal":
+        return _words("unseal"), ["Unseal 1", "Unseal 2"]
+    if action == "fullaccess":
+        return _words("full"), ["Full access 1", "Full access 2"]
+    if action == "service":
+        # full post-cell-replacement service: unseal -> full access -> PF data reset -> device reset
+        un, fa = _words("unseal"), _words("full")
+        return (un + fa + [c["pf"], c["reset"]],
+                ["Unseal 1", "Unseal 2", "Full access 1", "Full access 2",
+                 "PF Data Reset (0x%04X)" % c["pf"], "Device Reset (0x%04X)" % c["reset"]])
+    raise ValueError("unknown action: %s" % action)
+
+
+def _u16(x):
+    if not isinstance(x, int) or not (0 <= x <= 0xFFFF):
+        raise ValueError("key words must be 16-bit integers (0x0000..0xFFFF)")
+    return x
+
+
+def parse_key(text):
+    """Parse a user-typed key into two 16-bit words. Accepts '0414 3672', '04143672', '0x0414,0x3672'."""
+    t = (text or "").replace("0x", "").replace("0X", "").replace(",", " ").replace(":", " ").strip()
+    parts = t.split()
+    if len(parts) == 1 and len(parts[0]) == 8:
+        parts = [parts[0][:4], parts[0][4:]]
+    if len(parts) != 2:
+        raise ValueError("enter the key as two 16-bit words, e.g. 0414 3672")
+    try:
+        return [_u16(int(p, 16)) for p in parts]
+    except ValueError:
+        raise ValueError("key words must be hex, e.g. 0414 3672")
+
+
+# --- Security mode read-back (OperationStatus SEC bits) --------------------------------------------
+SEC_MODE = {3: "SEALED", 2: "UNSEALED", 1: "FULL ACCESS", 0: "reserved"}
+
+
+def decode_sec(op_word):
+    """OperationStatus (0x0054) SEC1:SEC0 (bits 9:8) report the security mode. NOTE: confirm the exact
+    bit position against your gauge's TRM — this is the documented layout for the bq40z50 family."""
+    sec = (op_word >> 8) & 3
+    return sec, SEC_MODE.get(sec, "unknown")
+
+
+def action_confirmed(action, sec):
+    """Did the read-back security mode match the intended action? (never assume a write succeeded)."""
+    if action in ("unseal", "service"):
+        return sec != 3            # left SEALED means it did not take
+    if action == "fullaccess":
+        return sec == 1
+    if action == "seal":
+        return sec == 3
+    return None                    # reset / pfclear have their own PFStatus/flag check, not SEC
+
+
+# --- Cell balance ----------------------------------------------------------------------------------
+def balance(cell_mv):
+    """cell_mv: list of per-cell voltages in mV. Returns min/max/delta + a plain verdict.
+
+    Bleed (passive) balancing is a documented BMS feature: the pack's own balancing FETs bleed the
+    highest cells near full charge. This tool REPORTS the imbalance and the documented bleed threshold;
+    it does not itself drive any balancing FET or force current."""
+    cells = [int(v) for v in cell_mv if v is not None and v > 0]
+    if len(cells) < 2:
+        return {"cells": cells, "n": len(cells), "min": None, "max": None, "delta": None, "verdict": "need 2+ cells"}
+    lo, hi = min(cells), max(cells)
+    d = hi - lo
+    if d <= 20:
+        v = "balanced (delta <= 20 mV)"
+    elif d <= 50:
+        v = "slight imbalance (20-50 mV): usually self-corrects near full charge"
+    elif d <= 100:
+        v = "imbalance (50-100 mV): check the weak cell; let the pack balance at full charge"
+    else:
+        v = "large imbalance (>100 mV): suspect a weak/failing cell — investigate before relying on the pack"
+    return {"cells": cells, "n": len(cells), "min": lo, "max": hi, "delta": d, "verdict": v,
+            "bleed_note": "Passive bleed balancing runs on the pack's own FETs near full charge; this tool only reports."}
+
+
+# --- Charge/discharge monitor limits (MONITOR ONLY) ------------------------------------------------
+def check_limits(sample, limits):
+    """sample: {'voltage_mv','current_ma','temp_c','rsoc'} ; limits: thresholds.
+    Returns a list of limit breaches. The monitor logs and STOPS/ALERTS on a breach; it never commands
+    current and never overrides a protection. There is no 'force' path anywhere in this tool."""
+    alerts = []
+    v, i, t = sample.get("voltage_mv"), sample.get("current_ma"), sample.get("temp_c")
+    if v is not None and limits.get("vmax_mv") and v >= limits["vmax_mv"]:
+        alerts.append("voltage %d mV >= limit %d mV — STOP" % (v, limits["vmax_mv"]))
+    if v is not None and limits.get("vmin_mv") and v <= limits["vmin_mv"]:
+        alerts.append("voltage %d mV <= limit %d mV — STOP" % (v, limits["vmin_mv"]))
+    if t is not None and limits.get("tmax_c") and t >= limits["tmax_c"]:
+        alerts.append("temperature %.1f C >= limit %.1f C — STOP" % (t, limits["tmax_c"]))
+    if i is not None and limits.get("imax_ma") and abs(i) >= limits["imax_ma"]:
+        alerts.append("current %d mA >= limit %d mA — STOP" % (abs(i), limits["imax_ma"]))
+    return alerts
+
+
+# --- Firmware Recover: multi-read byte majority vote -----------------------------------------------
+# Ported from kb-ref/recover.js (RECOVER.vote/verdict). Reads of a different size, blank reads and
+# reads that look shifted or have a stuck data bit are dropped before the vote. Bytes with no majority
+# stay UNCERTAIN. Nothing is invented; loaded reads are never changed.
+def _blank_kind(u):
+    if not u:
+        return "empty"
+    b = u[0]
+    if b in (0x00, 0xFF) and all(x == b for x in u):
+        return "all 0x%02X" % b
+    return ""
+
+
+def _diff_count(a, b):
+    n = min(len(a), len(b))
+    return sum(1 for i in range(n) if a[i] != b[i])
+
+
+def _mode_image(reads, used, L):
+    """Per-byte modal image across the used reads (first-pass consensus)."""
+    out = bytearray(L)
+    for i in range(L):
+        cnt = {}
+        for k in used:
+            v = reads[k][i]
+            cnt[v] = cnt.get(v, 0) + 1
+        out[i] = max(cnt, key=lambda v: (cnt[v], -v))
+    return bytes(out)
+
+
+def _shift_of(u, c0, maxs=4):
+    for s in range(1, maxs + 1):
+        if _diff_count(u[s:], c0[:len(c0) - s]) < len(c0) * 0.01:
+            return s
+        if _diff_count(u[:len(u) - s], c0[s:]) < len(c0) * 0.01:
+            return -s
+    return 0
+
+
+def _ranges(positions, gap):
+    out = []
+    for p in sorted(positions):
+        if out and p - out[-1][1] <= gap:
+            out[-1][1] = p + 1
+        else:
+            out.append([p, p + 1])
+    return [{"from": a, "to": b, "bytes": b - a} for a, b in out]
+
+
+def vote(reads):
+    """reads: list of {'name':str, 'data':bytes, 'err':str?}. Returns the vote result dict."""
+    R = [{"i": i, "name": r.get("name", "read %d" % i), "data": r.get("data"),
+          "err": r.get("err"), "used": False, "why": "", "diffs": 0} for i, r in enumerate(reads)]
+    sizes = {}
+    for r in R:
+        if r["data"] and not r["err"]:
+            sizes[len(r["data"])] = sizes.get(len(r["data"]), 0) + 1
+    L = max(sizes, key=lambda s: (sizes[s], s)) if sizes else 0
+    for r in R:
+        if r["err"]:
+            r["why"] = "error"
+            continue
+        if not r["data"] or len(r["data"]) != L:
+            r["why"] = "size"
+            continue
+        bk = _blank_kind(r["data"])
+        if bk:
+            r["why"] = "blank:" + bk
+            continue
+        r["used"] = True
+    used = [r["i"] for r in R if r["used"]]
+    res = {"L": L, "reads": R, "used": used, "out": None, "uncN": 0, "votedN": 0,
+           "agreeN": 0, "unc": [], "weak": []}
+    if len(used) < 2:
+        return res
+    if len(used) >= 3:
+        c0 = _mode_image([R[k]["data"] for k in range(len(R))], used, L)
+        for k in list(used):
+            d = _diff_count(R[k]["data"], c0)
+            if d > L * 0.02 and _shift_of(R[k]["data"], c0):
+                R[k]["used"] = False
+                R[k]["why"] = "shift"
+        used = [r["i"] for r in R if r["used"]]
+        res["used"] = used
+        if len(used) < 2:
+            return res
+    m = len(used)
+    datas = [R[k]["data"] for k in used]
+    out = bytearray(L)
+    uncP, weakP = [], []
+    for i in range(L):
+        v0 = datas[0][i]
+        if all(d[i] == v0 for d in datas):
+            out[i] = v0
+            continue
+        cnt = {}
+        for d in datas:
+            cnt[d[i]] = cnt.get(d[i], 0) + 1
+        best = max(cnt, key=lambda v: cnt[v])
+        bc = cnt[best]
+        if bc * 2 > m:
+            out[i] = best
+            res["votedN"] += 1
+            weakP.append(i)
+        else:
+            out[i] = best
+            res["uncN"] += 1
+            uncP.append(i)
+    res["out"] = bytes(out)
+    res["agreeN"] = L - res["votedN"] - res["uncN"]
+    res["unc"] = _ranges(uncP, 16)
+    res["weak"] = _ranges(weakP, 64)
+    for k in used:
+        R[k]["diffs"] = _diff_count(R[k]["data"], out)
+    return res
+
+
+def verdict(v):
+    """Flash-ready only with 3+ usable reads, no uncertain byte, and 2+ reads identical to the result.
+    This only proves the reads agree; it does not prove the firmware is correct, complete or safe."""
+    why = []
+    if not v or not v.get("out"):
+        why.append("Only one usable read: a single read cannot show it was read correctly (add 3+).")
+        return {"ok": False, "why": why}
+    if len(v["used"]) < 3:
+        why.append("Only %d usable read(s): 3 or more are needed for a majority." % len(v["used"]))
+    if v["uncN"]:
+        why.append("%d byte(s) have no majority (uncertain) — re-read those areas." % v["uncN"])
+    full = sum(1 for k in v["used"] if v["reads"][k]["diffs"] == 0)
+    if full < 2:
+        why.append("Fewer than 2 reads are identical to the vote result (%d)." % full)
+    return {"ok": not why, "why": why}

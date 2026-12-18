@@ -1,0 +1,132 @@
+# Hardware setup, wiring and adapter firmware
+
+battery-BMS-Analyzer talks to a battery pack's gauge over **SMBus** (I²C-compatible, 7-bit address `0x0B`,
+≤100 kHz). You need an **adapter** between your computer and the pack. Four are supported:
+
+| Adapter | OS | Flash needed? | Logic level | Level shifter? |
+|---|---|---|---|---|
+| **CP2112** USB→SMBus | Windows + Linux | No (fixed vendor firmware) | 3.3 V | No |
+| **ESP32-C3** DIY bridge | Windows + Linux | **Yes** (our firmware) | 3.3 V | No |
+| **Arduino Uno / Nano** DIY bridge | Windows + Linux | **Yes** (our firmware) | **5 V** | **Yes** |
+| **TI EV2400 / EV2300** | **Windows only** (TI driver) | No (fixed vendor firmware) | 3.3 V | No |
+
+Recommended for laptop packs (TI bq30 / bq40): **CP2112** — no flashing, 3.3 V native, works on both OSes.
+
+## Rules that apply to every adapter
+
+1. **Connect only SDA, SCL and GND to the pack.** Never connect the adapter's 5 V / 3.3 V / VOUT pin to the pack's `+`
+   terminal or power the pack's gauge from the adapter. The gauge is powered by the pack's own cells.
+2. **Common ground is mandatory.** Without GND shared, nothing works (and levels are undefined).
+3. **3.3 V logic.** Packs' SMBus lines are 3.3 V-class. A 5 V adapter (Uno/Nano) needs a level shifter. Check your
+   gauge datasheet if in doubt.
+4. **Pull-ups.** SMBus lines are open-drain and need ~4.7 kΩ pull-ups to 3.3 V — on a bench pack nothing provides them
+   (a laptop mainboard normally does). Many adapter boards include them; measure SDA/SCL to GND with the board
+   powered and the pack disconnected: ~3.3 V means pull-ups are present. Use *one* set only.
+5. **Identify the pack's SMBus pins before connecting.** Laptop pack connectors differ by model. Look for silkscreen
+   `SMD`/`SMC`, `D`/`C`, `SDA`/`SCL` (data/clock), `T` (thermistor), `+`/`−`/`GND`. Never probe unknown pins with a hot
+   probe on a connected pack — a short across cells is a fire risk. Use a multimeter on the *disconnected* connector,
+   or the maker's service manual. Never use a swollen, hot or visibly damaged pack.
+6. Use only on packs you own or are authorised to service.
+
+## CP2112 (Windows + Linux)
+
+![CP2112 wiring](img/wiring_cp2112.svg)
+
+* Get a CP2112 breakout (USB-to-SMBus bridge, 3.3 V logic). No flashing. USB IDs `10C4:EA90`.
+* Wire SDA→pack SDA, SCL→pack SCL, GND→pack GND. Add 4.7 kΩ pull-ups to the board's 3.3 V only if it has none.
+* **Linux:** the app uses hidapi. Install `pip install hidapi` and add a udev rule so you don't need root:
+  ```
+  # /etc/udev/rules.d/99-cp2112.rules
+  SUBSYSTEM=="hidraw", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea90", MODE="0660", TAG+="uaccess"
+  ```
+  then `sudo udevadm control --reload-rules && sudo udevadm trigger` and replug.
+* **Windows:** `pip install hidapi` (the Silicon Labs driver is not required for HID access).
+* In the app choose **CP2112** → Connect.
+
+## Arduino Uno / Nano bridge (needs our firmware)
+
+![Uno wiring](img/wiring_uno.svg)
+
+**The Uno does nothing useful until our bridge firmware is flashed onto it.** The app does this for you
+(Hardware firmware tab, below).
+
+* Arduino Uno / Nano are **5 V** boards; the pack is 3.3 V. Use a **bidirectional BSS138-type level shifter module**
+  (HV = 5 V from the Uno's `5V`, LV = 3.3 V from the Uno's `3V3`, both grounds common).
+* Wiring: Uno `A4` (SDA) ↔ shifter HV1/LV1 ↔ pack SDA; Uno `A5` (SCL) ↔ shifter HV2/LV2 ↔ pack SCL; GND common.
+* Our firmware keeps the ATmega's **internal pull-ups off** (the Arduino `Wire` library would turn them on and pull
+  the lines to 5 V). Pull-ups come from the level-shifter module (usually 10 kΩ on both sides). If edges look slow
+  or reads fail, add 4.7 kΩ from each LV line to 3.3 V.
+* Opening the Uno's serial port resets it; the app waits ~2 s before talking.
+
+## ESP32-C3 bridge (needs our firmware)
+
+![ESP32-C3 wiring](img/wiring_esp32c3.svg)
+
+* The ESP32-C3 is a **3.3 V** part: wire directly, no level shifter. Default pins: **SDA = GPIO8, SCL = GPIO9**
+  (change `PIN_SDA/PIN_SCL` in `firmware/esp32c3/esp32c3_bridge/esp32c3_bridge.ino` and rebuild if your board differs).
+* Add 4.7 kΩ pull-ups from SDA and from SCL to the board's `3V3` pin.
+* USB: the sketch uses the chip's native USB serial (USB-CDC). To flash a blank/unresponsive board, hold **BOOT**
+  while plugging in USB (ROM bootloader).
+* **Status:** the ESP32-C3 firmware *source* is included, but it could not be compiled or tested in the project's
+  build environment (no ESP32 toolchain there). Build it with `firmware/build_firmware.sh` (needs `arduino-cli` with
+  the `esp32:esp32` core) and verify on your hardware. The app only offers to flash images that exist in
+  `firmware/dist/`.
+
+## TI EV2400 / EV2300 (Windows only)
+
+![EV2400 wiring](img/wiring_ev2400.svg)
+
+* Install TI's driver / BQ80xRW control (the same one bqStudio uses) and `pip install pywin32`. Close bqStudio
+  first — only one program can hold the adapter.
+* EV2400 **Port 1: SMBus** — pin 1.1 VSS (GND), 1.2 SCL, 1.3 SDA, 1.4 VOUT1. Connect GND, SCL, SDA only. SCL/SDA have
+  on-board 20 kΩ pull-ups to 3.3 V (TI EV2400 user guide). Leave `VOUT` pins and the 5 V port unconnected.
+* EV2300 is the older model; same idea. On **Linux** this adapter is unavailable — the app tells you so and you
+  can use a CP2112 or a DIY bridge instead.
+* No firmware to flash on these adapters.
+
+## Hardware firmware tab: flash / update the Uno or ESP32-C3
+
+Open **Hardware firmware** in the app:
+
+1. Plug in the board. **Disconnect any battery pack.** Flashing only writes the adapter board.
+2. Click **Detect**. The app lists serial ports and guesses the board (Uno, CH340 clone, ESP32-C3). Check the
+   board and port in the boxes.
+3. **Read installed version** asks the board `V` and tells you whether a newer bundled version exists.
+4. **Flash bundled firmware…** shows the board and port and asks you to confirm, verifies the image's SHA-256,
+   flashes it, then reads the version back with the `V` command. It only says **VERIFIED** if the board reports the
+   bundled version (and the right board name).
+5. Tools: Uno uses **avrdude** (bundled in the release builds; otherwise `sudo apt install avrdude` on Linux, or put
+   `avrdude.exe` from avrdudes/avrdude releases next to the app on Windows). ESP32-C3 uses **esptool** — click
+   **Fetch esptool** to `pip install esptool` (asks first; needs internet).
+6. Older Nano clones with the old bootloader use 57600 baud (the Uno R3 and newer Nanos use 115200).
+
+### Flash by hand (no app)
+
+```bash
+# Uno / Nano (ATmega328P):
+avrdude -p atmega328p -c arduino -P /dev/ttyACM0 -b 115200 -D -U flash:w:firmware/dist/bridge_uno.hex:i
+# ESP32-C3 (merged image at 0x0):
+python -m esptool --chip esp32c3 --port /dev/ttyACM0 write_flash 0x0 firmware/dist/bridge_esp32c3.bin
+```
+Windows ports look like `COM5`. Test the board with any serial terminal at 115200 baud: type `V` + Enter and it
+answers `V fwstudio-diy-bridge 2 uno`.
+
+### Build the firmware yourself
+
+```bash
+firmware/build_firmware.sh        # Uno: needs gcc-avr + avr-libc;  ESP32-C3: also needs arduino-cli + esp32 core
+```
+This writes `firmware/dist/*` and `firmware/manifest.json` (version + SHA-256 per image).
+
+## The bridge protocol (115200 baud, newline-terminated)
+
+| Host sends | Board answers | Meaning |
+|---|---|---|
+| `V` | `V fwstudio-diy-bridge <version> <board>` | identify (used to verify a flash) |
+| `R <cmd hex>` | `R <word hex4>` | SMBus **read** word from command `<cmd>` |
+| `W <word hex>` | `K` | SMBus **write** word to ManufacturerAccess (command `0x00`) — **the only write the firmware can do** |
+| anything else | `E <message>` | error |
+
+The firmware is our own independent code (MIT). It is **not** derived from OpenBatteryInformation (GPL-3.0); only
+the text protocol crosses between host and board. You may instead flash a board with OBI's own flasher
+(<https://github.com/mnh-jansson/open-battery-information>) — that firmware is GPL-3.0 and separate from this project.

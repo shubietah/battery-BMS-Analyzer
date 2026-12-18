@@ -1,0 +1,187 @@
+# battery-BMS-Analyzer
+
+**Authorised battery-pack servicing for Windows and Linux.** Read a pack's gauge, check cell balance, unseal / seal /
+full-access / reset / clear permanent-failure flags (documented sequences only), recover a damaged gauge firmware dump
+by multi-read voting, and run **controlled** charge / discharge tests with a bench power supply and electronic load —
+with logging and hard limits. It can also flash its own SMBus-bridge firmware onto an Arduino Uno / ESP32-C3 adapter.
+
+> **Policy — read this first.**
+> * **No scraped or harvested keys.** The tool ships with **no key database**. The only built-in default keys are the
+>   chip maker's *published* factory defaults for the **TI bq40z50 family**, taken from TI's own documents. For any other
+>   pack, **you** enter the pack's own key.
+> * **Nothing from cracked tools.** No command value comes from a cracked/pirated utility or from another tool's key
+>   database. Every sequence is cited to the maker's public documentation, and none is guessed.
+> * **Authorised servicing only** — packs you own or are authorised to service, typically after replacing the cells.
+>   Clearing a flag is **not** proof the pack is safe; a blown chemical fuse cannot be restored in software. Always
+>   hardware-test a serviced pack before use.
+> * **Writes go only to ManufacturerAccess** (SMBus command `0x00`). The adapter firmware enforces this too.
+> * **Charge/discharge never forces current and never overrides the pack's protection.** It drives *your bench
+>   equipment* within ceilings you set and switches the output off on any limit breach.
+> * **Your keys stay yours.** The optional key store is local, starts empty, can be encrypted with a master password,
+>   and is never uploaded or shipped.
+
+## What it does
+
+| Tab | Function |
+|---|---|
+| **About** | Authorised-servicing notice. You must accept it before any service action or charge/discharge test. |
+| **Read / Health** | Read-only SBS snapshot: voltage, current, temperature, SOC, capacities, cycle count, status flags. |
+| **Balance** | Per-cell voltages, min / max / **delta**, a plain-language verdict, and a note on the pack's own passive bleed balancing (reported, never forced). |
+| **Service** | Unseal · Full access · Seal · Device reset · PF data reset · *Full service* (unseal → full access → PF reset → device reset). Manual key entry, confirmation prompt, and a **read-back** of the security mode — success is verified, never assumed. |
+| **Monitor / Log** | Passive monitor with stop limits (max/min voltage, max temperature, max current) and a CSV log. |
+| **Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. |
+| **Recover** | Load 3–9 reads of the same chip; every byte is taken by **majority vote**; uncertain bytes are reported; loaded files are never changed. "Flash-ready" needs 3+ agreeing reads and is still only a candidate. |
+| **Hardware firmware** | Detect, flash, verify and update the bridge firmware on an Arduino Uno / Nano or ESP32-C3 adapter. |
+| **Keys** | Your local key store (below). |
+| **Chips** | The honest table of what runs here vs what is handed off. |
+
+Priority path: **laptop packs (TI bq30 / bq40 family) over a CP2112**.
+
+## Supported chips — documented vs hand-off
+
+Only the first two rows execute anything. Everything else is listed so you know where to go; **no command bytes are
+guessed** for them.
+
+| Family | Key kind | Status here |
+|---|---|---|
+| TI bq40z50 / bq40z50-R1..R5 | published factory default (bq40z50 family) | **Executable** — TI SLUUBC1 / SLUUBK0 / SLUUBU5 + TI E2E |
+| Other TI bq40z50-family gauge (technician key) | you enter the pack's own key | **Executable** — TI bq40z50-family TRM (SLUUBC1/BK0/BU5); keys supplied by technician |
+| TI bq40z80 / bq4050 / bq28z610 | word key (per-pack) | Reference / hand-off — TI bqStudio / verify per family |
+| TI bq20z6x / bq20z45 (legacy) | word key | Reference / hand-off — TI legacy tool / reference |
+| TI bq30z55 / bq78350 | SHA-1 / HMAC challenge via 0x2F (not a word key) | Reference / hand-off — handshake, reference only |
+| Sanyo bq8030 / bq8055 / bq9000 | proprietary boot/unseal | Reference / hand-off — vendor tool (NLBA1 / UBRT) |
+| Renesas RAJ240090 / RAJ240100 | GUI flash unlock (reset 0xFF) | Reference / hand-off — Renesas tool / reference |
+| Daly / JBD / JK smart BMS | UART/BT app PIN (123456 / 1234) | Reference / hand-off — vendor app, not SMBus — reference |
+| Makita LXT and similar | OneWire (NOT SMBus) | Reference / hand-off — OneWire reader (e.g. OBI) — reference only |
+
+TI sequences (bq40z50 family, written to ManufacturerAccess `0x00`, low byte first, back-to-back within 4 s):
+unseal `0x0414` then `0x3672` (default keys), full access `0xFFFF` `0xFFFF`, **seal `0x0030`**, PF data reset
+`0x0029`, device reset `0x0041`; status reads SafetyStatus `0x0051`, PFStatus `0x0053`, OperationStatus `0x0054`.
+*Caveat:* the exact OperationStatus security-bit layout used for read-back should be confirmed against **your gauge's
+technical reference manual**; the tool says so in its report.
+
+## Install
+
+### Windows
+* **Installer / exe:** download `battery-BMS-Analyzer-Setup.exe` or `battery-BMS-Analyzer.exe` from the
+  [Releases](../../releases) page when attached (see *What could not be built* below), or run from source:
+* **From source:** install Python 3.8+ (tick *tcl/tk*), then
+  ```
+  py -m pip install pyserial hidapi          :: CP2112 + DIY bridges + flashing support
+  py -m pip install pywin32                  :: only for TI EV2300/EV2400 (also needs TI's driver)
+  py src\bms_app.py
+  ```
+
+### Linux
+```
+sudo apt install python3 python3-tk avrdude          # avrdude only if you flash an Uno/Nano
+python3 -m pip install pyserial hidapi
+python3 src/bms_app.py
+```
+Serial adapters need your user in the `dialout` group (`sudo usermod -aG dialout $USER`, then log out/in); CP2112
+needs a udev rule — see [docs/HARDWARE.md](docs/HARDWARE.md). The TI EV2300/EV2400 adapter is **Windows-only**; on
+Linux the app reports it as unavailable.
+
+## Quick start (no hardware)
+
+```
+python3 src/bms_app.py
+```
+It opens on a **simulated pack**: click **Connect**, accept the notice on **About**, and every tab works. Then pick a
+real adapter in the top bar.
+
+1. Wire your adapter (see below) and connect the pack's SDA / SCL / GND.
+2. **Read / Health** → read the pack. Read it twice and compare.
+3. **Balance** → check the cell delta.
+4. **Service** → for a bq40z50-family pack the factory-default keys are used; otherwise type the pack's key
+   (`0414 3672` style, two 16-bit hex words). Run *Unseal*, then whichever action you need. The app reads the
+   security mode back and tells you whether it took.
+
+## Hardware: adapters, wiring and firmware
+
+Full instructions and wiring diagrams: **[docs/HARDWARE.md](docs/HARDWARE.md)**.
+
+| Adapter | OS | Flash? | Logic | Diagram |
+|---|---|---|---|---|
+| CP2112 | Win + Linux | no | 3.3 V | ![](docs/img/wiring_cp2112.svg) |
+| ESP32-C3 bridge | Win + Linux | yes (ours) | 3.3 V | ![](docs/img/wiring_esp32c3.svg) |
+| Arduino Uno / Nano bridge | Win + Linux | yes (ours) | **5 V → level shifter** | ![](docs/img/wiring_uno.svg) |
+| TI EV2400 / EV2300 | Windows | no | 3.3 V | ![](docs/img/wiring_ev2400.svg) |
+
+**Connect only SDA, SCL and GND to the pack** — never the adapter's power pins. **An Arduino Uno needs our bridge
+firmware flashed first**; use the app's **Hardware firmware** tab (detect → confirm board/port → flash → the app reads
+the version back with the `V` command and only reports *VERIFIED* if it matches), and it tells you when a newer
+bundled version exists. CP2112 and EV2300/EV2400 have fixed vendor firmware and need no flashing.
+
+The bridge firmware (`firmware/`) is **our own independent MIT code** (bare-metal AVR C for the Uno; Arduino-ESP32
+sketch for the C3; a shared hardware-independent protocol core with a host test suite). It is **not** derived from
+OpenBatteryInformation. You may flash a board with [OBI's flasher](https://github.com/mnh-jansson/open-battery-information)
+instead; that firmware is **GPL-3.0** and entirely separate from this project — only the text protocol crosses.
+
+## Local key store
+
+Starts **empty**. Holds only keys you typed (or, *only if you switch it on*, a key that **successfully unsealed** a
+pack — auto-save is off by default). Stored on your computer (`%APPDATA%\ShubietahBMS\keys.json` on Windows,
+`~/.config/shubietah-bms/keys.json` on Linux), **never uploaded and never part of the app**. Set a **master password**
+on the *Keys* tab to encrypt it (PBKDF2-HMAC-SHA256, 200 000 iterations, encrypt-then-MAC, standard library only);
+without one the file is plain JSON and the app says so. These are your own authorised keys — do not collect keys from
+other people's packs.
+
+## Charge / discharge testing (SCPI)
+
+`src/bms_scpi.py` speaks standard SCPI (`VOLT`, `CURR`, `OUTP`, `MEAS:VOLT?`, `MEAS:CURR?`, `FUNC`, `INP`) over a raw TCP
+socket (LXI, default port 5025) or serial. Set the current/voltage **ceilings** and **stop limits**; the test
+logs instrument and pack readings and turns the output/input **off** the moment any limit is hit. It controls
+*bench instruments only*. Instruments differ — verify the command strings for yours (a built-in simulated
+instrument lets you rehearse).
+
+## Build installers
+
+```
+Windows:  py -m pip install pyinstaller pyserial hidapi pywin32
+          build\build_windows.bat          -> dist\battery-BMS-Analyzer.exe
+          iscc build\installer.iss         -> battery-BMS-Analyzer-Setup.exe  (Inno Setup)
+Linux:    python3 -m pip install pyinstaller pyserial hidapi
+          build/build_linux.sh             -> dist/battery-BMS-Analyzer
+Firmware: firmware/build_firmware.sh       -> firmware/dist/bridge_uno.hex (+ ESP32-C3 image with arduino-cli)
+```
+`.github/workflows/build.yml` runs the tests on every push and builds the Windows and Linux binaries when a `v*` tag
+is pushed.
+
+## Project layout
+
+```
+src/        bms_app.py (Tkinter GUI) · bms_core.py (chip table, sequences, balance, vote) · bms_service.py
+            bms_adapters.py + hw_adapters.py (SMBus adapters) · bms_scpi.py (PSU/load) · bms_keystore.py
+            hw_firmware.py (detect/flash/verify/update the bridge firmware)
+firmware/   common/ (protocol core) · uno/ (bare-metal AVR C + Makefile) · esp32c3/ (sketch) · tests/ · dist/ + manifest.json
+docs/       HARDWARE.md · img/wiring_*.svg · make_diagrams.py
+build/      build_windows.bat · build_linux.sh · installer.iss · *.desktop
+tests/      test_bms.py
+```
+
+## Implemented vs needs hardware
+
+* **Implemented and tested here (logic layer, simulated pack / instruments / serial):** health read, balance maths,
+  documented service sequences with security-mode read-back, monitor + limits + CSV, SCPI ceilings and
+  stop-on-limit, Recover vote + report, key store (encryption, opt-in auto-save), firmware manifest/integrity,
+  flash command construction, flash-then-verify logic, and the bridge protocol (host test). The Uno bridge firmware
+  **compiles** for the ATmega328P with `avr-gcc` (2.9 kB). The GUI starts and every tab builds under a virtual display.
+* **Needs real hardware to bench-verify (not verified in this environment):** CP2112 / USB-ISS / DIY / EV2400 drivers
+  on a real pack; running the Uno image on a real Uno; the OperationStatus security-bit layout on your gauge; per-cell
+  reads over DAStatus1 (`0x0071`) block reads (word drivers don't implement block reads yet — the simulator supplies
+  per-cell values); exact SCPI strings for your PSU/load.
+* **Not built here:** the ESP32-C3 firmware image (source included; no ESP32 toolchain in the build environment),
+  and signed Windows/Linux installers (built by CI on a tag).
+
+## Tests
+
+```
+FWSTUDIO_BMS_FAKE=1 python3 -I tests/test_bms.py     # 90+ checks; also compiles + runs the firmware host test if gcc exists
+firmware/build_firmware.sh                           # rebuilds the Uno image and manifest
+```
+
+## Licence
+
+MIT — see [LICENSE](LICENSE). Third-party notes: TI documents are cited for the documented sequences; the DIY bridge is
+our own code; OpenBatteryInformation is GPL-3.0 and is **not** included, only linked.
