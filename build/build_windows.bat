@@ -9,6 +9,7 @@ cd /d "%~dp0\.."
 
 py -m PyInstaller --noconfirm --clean --onefile --windowed ^
   --name "battery-BMS-Analyzer" ^
+  --version-file build/windows_version.txt ^
   --paths src ^
   --add-data "firmware\dist;firmware\dist" --add-data "firmware\manifest.json;firmware" --add-data "data;data" ^
   --hidden-import hw_adapters --hidden-import bms_scpi --hidden-import bms_adapters ^

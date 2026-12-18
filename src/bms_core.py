@@ -158,7 +158,7 @@ def decode_sec(op_word):
 def action_confirmed(action, sec):
     """Did the read-back security mode match the intended action? (never assume a write succeeded)."""
     if action in ("unseal", "service"):
-        return sec != 3            # left SEALED means it did not take
+        return sec in (1, 2)      # reserved is never success
     if action == "fullaccess":
         return sec == 1
     if action == "seal":

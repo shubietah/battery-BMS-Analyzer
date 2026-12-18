@@ -26,31 +26,35 @@ def read_balance(adapter):
 
 
 def run_action(adapter, chip, action, keys=None):
-    """Run ONE documented action and CONFIRM it by reading the security mode back — never assume success.
-    Returns a result dict with the words written (all to MAC 0x00), the read-back mode, and a log."""
-    words, labels = core.plan_action(chip, action, keys)   # raises ValueError if keys/action invalid
+    """Keep credentials out of logs and never treat a reserved SEC as success."""
+    from bms_adapters import SimAdapter
+    words, _ = core.plan_action(chip, action, keys)
+    if not isinstance(adapter, SimAdapter):
+        if action in ("pfclear", "service"):
+            raise ValueError("PF recovery requires the pack manufacturer's service procedure. Use diagnostics first.")
+        mode = read_security_mode(adapter, chip)
+        if mode["sec"] == 0:
+            raise ValueError("Invalid security mode. No service action sent.")
     c = core.SVC[chip]
     log = []
     before_pf = None
     if action in ("pfclear", "service"):
         before_pf = adapter.read_mac_block(c["pfstatus"])
-        log.append("Before: PFStatus 0x%04X" % before_pf)
-    for lab, w in zip(labels, words):            # back-to-back, no reads between key words (4 s window)
+        log.append("Before: PFStatus 0x%08X" % before_pf)
+    for w in words:            # back-to-back, no reads between key words (4 s window)
         adapter.write_mac_word(w)
-        log.append("%s: wrote 0x%04X to MAC 0x00 (low byte first)" % (lab, w))
+        log.append("Service word sent (value hidden)")
     op = adapter.read_mac_block(c["op"])
     sec, mode = core.decode_sec(op)
     confirmed = core.action_confirmed(action, sec)
-    log.append("OperationStatus 0x%04X -> %s (SEC=%d)." % (op, mode, sec))
-    result = {"chip": chip, "action": action, "words": ["0x%04X" % w for w in words],
+    log.append("OperationStatus 0x%08X -> %s (SEC=%d)." % (op, mode, sec))
+    result = {"chip": chip, "action": action, "word_count": len(words),
               "sec": sec, "mode": mode, "op": op, "source": c["doc"], "log": log}
     if action in ("pfclear", "service"):
         after_pf = adapter.read_mac_block(c["pfstatus"])
-        log.append("After: PFStatus 0x%04X" % after_pf)
+        log.append("After: PFStatus 0x%08X" % after_pf)
         result["pf_before"], result["pf_after"] = before_pf, after_pf
-        # chemical fuse (PFStatus bit 10) cannot be cleared in software
-        result["fuse_blown"] = bool(after_pf & (1 << 10))
-        result["confirmed"] = (confirmed if confirmed is not None else (after_pf != before_pf)) and not result["fuse_blown"]
+        result["confirmed"] = bool(before_pf and after_pf == 0 and sec != 0 and confirmed is not False)
     else:
         result["confirmed"] = bool(confirmed)
     return result
@@ -104,7 +108,7 @@ def maybe_autosave(store, chip, keys_text, pack_id="", label="", note="autosaved
 
 DISCLAIMER = (
     "Shubietah BMS Workbench — authorised servicing only.\n\n"
-    "Unseal / seal / full-access / reset / PF-clear are for a pack you own or are authorised to service, "
+    "PF reset and combined service are simulation only. Service only a pack you own or are authorised to service, "
     "typically after replacing its cells. This tool ships with NO keys: the only default keys are the chip "
     "maker's published factory defaults for the TI bq40z50 family. For any other pack you must enter the "
     "pack's own key. All command values come from the maker's public documentation; none are guessed, and "
@@ -117,7 +121,7 @@ DISCLAIMER = (
 
 def read_security_mode(adapter, chip="bq40z50"):
     """TI bq40z50 family ONLY: write the documented OperationStatus subcommand (0x0054) to ManufacturerAccess (0x00)
-    and read the word back; decode SEC. A read-type subcommand, not an unseal. Other gauges: do not use."""
+    and read the status block from ManufacturerData; decode SEC. A read-type subcommand, not an unseal. Other gauges: do not use."""
     c = core.SVC.get(chip)
     if not c:
         raise ValueError("no documented security read for this chip")
@@ -133,7 +137,10 @@ def read_ti_device(adapter):
     differently, so the app asks before running it."""
     out = {}
     for sub, name in ((0x0001, "DeviceType"), (0x0002, "FirmwareVersion")):
-        out[name] = "%04X" % (adapter.read_mac_block(sub) & 0xFFFF)
+        if hasattr(adapter, "read_identity_block"):
+            out[name] = adapter.read_identity_block(sub).hex().upper()
+        else:
+            out[name] = "%04X" % adapter.read_mac_block(sub)
     return out
 
 
@@ -148,7 +155,7 @@ UNSEAL_HELP = (
     "  - Delay or traffic between the two key words (a read, a long USB round trip, a retry). Both must arrive inside the window.\n"
     "  - Wrong key. Production packs often carry a changed key; the published defaults only work on packs still at factory defaults.\n"
     "  - Reading the status wrongly. OperationStatus is read by writing its subcommand (0x0054) to command 0x00 and then "
-    "reading the result; reading the wrong command returns the previous or a different word.\n"
+    "reading the four-byte ManufacturerData block. A single word is insufficient.\n"
     "  - Different layout. Other gauge families use other sequences or other bit layouts - check your gauge's reference manual.\n"
     "  - Full access is a second step (two more words) and is not needed just to read.\n\n"
     "A forum case: a user on the TI E2E forum (bq40z50-R1) wrote the keys {0x0414, 0x3672} with write_i2c_word(0x0, key) "

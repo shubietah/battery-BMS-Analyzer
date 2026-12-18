@@ -39,7 +39,7 @@ class SimAdapter:
 
     def __init__(self):
         self.writes = []
-        self._mac = {0x0051: 0x0000, 0x0053: 0x0400, 0x0054: 0x0300}  # Safety clear; PF fuse bit; SEALED
+        self._mac = {0x0051: 0x0000, 0x0053: 0x0400, 0x0054: 0x0300}  # Safety clear; R4 PF capacity degradation; SEALED
 
     def probe(self):
         return {"adapter": self.name, "detail": "4S simulated pack, 15.95 V"}

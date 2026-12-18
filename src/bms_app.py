@@ -20,6 +20,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bms_core as core
+import bms_diagnostics as diagnostics
 import bms_service as svc
 import bms_adapters as adapters
 import bms_scpi as scpi
@@ -42,6 +43,8 @@ class App:
 
     def __init__(self, root):
         self.root = root
+        self.last_snapshot = None
+        self.last_report = None
         self.adapter = None
         self.adapter_kind = tk.StringVar(value="sim")
         self.chip = tk.StringVar(value="bq40z50")
@@ -55,7 +58,7 @@ class App:
         self.keys_path = keysfile.default_path()          # keys.ini next to the app: editable by hand, local only
         self.keys_entries, self.keys_errors = keysfile.load(self.keys_path)
         self.save_target = tk.StringVar(value=self.SAVE_INI)
-        root.title(APP)
+        root.title(APP + "  —  " + diagnostics.COPYRIGHT)
         root.geometry("860x620")
         self._build()
 
@@ -113,6 +116,7 @@ class App:
         return self._adapter_cb.get().split(" — ")[0]
 
     def connect(self):
+        self.clear_faults()
         try:
             self.adapter = adapters.open_adapter(self._kind())
             info = self.adapter.probe()
@@ -123,6 +127,8 @@ class App:
             messagebox.showerror(APP, "Could not open the adapter:\n%s" % e)
 
     def disconnect(self):
+        if hasattr(self, "reset_txt"):
+            self.clear_faults()
         self.stop_monitor()
         if getattr(self, "scpi_test", None):
             self.scpi_test.stop()
@@ -133,6 +139,8 @@ class App:
                 self.adapter.close()
             except Exception:
                 pass
+        self.last_snapshot = None
+        self.last_report = None
         self.adapter = None
         self.status.config(text="not connected", foreground="#b45309")
 
@@ -147,7 +155,7 @@ class App:
         f = ttk.Frame(nb, padding=10)
         nb.add(f, text="About / notice")
         t = tk.Text(f, wrap="word", height=16)
-        t.insert("1.0", svc.DISCLAIMER)
+        t.insert("1.0", APP + "  —  " + diagnostics.COPYRIGHT + "\n\n" + svc.DISCLAIMER)
         t.config(state="disabled")
         t.pack(fill="both", expand=True)
         ttk.Checkbutton(f, variable=self.accepted,
@@ -236,7 +244,7 @@ class App:
         for label, action in [("Unseal", "unseal"), ("Full access", "fullaccess"), ("Seal", "seal")]:
             ttk.Button(btns, text=label, command=lambda a=action: self.do_action(a)).pack(side="left", padx=2)
         ttk.Button(btns, text="Read lock status", command=self.do_lock).pack(side="left", padx=10)
-        ttk.Label(f, text="Device reset, PF data reset and full service are on the Reset tab.", foreground="#6b7280").pack(anchor="w")
+        ttk.Label(f, text="See Reset for R4 diagnostics. PF reset and full service are simulator only.", foreground="#6b7280").pack(anchor="w")
         self.service_txt = tk.Text(f, wrap="word", height=12)
         self.service_txt.pack(fill="both", expand=True, pady=6)
 
@@ -249,7 +257,8 @@ class App:
         return keys
 
     def do_action(self, action, out=None):
-        out = out or out
+        if out is None:
+            out = self.service_txt
         if not self.accepted.get():
             messagebox.showwarning(APP, "Open the About tab and accept the authorised-servicing notice first.")
             return
@@ -264,12 +273,11 @@ class App:
         except Exception as e:  # noqa: BLE001
             messagebox.showerror(APP, str(e))
             return
+        self.last_report = None
         out.delete("1.0", "end")
         out.insert("end", "\n".join(res["log"]))
         out.insert("end", "\n\nResult: %s (%s)\nSource: %s" %
                                 ("CONFIRMED" if res["confirmed"] else "NOT confirmed", res["mode"], res["source"]))
-        if res.get("fuse_blown"):
-            out.insert("end", "\nChemical fuse is blown — cannot be restored in software.")
         # opt-in auto-save after a confirmed unseal/service
         if res["confirmed"] and action in ("unseal", "service") and self.autosave.get() and self.e_unseal.get().strip():
             where = self._save_key(self.chip.get(), self.e_unseal.get().strip(), self.e_full.get().strip(),
@@ -929,7 +937,7 @@ class App:
             return
         try:
             r = svc.read_security_mode(self.adapter, self.chip.get())
-            msg = "%s   (OperationStatus 0x%04X, SEC=%d, %s)" % (r["text"], r["op"], r["sec"], r["mode"])
+            msg = "%s   (OperationStatus 0x%08X, SEC=%d, %s)" % (r["text"], r["op"], r["sec"], r["mode"])
         except Exception as e:  # noqa: BLE001
             msg = "Could not read lock status: %s" % e
         self.service_txt.delete("1.0", "end")
@@ -1331,16 +1339,62 @@ class App:
     def _tab_reset(self, nb):
         f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Reset")
-        ttk.Label(f, text="Documented resets for TI bq40z50-family gauges (after cell replacement). Uses the chip and keys "
-                  "entered under Device Control. A blown chemical fuse cannot be restored in software. Requires the "
-                  "authorised-servicing box (top right).", wraplength=820, foreground="#6b7280").pack(anchor="w")
+        ttk.Label(f, text="BQ40Z50-R4 diagnostics • Select bq40z50 in Service and verify the revision separately. "
+                  "Compare consecutive reads of the same pack. Disconnect between packs. PF reset and full service "
+                  "are simulator only. Use the pack manufacturer’s procedure for hardware recovery.",
+                  wraplength=800).pack(anchor="w")
+        tools = ttk.Frame(f)
+        tools.pack(fill="x", pady=4)
+        ttk.Button(tools, text="Read R4 faults", command=self.read_faults).pack(side="left")
+        ttk.Button(tools, text="Save fault report…", command=self.save_faults).pack(side="left")
+        ttk.Button(tools, text="Clear comparison", command=self.clear_faults).pack(side="left")
         bar = ttk.Frame(f)
         bar.pack(fill="x", pady=6)
-        for label, action in [("Device reset", "reset"), ("PF data reset", "pfclear"),
-                              ("Full service (unseal+full+PF+reset)", "service")]:
+        for label, action in [("Device reset", "reset"), ("Simulate PF reset", "pfclear"),
+                              ("Simulate full service", "service")]:
             ttk.Button(bar, text=label, command=lambda a=action: self.do_action(a, self.reset_txt)).pack(side="left", padx=2)
         self.reset_txt = tk.Text(f, wrap="word", height=16)
         self.reset_txt.pack(fill="both", expand=True)
+
+    def clear_faults(self):
+        self.last_snapshot = self.last_report = None
+        self.reset_txt.delete("1.0", "end")
+
+    def read_faults(self):
+        if not self._need_adapter():
+            return
+        if self.chip.get() != "bq40z50":
+            messagebox.showwarning(APP, "Select bq40z50 only for a confirmed BQ40Z50-R4.")
+            return
+        if self.monitoring or self.reg_cont.get() or getattr(self.scpi_test, "running", False) or (
+                getattr(getattr(self, "wake", None), "running", False) or getattr(self.ac, "state", "") == "running"):
+            messagebox.showwarning(APP, "Stop active monitoring and bench tests before reading faults.")
+            return
+        if not isinstance(self.adapter, adapters.SimAdapter) and not messagebox.askyesno(
+                APP, "Have you confirmed BQ40Z50-R4 and stopped scripts and other adapter software? "
+                "This sends three read selectors to ManufacturerAccess."):
+            return
+        self.reset_txt.delete("1.0", "end")
+        self.last_report = None
+        try:
+            current = diagnostics.snapshot(self.adapter, diagnostics.PROFILE)
+            self.last_report = diagnostics.report(current, self.last_snapshot)
+            self.last_snapshot = current
+            self.reset_txt.insert("end", self.last_report)
+        except Exception as exc:
+            self.reset_txt.insert("end", "Status unavailable. No fault conclusion. " + str(exc))
+
+    def save_faults(self):
+        if not self.last_report:
+            messagebox.showinfo(APP, "Read R4 faults successfully first.")
+            return
+        path = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="Shubietah-R4.txt")
+        if path:
+            try:
+                with open(path, "w", encoding="utf-8") as stream:
+                    stream.write(self.last_report + "\n")
+            except OSError as exc:
+                messagebox.showerror(APP, str(exc))
 
     # ---- Tools > Data flash files (no on-device data-flash access) ----
     def _tab_dflash(self, nb):

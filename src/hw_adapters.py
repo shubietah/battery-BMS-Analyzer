@@ -19,14 +19,34 @@ MAC = 0x00                     # ManufacturerAccess command
 
 class _Base:
     def read_block(self, k):
-        """SMBus block read (read only). Only the DIY bridge firmware (v3+) implements it; other adapters
-        raise, and the Registers view then shows those string/ManufacturerData fields as n/a."""
-        raise RuntimeError("this adapter has no block-read support in this app")
+        raise RuntimeError("This adapter does not support SMBus block reads")
+
+    def read_identity_block(self, sub):
+        import time
+        if sub not in (1, 2) or isinstance(self, (CP2112Adapter, UsbIssAdapter)):
+            raise RuntimeError("Variable-length identification requires a block-capable adapter")
+        self.write_mac_word(sub)
+        time.sleep(0.05)
+        data = self.read_block(0x23)
+        if not (len(data) == 2 if sub == 1 else 4 <= len(data) <= 32):
+            raise RuntimeError("Invalid identity block length")
+        return data
+
+    def _status_payload(self):
+        return self.read_block(0x23)
 
     def read_mac_block(self, sub):
-        # Write the 2-byte subcommand to MAC, then read the status word back.
+        if sub not in (0x51, 0x53, 0x54):
+            raise RuntimeError("Variable-length device identity needs the vendor tool")
+        if isinstance(self, UsbIssAdapter):
+            raise RuntimeError("USB-ISS has no verified block transport")
+        import time
         self.write_mac_word(sub)
-        return self.read_word(MAC)
+        time.sleep(0.05)
+        data = self._status_payload()
+        if len(data) != 4 or data == b"\xff" * 4:
+            raise RuntimeError("Invalid manufacturer response. Expected four status bytes.")
+        return int.from_bytes(data, "little")
 
 
 class CP2112Adapter(_Base):
@@ -73,8 +93,17 @@ class CP2112Adapter(_Base):
         return {"adapter": self.name, "detail": "part 12, rev %d, clock %d Hz" % (self.rev, self.hz)}
 
     def read_word(self, k):
+        return int.from_bytes(self._read_fixed(k, 2), "little")
+
+    def _status_payload(self):
+        data = self._read_fixed(0x23, 5)
+        if data[0] != 4:
+            raise RuntimeError("Expected SMBus count 4")
+        return data[1:]
+
+    def _read_fixed(self, k, size):
         import time
-        self.dev.write([0x11, SBS_WRITE, 0, 2, 1, k] + [0] * 58)  # write-read: 1 cmd byte, read 2
+        self.dev.write([0x11, SBS_WRITE, 0, size, 1, k] + [0] * 58)
         payload = None
         for _ in range(32):
             time.sleep(0.006)
@@ -83,20 +112,20 @@ class CP2112Adapter(_Base):
             if self.auto == 1 and r and r[0] == 19:
                 payload = r
                 r = self.dev.read(64, 200)
-            if not r or r[0] != 22:
+            if not r or len(r) < 7 or r[0] != 22:
                 raise RuntimeError("Unexpected HID report")
             if r[2] & 0xC0:
                 raise RuntimeError("SDA or SCL held low")
             if r[1] == 1:
                 continue
-            if r[1] != 2 or r[5] != 0 or r[6] != 2:
+            if r[1] != 2 or r[5] != 0 or r[6] != size:
                 raise RuntimeError("SMBus 0x%02X status %d/%d" % (k, r[1], r[2]))
             if self.auto != 1:
-                self.dev.write([0x12, 0, 2] + [0] * 61)
+                self.dev.write([0x12, 0, size] + [0] * 61)
             resp = payload or self.dev.read(64, 200)
-            if resp[0] != 19 or resp[1] > 2 or resp[2] != 2:
-                raise RuntimeError("Invalid CP2112 word response")
-            return resp[3] + 256 * resp[4]
+            if not resp or len(resp) < size + 3 or resp[0] != 19 or resp[1] > 2 or resp[2] != size:
+                raise RuntimeError("Invalid CP2112 data response")
+            return bytes(resp[3:3 + size])
         raise RuntimeError("CP2112 bus busy")
 
     def write_mac_word(self, word):
@@ -245,6 +274,13 @@ class EV2400Adapter(_Base):
         if rc != 0:
             raise RuntimeError("TI ReadSMBusWord 0x%02X error %d" % (k, rc))
         return v & 0xFFFF
+
+    def read_block(self, k):
+        rc, data, length = self.ti.ReadSMBusBlock(k, None, 0, SBS_WRITE)
+        if (rc != 0 or not isinstance(data, (bytes, bytearray, list, tuple))
+                or not 1 <= length <= 32 or len(data) < length):
+            raise RuntimeError("TI block read failed or invalid length")
+        return bytes(data[:length])
 
     def write_mac_word(self, word):
         rc = self.ti.WriteSMBusWord(MAC, word, SBS_WRITE)
