@@ -4,6 +4,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:      # Actions tab -> build -> Run workflow: builds the exe/tar as downloadable artifacts, no release
 
 permissions:
   contents: write
@@ -21,7 +22,7 @@ jobs:
         run: firmware/build_firmware.sh
 
   binaries:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     needs: test
     strategy:
       matrix:
@@ -45,7 +46,17 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --name battery-BMS-Analyzer --paths src --add-data "firmware/dist:firmware/dist" --add-data "firmware/manifest.json:firmware" --add-data "data:data" src/bms_app.py
           tar czf battery-BMS-Analyzer-linux-x86_64.tar.gz -C dist battery-BMS-Analyzer
-      - uses: softprops/action-gh-release@v2
+      - name: Keep the build as a downloadable artifact (also on manual runs)
+        uses: actions/upload-artifact@v4
+        with:
+          name: battery-BMS-Analyzer-${{ runner.os }}
+          path: |
+            dist/battery-BMS-Analyzer.exe
+            battery-BMS-Analyzer-linux-x86_64.tar.gz
+            firmware/dist/bridge_uno.hex
+          if-no-files-found: ignore
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
         with:
           body_path: RELEASE_NOTES.md      # the full README, rewritten with absolute links
           prerelease: true
