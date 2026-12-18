@@ -1,0 +1,12 @@
+# battery-BMS-Analyzer — keys file TEMPLATE (contains no keys).
+# Copy this to  keys.ini  next to the app (or let the app create it when you save a key) and add YOUR OWN rows.
+# keys.ini is local only: it is never bundled with the app, never uploaded, and is in .gitignore. Never commit it.
+#
+# One row per line:   <chip>[:<pack id or serial>] = <unseal key> [, <full-access key>]
+#   chip      a profile id from the Chips tab: bq40z50 (factory defaults are built in) or tibqcustom (your own key)
+#   pack id   optional; a row without one is the default for that chip. The exact chip:pack row wins.
+#   key       two 16-bit hex words, e.g.  1234 5678   (or joined: 12345678). A comma separates the unseal key from the full-access key.
+#
+# Example rows (NOT real keys — delete the leading # to use the format):
+# tibqcustom:MY-PACK-01 = 1234 5678 , 9ABC DEF0
+# tibqcustom            = 1234 5678

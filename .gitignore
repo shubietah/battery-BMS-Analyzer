@@ -8,3 +8,5 @@ keys.json
 *.keystore
 *.elf
 firmware/uno/*.hex
+keys.ini
+*.keys.ini

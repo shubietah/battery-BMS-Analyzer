@@ -25,11 +25,15 @@ import bms_adapters as adapters
 import bms_scpi as scpi
 import hw_firmware as hwfw
 from bms_keystore import KeyStore, default_path
+import bms_keysfile as keysfile
 
 APP = "battery-BMS-Analyzer"
 
 
 class App:
+    SAVE_INI = "keys.ini (editable text file)"
+    SAVE_STORE = "encrypted key store"
+
     def __init__(self, root):
         self.root = root
         self.adapter = None
@@ -42,6 +46,9 @@ class App:
         self.store = KeyStore()
         self.store_path = default_path()
         self._load_store_quiet()
+        self.keys_path = keysfile.default_path()          # keys.ini next to the app: editable by hand, local only
+        self.keys_entries, self.keys_errors = keysfile.load(self.keys_path)
+        self.save_target = tk.StringVar(value=self.SAVE_INI)
         root.title(APP)
         root.geometry("860x620")
         self._build()
@@ -189,6 +196,7 @@ class App:
         ttk.Label(keyf, text="Pack id (optional, for saving):").grid(row=2, column=0, sticky="w")
         self.e_packid = ttk.Entry(keyf, width=24)
         self.e_packid.grid(row=2, column=1, padx=4)
+        self.e_packid.bind("<FocusOut>", self.autofill_key)
         ttk.Checkbutton(keyf, variable=self.autosave,
                         text="Auto-save a key here after it successfully unseals a pack (local only)"
                         ).grid(row=3, column=0, columnspan=2, sticky="w", pady=2)
@@ -235,16 +243,41 @@ class App:
             self.service_txt.insert("end", "\nChemical fuse is blown — cannot be restored in software.")
         # opt-in auto-save after a confirmed unseal/service
         if res["confirmed"] and action in ("unseal", "service") and self.autosave.get() and self.e_unseal.get().strip():
-            svc.maybe_autosave(self.store, self.chip.get(),
-                               {"unseal": self.e_unseal.get().strip(), "full": self.e_full.get().strip()},
-                               pack_id=self.e_packid.get().strip())
-            self.save_store()
-            self.service_txt.insert("end", "\nKey auto-saved to your local key store.")
+            where = self._save_key(self.chip.get(), self.e_unseal.get().strip(), self.e_full.get().strip(),
+                                   self.e_packid.get().strip(), note="autosaved after a successful unseal")
+            self.service_txt.insert("end", "\nKey auto-saved to %s." % where)
+
+    def _lookup_key(self):
+        """keys.ini first (the file you edit), then the encrypted store."""
+        e = keysfile.find(self.keys_entries, self.chip.get(), self.e_packid.get().strip())
+        return e or self.store.find(self.chip.get(), self.e_packid.get().strip())
+
+    def autofill_key(self, *_):
+        """Fill the key boxes from your keys file when the chip / pack id matches a row (never overwrites typing)."""
+        if self.e_unseal.get().strip():
+            return
+        e = self._lookup_key()
+        if e:
+            self.e_unseal.insert(0, e.get("unseal", ""))
+            if not self.e_full.get().strip():
+                self.e_full.insert(0, e.get("full", ""))
+
+    def _save_key(self, chip, unseal, full, pack_id, note=""):
+        """Write the key where the owner chose. Returns a short description of where it went."""
+        if self.save_target.get() == self.SAVE_INI:
+            action = keysfile.upsert(self.keys_path, chip, unseal, full, pack_id)
+            self.keys_entries, self.keys_errors = keysfile.load(self.keys_path)
+            self._refresh_keys()
+            return "%s (%s)" % (self.keys_path, action)
+        self.store.add(chip, unseal, full, pack_id=pack_id, label="", note=note)
+        self.save_store()
+        self._refresh_keys()
+        return "your encrypted key store"
 
     def load_saved_key(self):
-        e = self.store.find(self.chip.get(), self.e_packid.get().strip())
+        e = self._lookup_key()
         if not e:
-            messagebox.showinfo(APP, "No saved key for this chip/pack in your local store.")
+            messagebox.showinfo(APP, "No saved key for this chip/pack in keys.ini or your key store.")
             return
         self.e_unseal.delete(0, "end")
         self.e_unseal.insert(0, e.get("unseal", ""))
@@ -618,17 +651,28 @@ class App:
         ok_, log = hwfw.fetch_esptool()
         self._fw_log(("esptool installed." if ok_ else "esptool install failed:") + "\n" + log[-500:])
 
-    # ---- Keys (store manager) ----
+    # ---- Keys (keys.ini + optional encrypted store) ----
     def _tab_keys(self, nb):
         f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Keys")
-        ttk.Label(f, text="Your local key store. Starts empty. Holds only keys you enter or save — your own, "
-                  "authorised keys, kept on this computer, not distributed with the app.",
-                  wraplength=800, foreground="#6b7280").pack(anchor="w")
-        ttk.Label(f, text="File: " + self.store_path, foreground="#6b7280").pack(anchor="w")
-        cols = ("chip", "pack_id", "unseal", "full", "added", "note")
-        self.keys_tv = ttk.Treeview(f, columns=cols, show="headings", height=10)
-        for c, w in zip(cols, (120, 90, 110, 110, 140, 160)):
+        ttk.Label(f, text="Your own keys only — stored on this computer, never uploaded, never shipped with the app. "
+                  "Two places: keys.ini (a plain text file you can edit by hand) and an optional encrypted store "
+                  "protected by a master password. Both start empty.", wraplength=800, foreground="#6b7280").pack(anchor="w")
+        self.keys_path_lbl = ttk.Label(f, text="", foreground="#374151")
+        self.keys_path_lbl.pack(anchor="w")
+        self.keys_err_lbl = ttk.Label(f, text="", foreground="#b91c1c", wraplength=800)
+        self.keys_err_lbl.pack(anchor="w")
+        top = ttk.Frame(f)
+        top.pack(fill="x", pady=2)
+        ttk.Button(top, text="Open keys file", command=self.open_keys_file).pack(side="left", padx=2)
+        ttk.Button(top, text="Reload", command=self.reload_keys).pack(side="left", padx=2)
+        ttk.Button(top, text="Choose file…", command=self.choose_keys_file).pack(side="left", padx=2)
+        ttk.Label(top, text="   Save keys to:").pack(side="left")
+        ttk.Combobox(top, textvariable=self.save_target, width=30, state="readonly",
+                     values=[self.SAVE_INI, self.SAVE_STORE]).pack(side="left", padx=4)
+        cols = ("source", "chip", "pack_id", "unseal", "full")
+        self.keys_tv = ttk.Treeview(f, columns=cols, show="headings", height=9)
+        for c, w in zip(cols, (140, 110, 130, 120, 120)):
             self.keys_tv.heading(c, text=c.title())
             self.keys_tv.column(c, width=w, anchor="w")
         self.keys_tv.pack(fill="both", expand=True, pady=6)
@@ -637,35 +681,82 @@ class App:
         ttk.Button(row, text="Save current Service keys", command=self.save_current_key).pack(side="left", padx=2)
         ttk.Button(row, text="Remove selected", command=self.remove_key).pack(side="left", padx=2)
         ttk.Button(row, text="Set / change master password", command=self.set_master).pack(side="left", padx=2)
-        ttk.Button(row, text="Clear store", command=self.clear_store).pack(side="left", padx=2)
+        ttk.Button(row, text="Clear encrypted store", command=self.clear_store).pack(side="left", padx=2)
         self._refresh_keys()
 
     def _refresh_keys(self):
+        self.keys_path_lbl.config(text="keys.ini: %s%s    |    encrypted store: %s" % (
+            self.keys_path, "" if os.path.exists(self.keys_path) else " (not created yet)", self.store_path))
+        self.keys_err_lbl.config(text="; ".join("line %d: %s" % (n, m) for n, m, _ in self.keys_errors[:4]) +
+                                 (" …" if len(self.keys_errors) > 4 else ""))
         for i in self.keys_tv.get_children():
             self.keys_tv.delete(i)
+        self._key_rows = []
+        for e in self.keys_entries:
+            self.keys_tv.insert("", "end", values=("keys.ini", e["chip"], e["pack_id"], e["unseal"], e["full"]))
+            self._key_rows.append(("ini", e))
         for e in self.store.entries:
-            self.keys_tv.insert("", "end", values=(e["chip"], e.get("pack_id", ""), e.get("unseal", ""),
-                                                    e.get("full", ""), e.get("added", ""), e.get("note", "")))
+            self.keys_tv.insert("", "end", values=("encrypted store", e["chip"], e.get("pack_id", ""),
+                                                    e.get("unseal", ""), e.get("full", "")))
+            self._key_rows.append(("store", e))
+
+    def reload_keys(self):
+        self.keys_entries, self.keys_errors = keysfile.load(self.keys_path)
+        self._refresh_keys()
+
+    def open_keys_file(self):
+        if not os.path.exists(self.keys_path):
+            try:
+                os.makedirs(os.path.dirname(os.path.abspath(self.keys_path)), exist_ok=True)
+                with open(self.keys_path, "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(keysfile.HEADER)
+            except OSError as e:
+                return messagebox.showerror(APP, "Could not create %s:\n%s" % (self.keys_path, e))
+        try:
+            if os.name == "nt":
+                os.startfile(self.keys_path)  # noqa: S606 — opens the user's own file in their editor
+            else:
+                import subprocess
+                subprocess.Popen(["xdg-open", self.keys_path])
+        except Exception as e:  # noqa: BLE001
+            messagebox.showinfo(APP, "Open this file in any text editor:\n%s\n(%s)" % (self.keys_path, e))
+        self._refresh_keys()
+
+    def choose_keys_file(self):
+        p = filedialog.asksaveasfilename(title="Choose or create your keys file", initialfile="keys.ini",
+                                         defaultextension=".ini", confirmoverwrite=False)
+        if p:
+            self.keys_path = p
+            self.reload_keys()
 
     def save_current_key(self):
         if not self.e_unseal.get().strip():
             messagebox.showinfo(APP, "Enter an unseal key on the Service tab first.")
             return
-        self.store.add(self.chip.get(), self.e_unseal.get().strip(), self.e_full.get().strip(),
-                       pack_id=self.e_packid.get().strip(), label="", note="")
-        self.save_store()
-        self._refresh_keys()
+        try:
+            where = self._save_key(self.chip.get(), self.e_unseal.get().strip(), self.e_full.get().strip(),
+                                   self.e_packid.get().strip())
+        except ValueError as e:
+            return messagebox.showerror(APP, str(e))
+        except OSError as e:
+            return messagebox.showerror(APP, "Could not write the keys file:\n%s" % e)
+        messagebox.showinfo(APP, "Saved to %s." % where)
 
     def remove_key(self):
         sel = self.keys_tv.selection()
         if not sel:
             return
-        self.store.remove(self.keys_tv.index(sel[0]))
-        self.save_store()
-        self._refresh_keys()
+        src, e = self._key_rows[self.keys_tv.index(sel[0])]
+        if src == "ini":
+            keysfile.remove(self.keys_path, e["chip"], e["pack_id"])
+            self.reload_keys()
+        else:
+            self.store.entries = [x for x in self.store.entries if x is not e]
+            self.save_store()
+            self._refresh_keys()
 
     def clear_store(self):
-        if messagebox.askyesno(APP, "Remove all saved keys from this computer?"):
+        if messagebox.askyesno(APP, "Remove all keys from the ENCRYPTED store on this computer? (keys.ini is not touched.)"):
             self.store.clear()
             self.save_store()
             self._refresh_keys()
