@@ -94,10 +94,15 @@ def list_ports():
 # ---- tools (avrdude / esptool) ----------------------------------------------------------------
 def find_tool(name, extra_dirs=()):
     """Bundled tools/ dir next to the app first, then PATH. esptool also works as `python -m esptool`."""
+    if name == "esptool" and getattr(sys,"frozen",False) and os.name=="nt":
+        return [sys.executable, "--internal-esptool"]
     exe = name + (".exe" if os.name == "nt" else "")
     for d in list(extra_dirs) + [os.path.join(HERE, "tools"), os.path.join(HERE, "..", "tools")]:
         p = os.path.join(d, exe)
         if os.path.isfile(p):
+            conf=os.path.join(d,"avrdude.conf")
+            if name=="avrdude" and os.path.isfile(conf):
+                return [p,"-C",conf]
             return [p]
     w = shutil.which(name) or (shutil.which("esptool.py") if name == "esptool" else None)
     if w:
@@ -159,7 +164,10 @@ def flash(manifest, board, port, confirm, tool=None, baud=None, runner=None, on_
 
 
 def _stream(argv, on_line=None):
-    p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    env=os.environ.copy()
+    if argv[:2] == [sys.executable, "--internal-esptool"]:
+        env["PYINSTALLER_RESET_ENVIRONMENT"]="1"
+    p = subprocess.Popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     log = []
     for line in p.stdout:
         log.append(line)

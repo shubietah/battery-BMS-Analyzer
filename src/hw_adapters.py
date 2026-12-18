@@ -64,6 +64,7 @@ class CP2112Adapter(_Base):
         self.rev = part[2]
         cfg = self._feature(0x06)
         self.hz = (cfg[1] << 24) | (cfg[2] << 16) | (cfg[3] << 8) | cfg[4]
+        self.own_address = cfg[5] >> 1
         self.auto = cfg[6]
         if not self.hz or self.hz > 100000 or self.auto > 1 or (cfg[5] & 0xFE) == SBS_WRITE:
             raise RuntimeError("Check CP2112 clock (<=100 kHz), auto-send or address conflict")
@@ -102,8 +103,44 @@ class CP2112Adapter(_Base):
         return data[1:]
 
     def _read_fixed(self, k, size):
+        return self._address_read(SBS_WRITE, bytes([k]), size)
+
+    def eeprom_chunk(self, address, pointer, length):
+        if (type(address) is not int or not 0x50 <= address <= 0x57 or
+                not isinstance(pointer, bytes) or len(pointer) not in (1, 2) or length != 32):
+            raise ValueError("Invalid EEPROM read")
+        if self.own_address == address:
+            raise ValueError("CP2112 address conflict")
+        return self._address_read(address << 1, pointer, length)
+
+    def eeprom_byte(self, address, pointer, value):
+        if (type(address) is not int or not 0x50 <= address <= 0x57 or address == self.own_address
+                or not isinstance(pointer, bytes) or len(pointer) not in (1, 2)
+                or type(value) is not int or not 0 <= value <= 255):
+            raise ValueError("Invalid isolated EEPROM write")
+        msg = [0x14, address << 1, len(pointer)+1, *pointer, value]
+        if self.dev.write(msg + [0]*(64-len(msg))) != 64:
+            raise IOError("Incomplete EEPROM transaction")
+        self._status()
+
+    def design_block(self, model):
+        """Only the fixed design block is readable. No variable DF addresses or payloads."""
         import time
-        self.dev.write([0x11, SBS_WRITE, 0, size, 1, k] + [0] * 58)
+        start = {"BQ4050": 0x444D, "BQ78350-R1": 0x45CC}[model].to_bytes(2, "little")
+        msg = [0x14, SBS_WRITE, 4, 0x44, 2, *start]
+        if self.dev.write(msg + [0]*(64-len(msg))) != 64:
+            raise IOError("Incomplete data flash selector")
+        self._status()
+        time.sleep(0.05)
+        block = self._read_fixed(0x44, 35)
+        if len(block) != 35 or block[0] != 34 or block[1:3] != start:
+            raise IOError("Data flash count or address echo mismatch")
+        return block[3:9]
+
+    def _address_read(self, target, pointer, size):
+        import time
+        request = [0x11, target, 0, size, len(pointer), *pointer]
+        self.dev.write(request + [0] * (64 - len(request)))
         payload = None
         for _ in range(32):
             time.sleep(0.006)
@@ -119,7 +156,7 @@ class CP2112Adapter(_Base):
             if r[1] == 1:
                 continue
             if r[1] != 2 or r[5] != 0 or r[6] != size:
-                raise RuntimeError("SMBus 0x%02X status %d/%d" % (k, r[1], r[2]))
+                raise RuntimeError("SMBus target 0x%02X status %d/%d" % (target >> 1, r[1], r[2]))
             if self.auto != 1:
                 self.dev.write([0x12, 0, size] + [0] * 61)
             resp = payload or self.dev.read(64, 200)

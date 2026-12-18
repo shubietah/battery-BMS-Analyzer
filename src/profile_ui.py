@@ -67,6 +67,9 @@ class ProfileUI:
             if model in p.PFS:
                 button("Decode hex", self.decode_profile)
                 button("Demo", self.demo_profile)
+            if model in (*p.BLOCK, *p.LEGACY):
+                button("Access status",self.security_check)
+                button("Reseal…",lambda:self.security_check(True))
             if model in p.BLOCK:
                 note += "Restart requires exact SBS name, clear status, zero current and an existing authorized session. "
                 button("Device restart…", self.restart_profile)
