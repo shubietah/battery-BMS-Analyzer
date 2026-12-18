@@ -2,6 +2,10 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
+### New profiles and adapter firmware
+
+See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scope of each profile, Makita LXT, 4S–23S CSV analysis, and hardware updates. Use Battery Info → BMS profiles. All new hardware paths are experimental.
+
 ### BQ40Z50-R4 fault reports
 
 Connect the simulator first. Open Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
@@ -72,13 +76,12 @@ guessed** for them.
 |---|---|---|
 | TI bq40z50 / bq40z50-R1..R5 | published factory default (bq40z50 family) | **Executable** — TI SLUUBC1 / SLUUBK0 / SLUUBU5 + TI E2E |
 | Other TI bq40z50-family gauge (technician key) | you enter the pack's own key | **Executable** — TI bq40z50-family TRM (SLUUBC1/BK0/BU5); keys supplied by technician |
-| TI bq40z80 / bq4050 / bq28z610 | word key (per-pack) | Reference / hand-off — TI bqStudio / verify per family |
-| TI bq20z6x / bq20z45 (legacy) | word key | Reference / hand-off — TI legacy tool / reference |
-| TI bq30z55 / bq78350 | SHA-1 / HMAC challenge via 0x2F (not a word key) | Reference / hand-off — handshake, reference only |
-| Sanyo bq8030 / bq8055 / bq9000 | proprietary boot/unseal | Reference / hand-off — vendor tool (NLBA1 / UBRT) |
-| Renesas RAJ240090 / RAJ240100 | GUI flash unlock (reset 0xFF) | Reference / hand-off — Renesas tool / reference |
-| Daly / JBD / JK smart BMS | UART/BT app PIN (123456 / 1234) | Reference / hand-off — vendor app, not SMBus — reference |
-| Makita LXT and similar | OneWire (NOT SMBus) | Reference / hand-off — OneWire reader (e.g. OBI) — reference only |
+| BQ40Z80, BQ4050, BQ78350-R1 | Existing authorized session | Diagnostic reads and conditional device restart |
+| BQ20Z45, BQ20Z65-R1, BQ20Z75, BQ20Z90-V110, BQ30Z554-R1 | OEM | Diagnostic reads where accessible |
+| BQ28Z610 | OEM | Offline decode |
+| BQ8030/8055/9000, RAJ240, PIC and other OEM firmware | OEM | Standard SBS only where confirmed |
+| Makita LXT | ArduinoOBI | Standard LXT diagnostics only |
+| Custom 4S–23S | CSV | Offline cell analysis |
 
 TI sequences (bq40z50 family, written to ManufacturerAccess `0x00`, low byte first, back-to-back within 4 s):
 unseal `0x0414` then `0x3672` (default keys), full access `0xFFFF` `0xFFFF`, **seal `0x0030`**, PF data reset
@@ -134,15 +137,12 @@ Full instructions and wiring diagrams: **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 | Arduino Uno / Nano bridge | Win + Linux | yes (ours) | **5 V → level shifter** | ![](docs/img/wiring_uno.svg) |
 | TI EV2400 / EV2300 | Windows | no | 3.3 V | ![](docs/img/wiring_ev2400.svg) |
 
-**Connect only SDA, SCL and GND to the pack** — never the adapter's power pins. A pack with flat/replaced cells or a sleeping gauge may need its own **wake supply** (OEM charger or a current-limited bench PSU on PACK+/PACK−, common ground) — see *Power / wake* in [docs/HARDWARE.md](docs/HARDWARE.md); the diagrams show it. **An Arduino Uno needs our bridge
+**For SMBus only, connect only SDA, SCL and GND to the pack** — never the adapter's power pins. A pack with flat/replaced cells or a sleeping gauge may need its own **wake supply** (OEM charger or a current-limited bench PSU on PACK+/PACK−, common ground) — see *Power / wake* in [docs/HARDWARE.md](docs/HARDWARE.md); the diagrams show it. **An Arduino Uno needs our bridge
 firmware flashed first**; use the app's **Hardware firmware** tab (detect → confirm board/port → flash → the app reads
 the version back with the `V` command and only reports *VERIFIED* if it matches), and it tells you when a newer
-bundled version exists. CP2112 and EV2300/EV2400 have fixed vendor firmware and need no flashing.
+bundled version exists. Use vendor tools for CP2112 and EV2300/EV2400.
 
-The bridge firmware (`firmware/`) is **our own independent MIT code** (bare-metal AVR C for the Uno; Arduino-ESP32
-sketch for the C3; a shared hardware-independent protocol core with a host test suite). It is **not** derived from
-OpenBatteryInformation. You may flash a board with [OBI's flasher](https://github.com/mnh-jansson/open-battery-information)
-instead; that firmware is **GPL-3.0** and entirely separate from this project — only the text protocol crosses.
+The independent SMBus bridge and the Makita OBI images use separate protocols. Use the [adapter instructions](docs/PROFILES.md) before switching firmware.
 
 ## Your keys: `keys.ini` and the optional encrypted store
 
@@ -223,7 +223,7 @@ tests/      test_bms.py
 * **Needs real hardware to bench-verify (not verified in this environment):** CP2112 / USB-ISS / DIY / EV2400 drivers
   on a real pack; running the Uno image on a real Uno; the OperationStatus security-bit layout on your gauge; per-cell
   reads (cells at `0x3C–0x3F` are manufacturer-specific; DIY v3+ and experimental EV2400 support general block reads. CP2112 supports fixed status blocks only); exact SCPI strings for your PSU/load.
-* **Not built here:** the ESP32-C3 firmware image (source included; no ESP32 toolchain in the build environment),
+* **Not built here:** the SMBus ESP32-C3 firmware image (source included; no ESP32 toolchain in the build environment),
   and signed Windows/Linux installers (built by CI on a tag).
 
 ## Tests
@@ -236,4 +236,4 @@ firmware/build_firmware.sh                           # rebuilds the Uno image an
 ## Licence
 
 MIT — see [LICENSE](LICENSE). Third-party notes: TI documents are cited for the documented sequences; the DIY bridge is
-our own code; OpenBatteryInformation is GPL-3.0 and is **not** included, only linked.
+our own code. The included ArduinoOBI firmware has a [separate notice](firmware/dist/OBI-LICENSE.txt).
