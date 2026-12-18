@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=battery-BMS-Analyzer
+Comment=Authorised battery-pack servicing: read, balance, unseal/seal/reset, recover, charge/discharge test
+Exec=battery-BMS-Analyzer
+Terminal=false
+Categories=Utility;Electronics;

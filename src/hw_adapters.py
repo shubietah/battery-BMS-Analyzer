@@ -1,0 +1,245 @@
+"""Firmware Studio helper — battery adapter drivers (EXPERIMENTAL, not bench-verified from this build).
+
+Each adapter exposes the same small surface the helper uses:
+    probe() -> {"adapter": str, "detail": str}     # identify only, no pack commands
+    read_word(k) -> int                            # SBS read word (command k), read only
+    read_mac_block(sub) -> int                     # ManufacturerAccess subcommand read (SafetyStatus/PFStatus)
+    write_mac_word(word) -> None                   # SMBus write word to ManufacturerAccess (command 0x00) ONLY
+    close()
+
+The helper never calls anything else, and write_mac_word writes only to command 0x00. These drivers import
+their transport lazily so the helper runs on any machine without them; a missing dependency surfaces to the
+page as a clear message. Nothing here has been verified against a real adapter in this environment.
+"""
+SBS_ADDR_7BIT = 0x0B          # SBS target
+SBS_WRITE = SBS_ADDR_7BIT << 1        # 0x16
+SBS_READ = (SBS_ADDR_7BIT << 1) | 1   # 0x17
+MAC = 0x00                     # ManufacturerAccess command
+
+
+class _Base:
+    def read_mac_block(self, sub):
+        # Write the 2-byte subcommand to MAC, then read the status word back.
+        self.write_mac_word(sub)
+        return self.read_word(MAC)
+
+
+class CP2112Adapter(_Base):
+    """Silicon Labs CP2112 USB-HID-to-SMBus bridge (AN495). Needs the `hid` (hidapi) package."""
+    name = "Silicon Labs CP2112 (WebHID in the page is the tested path)"
+
+    def __init__(self):
+        import hid  # raises ImportError if hidapi is absent
+        self.hid = hid
+        self.dev = hid.device()
+        self.dev.open(0x10C4, 0xEA90)
+        part = self._feature(0x05)
+        if part[1] != 12:
+            raise RuntimeError("Unexpected HID part number (not a CP2112)")
+        self.rev = part[2]
+        cfg = self._feature(0x06)
+        self.hz = (cfg[1] << 24) | (cfg[2] << 16) | (cfg[3] << 8) | cfg[4]
+        self.auto = cfg[6]
+        if not self.hz or self.hz > 100000 or self.auto > 1 or (cfg[5] & 0xFE) == SBS_WRITE:
+            raise RuntimeError("Check CP2112 clock (<=100 kHz), auto-send or address conflict")
+
+    def _feature(self, rid):
+        b = self.dev.get_feature_report(rid, 64)
+        return list(b) if b and b[0] == rid else [rid] + list(b or [])
+
+    def _status(self):
+        import time
+        for _ in range(40):
+            time.sleep(0.005)
+            self.dev.write([0x15, 1] + [0] * 61)
+            r = self.dev.read(64, 200)
+            if not r or r[0] != 0x16:
+                continue
+            if r[2] & 0xC0:
+                raise RuntimeError("SDA or SCL held low")
+            if r[1] == 1:
+                continue
+            if r[1] != 2:
+                raise RuntimeError("SMBus status %d/%d" % (r[1], r[2]))
+            return
+        raise RuntimeError("CP2112 not responding")
+
+    def probe(self):
+        return {"adapter": self.name, "detail": "part 12, rev %d, clock %d Hz" % (self.rev, self.hz)}
+
+    def read_word(self, k):
+        import time
+        self.dev.write([0x11, SBS_WRITE, 0, 2, 1, k] + [0] * 58)  # write-read: 1 cmd byte, read 2
+        payload = None
+        for _ in range(32):
+            time.sleep(0.006)
+            self.dev.write([0x15, 1] + [0] * 61)
+            r = self.dev.read(64, 200)
+            if self.auto == 1 and r and r[0] == 19:
+                payload = r
+                r = self.dev.read(64, 200)
+            if not r or r[0] != 22:
+                raise RuntimeError("Unexpected HID report")
+            if r[2] & 0xC0:
+                raise RuntimeError("SDA or SCL held low")
+            if r[1] == 1:
+                continue
+            if r[1] != 2 or r[5] != 0 or r[6] != 2:
+                raise RuntimeError("SMBus 0x%02X status %d/%d" % (k, r[1], r[2]))
+            if self.auto != 1:
+                self.dev.write([0x12, 0, 2] + [0] * 61)
+            resp = payload or self.dev.read(64, 200)
+            if resp[0] != 19 or resp[1] > 2 or resp[2] != 2:
+                raise RuntimeError("Invalid CP2112 word response")
+            return resp[3] + 256 * resp[4]
+        raise RuntimeError("CP2112 bus busy")
+
+    def write_mac_word(self, word):
+        self.dev.write([0x14, SBS_WRITE, 3, MAC, word & 0xFF, (word >> 8) & 0xFF] + [0] * 58)
+        self._status()
+
+    def close(self):
+        try:
+            self.dev.close()
+        except Exception:
+            pass
+
+
+class UsbIssAdapter(_Base):
+    """Devantech USB-ISS in I2C mode. Needs the `pyserial` package. Port like COM5 or /dev/ttyACM0."""
+    name = "Devantech USB-ISS"
+
+    def __init__(self, port):
+        import serial  # pyserial
+        if not port:
+            raise RuntimeError("Set FWSTUDIO_USBISS_PORT to the adapter's serial port")
+        self.ser = serial.Serial(port, 9600, timeout=1)
+
+    def probe(self):
+        self.ser.write(bytes([0x5A, 0x01]))      # ISS_VERSION
+        r = self.ser.read(3)
+        if len(r) != 3 or r[0] != 0x07:
+            raise RuntimeError("USB-ISS did not identify")
+        return {"adapter": self.name, "detail": "module %d, firmware %d, mode 0x%02X" % (r[0], r[1], r[2])}
+
+    def read_word(self, k):
+        self.ser.write(bytes([0x55, SBS_READ, k, 2]))  # I2C_AD1 read: addr, reg, 2 bytes
+        r = self.ser.read(2)
+        if len(r) != 2:
+            raise RuntimeError("USB-ISS read 0x%02X failed" % k)
+        return r[0] + 256 * r[1]
+
+    def write_mac_word(self, word):
+        self.ser.write(bytes([0x55, SBS_WRITE, MAC, 2, word & 0xFF, (word >> 8) & 0xFF]))
+        r = self.ser.read(1)
+        if len(r) != 1 or r[0] != 0x01:
+            raise RuntimeError("USB-ISS write to MAC failed")
+
+    def close(self):
+        try:
+            self.ser.close()
+        except Exception:
+            pass
+
+
+class DiyBridgeAdapter(_Base):
+    """A DIY SMBus bridge: an Arduino Uno / ESP32 that bridges USB serial to the pack's SMBus (I2C at 7-bit
+    address 0x0B). Needs `pyserial`. Port like COM5 or /dev/ttyACM0.
+
+    INDEPENDENT IMPLEMENTATION. This host speaks a simple ASCII line protocol of our own design (below); it is
+    NOT derived from and does not copy OpenBatteryInformation (OBI) or any GPL-3.0 code. The matching board
+    firmware is the small reference sketch in tools/fwstudio/diy-bridge/ (our own, MIT). You may instead flash a
+    board with OBI's tools; if you do, that firmware is GPL-3.0 and separate from this project — keep it off the
+    site. The GPL boundary is: their code stays on the microcontroller, ours stays here, and the two only ever
+    exchange these text lines over the wire.
+
+    Protocol (115200 baud, newline-terminated, host -> board / board -> host):
+        "V"            -> "V <id>"             identify
+        "R <cmd:02X>"  -> "R <word:04X>"       SMBus read word from command <cmd> (read only)
+        "W <word:04X>" -> "K"                  SMBus write word to ManufacturerAccess (command 0x00) ONLY
+        on any error the board replies "E <message>".
+    write_mac_word only ever writes command 0x00; the board must reject a write to any other command.
+    """
+    name = "DIY SMBus bridge (Arduino/ESP32)"
+
+    def __init__(self, port, transport=None):
+        if transport is not None:
+            self.ser = transport
+        else:
+            import serial  # pyserial
+            if not port:
+                raise RuntimeError("Set FWSTUDIO_DIY_PORT to the board's serial port")
+            self.ser = serial.Serial(port, 115200, timeout=1)
+            # opening the port resets Uno-class boards (DTR): wait for the bootloader to hand over, then drop
+            # any boot noise so the first command is not garbled
+            import time
+            time.sleep(2.0)
+            self.ser.reset_input_buffer()
+
+    def _cmd(self, line):
+        self.ser.write((line + "\n").encode("ascii"))
+        return self.ser.readline().decode("ascii", "replace").strip()
+
+    def probe(self):
+        r = self._cmd("V")
+        if not r.startswith("V"):
+            raise RuntimeError("DIY bridge did not identify (got %r)" % r)
+        return {"adapter": self.name, "detail": r[1:].strip() or "ready"}
+
+    def read_word(self, k):
+        r = self._cmd("R %02X" % (k & 0xFF))
+        if not r.startswith("R "):
+            raise RuntimeError("DIY bridge read 0x%02X failed: %s" % (k, r))
+        return int(r[2:].strip(), 16) & 0xFFFF
+
+    def write_mac_word(self, word):
+        r = self._cmd("W %04X" % (word & 0xFFFF))   # board writes to command 0x00 only
+        if r.strip() != "K":
+            raise RuntimeError("DIY bridge write to MAC failed: %s" % r)
+
+    def close(self):
+        try:
+            self.ser.close()
+        except Exception:
+            pass
+
+
+class EV2400Adapter(_Base):
+    """TI EV2300/EV2400 via the installed 32-bit BQ80xRW control (Windows). Needs pywin32 + the TI package.
+    Driving the proprietary control from Python is not verified here; the page recommends TI bqStudio or the
+    CP2112 path until this is bench-tested."""
+    name = "TI EV2400 / EV2300 (BQ80xRW)"
+
+    def __init__(self):
+        import win32com.client  # pywin32; ImportError off Windows / without the package
+        try:
+            self.ti = win32com.client.Dispatch("BQ80XRW.Bq80xRWCtrl.1")
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError("32-bit TI control (BQ80xRW) unavailable: " + str(e) + ". Check SLUC291, or use bqStudio.")
+        count, name = 0, ""
+        count, name = self.ti.GetFreeBoards(2, count, name)
+        if count != 1:
+            raise RuntimeError("Need exactly one free TI adapter (found %d). Close bqStudio." % count)
+        self.board = (name or "").strip("\x00\r\n;, |")
+        if self.ti.OpenDevice(self.board) != 0:
+            raise RuntimeError("TI OpenDevice failed")
+
+    def probe(self):
+        return {"adapter": self.name, "detail": "board '%s' opened (no pack commands sent)" % self.board}
+
+    def read_word(self, k):
+        rc, v = self.ti.ReadSMBusWord(k, 0, SBS_WRITE)
+        if rc != 0:
+            raise RuntimeError("TI ReadSMBusWord 0x%02X error %d" % (k, rc))
+        return v & 0xFFFF
+
+    def write_mac_word(self, word):
+        rc = self.ti.WriteSMBusWord(MAC, word, SBS_WRITE)
+        if rc != 0:
+            raise RuntimeError("TI WriteSMBusWord error %d" % rc)
+
+    def close(self):
+        try:
+            self.ti.CloseDevice()
+        except Exception:
+            pass

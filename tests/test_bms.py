@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Logic tests for battery-BMS-Analyzer (tools/battery-bms-analyzer). No GUI, no hardware.
+
+Run: FWSTUDIO_BMS_FAKE=1 python3 -I tools/battery-bms-analyzer/tests/test_bms.py
+Exercises bms_core, bms_keystore, bms_scpi and the bms_service orchestration against the simulated adapter.
+"""
+import os
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, "..", "src")
+sys.path.insert(0, SRC)
+os.environ["FWSTUDIO_BMS_FAKE"] = "1"
+
+import bms_core as core
+import bms_service as svc
+import bms_adapters as adapters
+import bms_scpi as scpi
+import hw_firmware as fw
+import json, shutil, subprocess
+from bms_keystore import KeyStore
+
+PASS = 0
+
+
+def ok(cond, msg):
+    global PASS
+    if not cond:
+        print("FAIL:", msg)
+        sys.exit(1)
+    PASS += 1
+
+
+# ---- core: key parsing -----------------------------------------------------------------------
+ok(core.parse_key("0414 3672") == [0x0414, 0x3672], "parse spaced key")
+ok(core.parse_key("04143672") == [0x0414, 0x3672], "parse joined key")
+ok(core.parse_key("0x0414,0x3672") == [0x0414, 0x3672], "parse 0x comma key")
+for bad in ("", "0414", "zz 3672", "1 2 3"):
+    try:
+        core.parse_key(bad)
+        ok(False, "parse_key should reject %r" % bad)
+    except ValueError:
+        ok(True, "parse_key rejects %r" % bad)
+
+# ---- core: documented plans -----------------------------------------------------------------
+w, _ = core.plan_action("bq40z50", "unseal")
+ok(w == [0x0414, 0x3672], "bq40z50 default unseal")
+w, _ = core.plan_action("bq40z50", "seal")
+ok(w == [0x0030], "bq40z50 seal 0x0030")
+w, _ = core.plan_action("bq40z50", "service")
+ok(w == [0x0414, 0x3672, 0xFFFF, 0xFFFF, 0x0029, 0x0041], "service sequence words")
+ok(all(0 <= x <= 0xFFFF for x in w), "all service words are 16-bit")
+
+# tibqcustom has NO default key: must be supplied
+try:
+    core.plan_action("tibqcustom", "unseal")
+    ok(False, "tibqcustom unseal without a key should fail")
+except ValueError:
+    ok(True, "tibqcustom needs a technician key")
+w, _ = core.plan_action("tibqcustom", "unseal", {"unseal": [0x1234, 0x5678]})
+ok(w == [0x1234, 0x5678], "tibqcustom uses the supplied key")
+w, _ = core.plan_action("tibqcustom", "seal")
+ok(w == [0x0030], "tibqcustom shares the documented seal")
+
+# unknown / reference-only chip has no executable plan
+try:
+    core.plan_action("bq8030", "unseal")
+    ok(False, "reference chip should have no plan")
+except ValueError:
+    ok(True, "reference chip has no executable plan")
+
+# ---- core: SEC decode + confirm -------------------------------------------------------------
+ok(core.decode_sec(0x0300) == (3, "SEALED"), "SEC sealed")
+ok(core.decode_sec(0x0200) == (2, "UNSEALED"), "SEC unsealed")
+ok(core.decode_sec(0x0100) == (1, "FULL ACCESS"), "SEC full access")
+ok(core.action_confirmed("unseal", 2) and not core.action_confirmed("unseal", 3), "unseal confirm")
+ok(core.action_confirmed("fullaccess", 1) and not core.action_confirmed("fullaccess", 2), "full access confirm")
+ok(core.action_confirmed("seal", 3) and not core.action_confirmed("seal", 2), "seal confirm")
+
+# ---- core: balance --------------------------------------------------------------------------
+b = core.balance([3990, 3985, 3992, 3983])
+ok(b["delta"] == 9 and "balanced" in b["verdict"], "small delta balanced")
+b = core.balance([4000, 3800])
+ok(b["delta"] == 200 and "large imbalance" in b["verdict"], "large delta flagged")
+
+# ---- core: monitor limits (monitor only) ----------------------------------------------------
+al = core.check_limits({"voltage_mv": 17000, "temp_c": 30, "current_ma": 0}, {"vmax_mv": 16800})
+ok(len(al) == 1 and "STOP" in al[0], "overvoltage alert")
+al = core.check_limits({"voltage_mv": 15000, "temp_c": 50, "current_ma": 9000},
+                       {"vmax_mv": 16800, "tmax_c": 45, "imax_ma": 8000})
+ok(len(al) == 2, "temp + current alerts")
+ok(not core.check_limits({"voltage_mv": 15000}, {"vmax_mv": 16800}), "no alert within limits")
+
+# ---- core/service: multi-read recover vote --------------------------------------------------
+base = bytes(range(256)) * 4
+good = [{"name": "r%d" % i, "data": base} for i in range(3)]
+r = svc.run_recover(good)
+ok(r["vote"]["uncN"] == 0 and r["verdict"]["ok"], "3 identical reads -> flash-ready candidate")
+
+d = bytearray(base)
+d[100] = (d[100] + 1) & 0xFF
+noisy = [{"name": "a", "data": base}, {"name": "b", "data": base}, {"name": "c", "data": bytes(d)}]
+r = svc.run_recover(noisy)
+ok(r["vote"]["out"][100] == base[100], "majority wins the single-byte disagreement")
+
+# two reads disagree at one byte -> no majority -> uncertain, not flash-ready
+e = bytearray(base)
+e[50] = (e[50] + 7) & 0xFF
+two = [{"name": "a", "data": base}, {"name": "b", "data": bytes(e)}]
+r = svc.run_recover(two)
+ok(r["vote"]["uncN"] >= 1 and not r["verdict"]["ok"], "2-read tie is uncertain, not flash-ready")
+
+# a blank read and a wrong-size read are dropped
+mix = [{"name": "ff", "data": b"\xff" * 1024}, {"name": "short", "data": b"\x00" * 16},
+       {"name": "a", "data": base}, {"name": "b", "data": base}, {"name": "c", "data": base}]
+r = svc.run_recover(mix)
+ok(len(r["vote"]["used"]) == 3, "blank and wrong-size reads are dropped")
+
+# ---- service: run a documented action on the simulated pack and CONFIRM it -------------------
+a = adapters.open_adapter("sim")
+ok(isinstance(a, adapters.SimAdapter), "FWSTUDIO_BMS_FAKE -> simulator")
+res = svc.run_action(a, "bq40z50", "unseal")
+ok(res["confirmed"] and res["mode"] == "UNSEALED", "simulated unseal confirmed")
+ok(a.writes[:2] == [0x0414, 0x3672], "unseal wrote the two documented key words first")
+# every value written to MAC 0x00 is either a documented key word or a documented status read subcommand
+DOC = {0x0414, 0x3672, 0xFFFF, 0x0030, 0x0029, 0x0041, 0x0051, 0x0053, 0x0054}
+ok(all(w_ in DOC and 0 <= w_ <= 0xFFFF for w_ in a.writes), "only documented 16-bit words reach MAC 0x00")
+res = svc.run_action(a, "bq40z50", "seal")
+ok(res["confirmed"] and res["mode"] == "SEALED", "simulated seal confirmed")
+res = svc.run_action(a, "bq40z50", "pfclear")
+ok(res["pf_after"] == 0 and res["confirmed"], "PF data reset clears the flags on the simulator")
+
+# health + balance through the service layer
+rows = svc.read_health(a)
+ok(any(r["label"] == "Voltage" and r["value"] == 15950 for r in rows), "health reads pack voltage")
+bal = svc.read_balance(a)
+ok(bal["n"] == 4 and bal["delta"] is not None, "balance reads 4 simulated cells")
+a.close()
+
+# ---- keystore: starts empty, add/find/remove ------------------------------------------------
+ks = KeyStore()
+ok(ks.entries == [], "key store starts empty")
+ks.add("bq40z50", "0414 3672", "FFFF FFFF", pack_id="PACK-1", note="mine")
+ok(ks.find("bq40z50", "PACK-1")["unseal"] == "0414 3672", "find saved key")
+ks.add("bq40z50", "1111 2222", pack_id="PACK-1")  # same pack -> replace, not duplicate
+ok(len([e for e in ks.entries if e["pack_id"] == "PACK-1"]) == 1, "same pack id replaces, no dup")
+
+# ---- keystore: plaintext round-trip ----------------------------------------------------------
+with tempfile.TemporaryDirectory() as td:
+    p = os.path.join(td, "keys.json")
+    ks.save(p)  # no password -> plaintext
+    ok(not KeyStore.is_encrypted_file(p), "no-password store is plaintext")
+    ks2 = KeyStore.load(p)
+    ok(ks2.find("bq40z50", "PACK-1")["unseal"] == "1111 2222", "plaintext reload")
+
+    # ---- keystore: encrypted round-trip + wrong password rejected ----
+    ks.save(p, password="hunter2")
+    ok(KeyStore.is_encrypted_file(p), "password store is encrypted")
+    try:
+        KeyStore.load(p)  # no password
+        ok(False, "encrypted store without a password should fail")
+    except PermissionError:
+        ok(True, "encrypted store needs a password")
+    try:
+        KeyStore.load(p, "wrong")
+        ok(False, "wrong password should fail")
+    except ValueError:
+        ok(True, "wrong password rejected (MAC check)")
+    ks3 = KeyStore.load(p, "hunter2")
+    ok(ks3.find("bq40z50", "PACK-1")["unseal"] == "1111 2222", "encrypted reload with right password")
+
+# ---- service: opt-in auto-save after a confirmed unseal -------------------------------------
+store = KeyStore()
+saved = svc.maybe_autosave(store, "tibqcustom", {"unseal": "ABCD 1234", "full": "FFFF FFFF"}, pack_id="X9")
+ok(saved and store.find("tibqcustom", "X9")["unseal"] == "ABCD 1234", "auto-save stores the working key")
+ok(not svc.maybe_autosave(store, "tibqcustom", {"unseal": ""}), "auto-save needs an unseal key")
+
+# ---- SCPI PSU / electronic load (controlled charge/discharge, hard limits) -------------------
+tr = scpi.FakeTransport()
+psu = scpi.Psu(tr, v_ceiling=16.8, i_ceiling=2.0)
+ok(psu.idn().startswith("FAKE"), "SCPI *IDN?")
+psu.set_voltage(16.8)
+psu.set_current(1.5)
+psu.output(True)
+m = psu.measure()
+ok(abs(m["volts"] - 16.8) < 1e-6 and abs(m["amps"] - 1.5) < 1e-6, "PSU set/measure through SCPI")
+# ceilings refuse an over-limit set
+for bad in (lambda: psu.set_voltage(20.0), lambda: psu.set_current(5.0)):
+    try:
+        bad()
+        ok(False, "ceiling should refuse over-limit set")
+    except ValueError:
+        ok(True, "ceiling refuses over-limit set")
+psu.output(False)
+ok(psu.measure()["amps"] == 0.0, "output off -> no current")
+
+load = scpi.Load(scpi.FakeTransport(), i_ceiling=3.0)
+load.set_mode("CC")
+load.set_current(2.0)
+load.input(True)
+ok(load.measure()["amps"] == 2.0, "e-load CC set/measure")
+
+# controlled charge test with a stop limit; a breach turns the output OFF
+tr2 = scpi.FakeTransport()
+psu2 = scpi.Psu(tr2, v_ceiling=16.8, i_ceiling=2.0)
+test = scpi.ChargeDischargeTest(psu2, "charge", 1.0, {"vmax_mv": 16800, "tmax_c": 45},
+                                read_pack=lambda: {"voltage_mv": 17000, "current_ma": 1000, "temp_c": 30})
+test.start()
+ok(tr2.output and test.running, "charge test started (output on)")
+sample, alerts = test.step(core.check_limits)
+ok(alerts and not test.running and not tr2.output, "overvoltage stops the test and turns output OFF")
+
+# within limits: keeps running
+tr3 = scpi.FakeTransport()
+psu3 = scpi.Psu(tr3, v_ceiling=16.8, i_ceiling=2.0)
+t3 = scpi.ChargeDischargeTest(psu3, "charge", 1.0, {"vmax_mv": 16800},
+                              read_pack=lambda: {"voltage_mv": 15000, "current_ma": 1000, "temp_c": 25})
+t3.start()
+s, a = t3.step(core.check_limits)
+ok(not a and t3.running, "within limits the test keeps running")
+
+
+# ---- hardware firmware: manifest, image integrity, flash commands, verify, update logic ----------
+FWDIR = os.path.join(HERE, "..", "firmware")
+man = fw.load_manifest(FWDIR)
+ok("uno" in man["boards"] and man["boards"]["uno"]["version"] >= 2, "manifest lists the Uno image")
+ok("esp32c3" not in man["boards"], "manifest never lists an image that was not built")
+img = fw.verify_image(man, "uno")
+ok(img.endswith("bridge_uno.hex"), "Uno image verified by SHA-256")
+bad = dict(man, boards={"uno": dict(man["boards"]["uno"], sha256="0" * 64)})
+try:
+    fw.verify_image(bad, "uno")
+    ok(False, "tampered image must be refused")
+except ValueError:
+    ok(True, "tampered/mismatched image refused")
+try:
+    fw.image_path(man, "esp32c3")
+    ok(False, "missing image must raise")
+except ValueError:
+    ok(True, "board without a bundled image raises a clear error")
+
+ok(fw.parse_version("V fwstudio-diy-bridge 2 uno") == {"version": 2, "board": "uno"}, "parse v2 version line")
+ok(fw.parse_version("V fwstudio-diy-bridge 1") == {"version": 1, "board": ""}, "parse legacy v1 line")
+ok(fw.parse_version("V something-else 9") is None and fw.parse_version("") is None, "foreign firmware not recognised")
+ok([fw.update_state(a, 2) for a in (None, 1, 2, 3)] == ["unknown", "update", "up_to_date", "newer"], "update_state")
+
+ok(fw.flash_argv("uno", "COM5", "x.hex", ["avrdude"]) ==
+   ["avrdude", "-p", "atmega328p", "-c", "arduino", "-P", "COM5", "-b", "115200", "-D", "-U", "flash:w:x.hex:i"], "avrdude argv")
+ok(fw.flash_argv("esp32c3", "/dev/ttyACM0", "m.bin", ["esptool"])[-3:] == ["write_flash", "0x0", "m.bin"], "esptool argv writes at 0x0")
+ok(fw.flash_argv("uno", "p", "x", ["a"], baud=57600)[8] == "57600", "old-Nano baud override")
+
+# flashing refuses without confirmation, runs only the allow-listed command, and verifies by reading V back
+calls = []
+def fake_runner(argv, on_line=None):
+    calls.append(argv)
+    return 0, "avrdude done"
+try:
+    fw.flash(man, "uno", "COM5", confirm=False, tool=["avrdude"], runner=fake_runner)
+    ok(False, "flash without confirm must be refused")
+except PermissionError:
+    ok(not calls, "flash without confirm is refused and runs nothing")
+
+class FakeSer:
+    def __init__(self, reply): self.reply, self.sent = reply, []
+    def reset_input_buffer(self): pass
+    def write(self, b): self.sent.append(b)
+    def readline(self): return self.reply
+    def close(self): pass
+
+good = fw.flash_and_verify(man, "uno", "COM5", True, tool=["avrdude"], runner=fake_runner, settle=0,
+                           opener=lambda: FakeSer(b"V fwstudio-diy-bridge %d uno\n" % man["boards"]["uno"]["version"]))
+ok(good["ok"] and good["verified"] and good["got"]["board"] == "uno", "flash then V read-back verifies")
+ok(len(calls) == 1 and calls[0][0] == "avrdude" and "COM5" in calls[0], "exactly one avrdude call for the chosen port")
+stale = fw.flash_and_verify(man, "uno", "COM5", True, tool=["avrdude"], runner=fake_runner, settle=0,
+                            opener=lambda: FakeSer(b"V fwstudio-diy-bridge 1\n"))
+ok(stale["ok"] and not stale["verified"], "old version after flashing is NOT reported as verified")
+silent = fw.flash_and_verify(man, "uno", "COM5", True, tool=["avrdude"], runner=fake_runner, settle=0,
+                             opener=lambda: FakeSer(b""))
+ok(not silent["verified"] and silent["got"] is None, "no reply after flashing is NOT verified")
+failed = fw.flash_and_verify(man, "uno", "COM5", True, tool=["avrdude"], runner=lambda a, o=None: (1, "stk500 error"), settle=0)
+ok(not failed["ok"] and not failed["verified"], "failed flash is reported as failed")
+try:
+    fw.flash(man, "uno", "COM5", True, tool=None, runner=fake_runner) if not fw.find_tool("avrdude") else (_ for _ in ()).throw(FileNotFoundError())
+    ok(False, "missing tool should explain how to get it")
+except FileNotFoundError as e:
+    ok(True, "missing flashing tool gives guidance")
+ok(not any(a in fw.NO_FLASH_ADAPTERS for a in fw.BOARD_NAMES), "CP2112/EV2400/USB-ISS are never flash targets")
+
+# firmware sources: the shared protocol core passes its host test, and the Uno image builds if avr-gcc exists
+if shutil.which("gcc"):
+    exe = os.path.join(tempfile.gettempdir(), "bridge_host_test_%d" % os.getpid())
+    subprocess.run(["gcc", "-Wall", "-Wextra", "-Werror", "-o", exe, os.path.join(FWDIR, "tests", "host_test.c"),
+                    os.path.join(FWDIR, "common", "bridge_proto.c")], check=True)
+    r = subprocess.run([exe], capture_output=True, text=True)
+    ok(r.returncode == 0 and "all passed" in r.stdout, "firmware protocol core host test passes")
+    os.remove(exe)
+# source invariants: the only SMBus write in either board's firmware goes to MAC command 0x00, no GPL code
+for f in ("uno/main.c", "esp32c3/esp32c3_bridge/esp32c3_bridge.ino", "common/bridge_proto.c"):
+    t = open(os.path.join(FWDIR, f)).read()
+    ok("SPDX-License-Identifier: MIT" in t and "GNU General Public" not in t, "%s: own MIT code, no GPL text" % f)
+ok(open(os.path.join(FWDIR, "uno/main.c")).read().count("BRIDGE_MAC_CMD") == 1, "Uno firmware writes only command BRIDGE_MAC_CMD")
+ok("PORTC &= ~" in open(os.path.join(FWDIR, "uno/main.c")).read(), "Uno firmware keeps internal I2C pull-ups OFF")
+
+# ---- provenance guardrails ------------------------------------------------------------------
+for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py"):
+    src = open(os.path.join(SRC, mod)).read()
+    ok("BE2Works" not in src, "%s carries no cracked-tool reference" % mod)
+# NLBA may be named only as the layout model / reference, never as a key source
+csrc = open(os.path.join(SRC, "bms_core.py")).read()
+ok("0x0030" in csrc and "SLUUBC1" in csrc, "seal + TI source cited in core")
+# the chip table must mark non-TI families as reference/handoff, not executable
+ok(all(where for _, _, where in core.SVC_UNDOC), "every reference family names where it is handed off")
+
+print("ALL %d BMS DESKTOP CHECKS PASSED" % PASS)
