@@ -537,6 +537,31 @@ ok(set(core.CLONE_COMPAT) >= {"Gauges", "Chargers"} and len(core.CLONE_10PIN) ==
 ok(all(k.startswith(("bq40z50", "tibq")) or True for k in core.SVC), "chip table unchanged")
 ok(list(core.SVC) == ["bq40z50", "tibqcustom"], "only the bq40z50 family is executable, whatever a vendor list says")
 
+r_ = tl.ir_estimate({"voltage_mv": 15000, "current_ma": 0, "cells_mv": [3750] * 4}, {"voltage_mv": 14850, "current_ma": 3000, "cells_mv": [3712] * 4})
+ok(r_["ok"] and r_["pack_mohm"] == 50.0 and r_["cells_mohm"][0] == 12.7, "internal resistance = dV/dI (pack and per cell)")
+ok(not tl.ir_estimate({"voltage_mv": 1, "current_ma": 0}, {"voltage_mv": 2, "current_ma": 100})["ok"], "IR refuses a too-small current step")
+ok(tl.ir_point(sim)["voltage_mv"] == 15950, "IR point reads the sim")
+
+# ---- wake: stepped start + never more than 0.5 V above the pack ----------------------------------
+class Clk:
+    def __init__(self): self.t = 0.0
+    def __call__(self): return self.t
+ck = Clk(); trw = scpi.FakeTransport(); pw = scpi.Psu(trw, v_ceiling=16.8, i_ceiling=2.0)
+wk_ = scpi.WakeAssist(pw, 4, wake_a=0.1, v_per_cell=3.7, ramp=True, ramp_every_s=10, probe=lambda: None, clock=ck, timeout_s=120)
+ok(abs(wk_.cur_v - 13.3) < 1e-6, "ramp starts 1.5 V below the target (14.8 V)")
+pw.measure = lambda: {"volts": 13.0, "amps": 0.01}
+wk_.start(); seen_v = [wk_.cur_v]
+for _ in range(10):
+    ck.t += 10; wk_.step(); seen_v.append(wk_.cur_v)
+ok(seen_v[-1] == 14.8 and seen_v == sorted(seen_v) and max(seen_v) <= wk_.vmax, "ramp rises in steps, stops at the target, never above the per-cell max")
+wk_.stop()
+try:
+    scpi.WakeAssist(pw, 4, v_per_cell=3.7, pack_v=12.0); ok(False, "refuse >0.5 V above the pack")
+except ValueError:
+    ok(True, "refuses a set voltage more than 0.5 V above the measured pack voltage")
+ok(scpi.WakeAssist(pw, 4, v_per_cell=3.7, pack_v=14.5).volts == 14.8, "within 0.5 V of the pack is allowed")
+ok("DIODE" in po.CONNECTOR_HELP and "Manual_NLBA" in po.CONNECTOR_HELP, "pinout help has the multimeter procedure and credits the manual")
+
 # ---- provenance guardrails ------------------------------------------------------------------
 for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py", "bms_sbs.py", "bms_pinout.py", "bms_tools.py"):
     src = open(os.path.join(SRC, mod)).read()

@@ -227,6 +227,7 @@ class ChargeDischargeTest:
 
 
 # ---- wake assist: bring a sleeping gauge up with a current-limited supply -------------------------------
+MAX_OVER_PACK_V = 0.5   # never set the supply more than this above the pack's own voltage
 WAKE_MAX_A = 0.5     # hard cap of this helper (ours, conservative). For more current use the pack's OEM charger.
 
 
@@ -241,7 +242,8 @@ class WakeAssist:
     Use the maker's documented wake/pre-charge current where you have one (it must be <= the cap here)."""
 
     def __init__(self, psu, cells, wake_a=0.1, v_per_cell=3.7, v_max_per_cell=4.2, timeout_s=60,
-                 tmax_c=45.0, hold=False, probe=None, read_temp=None, clock=time.monotonic):
+                 tmax_c=45.0, hold=False, probe=None, read_temp=None, clock=time.monotonic,
+                 ramp=False, ramp_step_v=0.5, ramp_every_s=10, pack_v=None):
         if not (1 <= int(cells) <= 16):
             raise ValueError("cells must be 1..16")
         if not (0 < wake_a <= WAKE_MAX_A):
@@ -251,6 +253,12 @@ class WakeAssist:
         self.psu, self.cells, self.wake_a = psu, int(cells), wake_a
         self.volts = round(self.cells * v_per_cell, 3)
         self.vmax = round(self.cells * v_max_per_cell, 3)
+        if pack_v is not None and pack_v >= 1.0 and self.volts > pack_v + MAX_OVER_PACK_V:
+            raise ValueError("set voltage %.2f V is more than %.1f V above the measured pack voltage %.2f V — lower it" %
+                             (self.volts, MAX_OVER_PACK_V, pack_v))
+        # stepped start (a published practice for over-discharged packs): begin about 1.5 V below the target, raise gradually
+        self.ramp, self.ramp_step_v, self.ramp_every_s = bool(ramp), float(ramp_step_v), float(ramp_every_s)
+        self.cur_v = max(1.0, self.volts - 1.5) if self.ramp else self.volts
         self.timeout_s, self.tmax_c, self.hold = timeout_s, tmax_c, hold
         self.probe, self.read_temp, self.clock = probe, read_temp, clock
         self.state, self.t0 = "idle", None
@@ -258,9 +266,11 @@ class WakeAssist:
     def start(self):
         # the instrument's own ceilings must allow it; clamp so we can never exceed them
         self.psu.set_current(self.wake_a)
-        self.psu.set_voltage(min(self.volts, self.vmax))
+        self.psu.set_voltage(min(self.cur_v, self.vmax))
+        self.t_step = None
         self.psu.output(True)
         self.t0, self.state = self.clock(), "waiting"
+        self.t_step = self.t0
 
     def step(self):
         """One poll. Returns (state, message). States: waiting | awake | awake_holding | stopped."""
@@ -295,6 +305,11 @@ class WakeAssist:
                     return "awake_holding", "gauge answered; supply stays ON at the same limits until you press Stop"
                 self.stop()
                 return "awake", "gauge answered; supply switched OFF. Run your service now (it may sleep again — re-wake if so)"
+            if self.ramp and self.cur_v < self.volts and self.clock() - self.t_step >= self.ramp_every_s:
+                self.cur_v = min(self.volts, round(self.cur_v + self.ramp_step_v, 3))
+                self.psu.set_voltage(min(self.cur_v, self.vmax))
+                self.t_step = self.clock()
+                return "waiting", "raised the supply to %.2f V (stepping up, current still limited)" % self.cur_v
             return "waiting", "waiting for the gauge to answer…"
         return "awake_holding", "holding"
 

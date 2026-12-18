@@ -438,6 +438,9 @@ class App:
             e.insert(0, dv)
             e.grid(row=0, column=i * 2 + 1, padx=4)
             self.wk[k] = e
+        self.wk_ramp = tk.BooleanVar(value=True)
+        ttk.Checkbutton(wf, variable=self.wk_ramp, text="Step the voltage up from about 1.5 V below the target (recommended for deeply discharged packs)"
+                        ).grid(row=4, column=0, columnspan=8, sticky="w")
         self.wk_hold = tk.BooleanVar(value=False)
         ttk.Checkbutton(wf, variable=self.wk_hold, text="Keep the supply on after the gauge answers (still limited)"
                         ).grid(row=1, column=0, columnspan=6, sticky="w")
@@ -596,7 +599,7 @@ class App:
             ad = self.adapter
             self.wake = scpi.WakeAssist(psu, int(float(self.wk["cells"].get())), wake_a=float(self.wk["ma"].get()) / 1000.0,
                                         v_per_cell=float(self.wk["vpc"].get()), timeout_s=float(self.wk["tmo"].get()),
-                                        tmax_c=fld["tmax"], hold=self.wk_hold.get(),
+                                        tmax_c=fld["tmax"], hold=self.wk_hold.get(), ramp=self.wk_ramp.get(),
                                         probe=lambda: ad.read_word(0x09),
                                         read_temp=lambda: core.interpret(0x08, ad.read_word(0x08))["value"])
             self.wake.start()
@@ -1097,7 +1100,29 @@ class App:
         self.balance_txt.insert("end", "\n\n" + t)
 
     def _tab_cellscheck_extra(self, f):
-        ttk.Button(f, text="Cell sum vs pack voltage", command=self.do_cellsum).pack(anchor="w")
+        row = ttk.Frame(f)
+        row.pack(anchor="w", fill="x")
+        ttk.Button(row, text="Cell sum vs pack voltage", command=self.do_cellsum).pack(side="left")
+        ttk.Button(row, text="IR point A", command=lambda: self.ir_take("a")).pack(side="left", padx=(16, 2))
+        ttk.Button(row, text="IR point B + compute", command=lambda: self.ir_take("b")).pack(side="left", padx=2)
+        ttk.Label(row, text="Internal resistance: take A at one load current, change the load by 300 mA or more, take B.",
+                  foreground="#6b7280").pack(side="left", padx=8)
+        self.ir_pts = {}
+
+    def ir_take(self, which):
+        if not self._need_adapter():
+            return
+        self.ir_pts[which] = tools.ir_point(self.adapter)
+        pt = self.ir_pts[which]
+        self.balance_txt.insert("end", "\nIR point %s: %s mV, %s mA" % (which.upper(), pt["voltage_mv"], pt["current_ma"]))
+        if which == "b" and "a" in self.ir_pts:
+            r = tools.ir_estimate(self.ir_pts["a"], self.ir_pts["b"])
+            if not r["ok"]:
+                self.balance_txt.insert("end", "\n" + r["note"])
+            else:
+                self.balance_txt.insert("end", "\nInternal resistance: %.1f mOhm (dV %d mV / dI %d mA)%s\n%s" % (
+                    r["pack_mohm"], r["delta_mv"], r["delta_ma"],
+                    ("; per cell mOhm: " + ", ".join(str(x) for x in r["cells_mohm"])) if r["cells_mohm"] else "", r["note"]))
 
     def _tab_cellscheck(self, nb):
         self._tab_balance(nb)

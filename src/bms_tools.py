@@ -140,3 +140,32 @@ def diff_files(a, b, max_runs=50):
             i += 1
     total = sum(1 for k in range(n) if a[k] != b[k])
     return {"len_a": len(a), "len_b": len(b), "same_length": len(a) == len(b), "differing_bytes": total, "runs": runs}
+
+
+# ---- Internal resistance from two operating points (read-only maths) -------------------------------------------
+def ir_estimate(a, b, min_delta_ma=300):
+    """a, b: {'voltage_mv', 'current_ma', optional 'cells_mv': [..]} taken at two DIFFERENT load currents (for example idle
+    and with a load attached; sign convention as the gauge reports). Resistance = delta V / delta I, in milliohms.
+    It is a rough DC estimate: it includes contacts and wiring, and needs the voltage to settle at each point."""
+    di = b["current_ma"] - a["current_ma"]
+    if abs(di) < min_delta_ma:
+        return {"ok": False, "note": "current changed by only %d mA; need at least %d mA between the two points" % (abs(di), min_delta_ma)}
+    dv = b["voltage_mv"] - a["voltage_mv"]
+    r = abs(dv / float(di)) * 1000.0           # mV / mA = ohm -> milliohm
+    out = {"ok": True, "pack_mohm": round(r, 1), "delta_mv": dv, "delta_ma": di, "cells_mohm": []}
+    ca, cb = a.get("cells_mv") or [], b.get("cells_mv") or []
+    if len(ca) == len(cb) and ca:
+        out["cells_mohm"] = [round(abs((y - x) / float(di)) * 1000.0, 1) for x, y in zip(ca, cb)]
+    out["note"] = "rough DC estimate (includes contacts and wiring); repeat at the same temperature and state of charge to compare packs"
+    return out
+
+
+def ir_point(adapter):
+    import bms_core as core
+    p = {"voltage_mv": adapter.read_word(0x09), "current_ma": core.interpret(0x0A, adapter.read_word(0x0A))["value"]}
+    try:
+        import bms_adapters as ad
+        p["cells_mv"] = list(ad.read_cells(adapter))
+    except Exception:  # noqa: BLE001
+        p["cells_mv"] = []
+    return p
