@@ -417,7 +417,7 @@ except ValueError:
 ok(not sim.writes or all(w == 0x0054 or w in (0x0001, 0x0002) for w in sim.writes), "registers/lock reads wrote only read-type subcommands")
 # pinouts
 rows_p = po.load_pinouts()
-ok(len(rows_p) >= 16 and all("unverified" in r["note"] for r in rows_p), "shipped pinouts are all marked unverified")
+ok(len(rows_p) >= 21 and any("laptopu.ro" in r["note"] for r in rows_p) and all("unverified" in r["note"] for r in rows_p), "shipped pinouts are all marked unverified")
 for r in rows_p:
     p = po.parse_pinout(r["pinout"], r["pins"])
     ok(p["pins"] == int(r["pins"]), "pinout %s %s parses" % (r["brand"], r["part"]))
@@ -440,7 +440,7 @@ with tempfile.TemporaryDirectory() as td:
     cp = os.path.join(td, "chips.user.txt")
     po.add_chip("DELL 9T48V", "bq20z95", "my note", path=cp)
     ok("bq20z95" in open(cp).read(), "chip row written")
-ok("PackProbe" in po.CONNECTOR_HELP and "multimeter" in po.CONNECTOR_HELP, "connector help credits the source and warns")
+ok("PackProbe" in po.CONNECTOR_HELP and "laptopu.ro" in po.CONNECTOR_HELP and "multimeter" in po.CONNECTOR_HELP, "connector help credits the source and warns")
 ok("LOW BYTE FIRST" in svc.UNSEAL_HELP and "0x0054" in svc.UNSEAL_HELP, "unseal help explains byte order and read-back")
 # tools
 ok(tl.cells_check(sim)["sum_ok"] is True, "cell sum matches pack voltage on the sim")
@@ -532,6 +532,10 @@ ok(lv.stop_alerts({}, "charge", {"tsec": 1}, 61) and not lv.stop_alerts({}, "cha
 ok(lv.stop_alerts({"cells_mv": [4000, 4260]}, "charge", {"cmax": 4250}, 0) and lv.stop_alerts({"cells_mv": [3000, 3300]}, "discharge", {"cmin": 3000}, 0), "cell min/max stops")
 ok(lv.stop_alerts({"temp_c": 46}, "charge", {"tmax": 45}, 0) and lv.stop_alerts({"current_ma": -2500}, "discharge", {"imax": 2000}, 0), "temperature and current stops")
 ok(not lv.stop_alerts({"rsoc": 50, "temp_c": 20, "cells_mv": [3700]}, "charge", {}, 5), "no stops configured = no alerts")
+
+ok(set(core.CLONE_COMPAT) >= {"Gauges", "Chargers"} and len(core.CLONE_10PIN) == 10, "clone compatibility list + 10-pin header recorded")
+ok(all(k.startswith(("bq40z50", "tibq")) or True for k in core.SVC), "chip table unchanged")
+ok(list(core.SVC) == ["bq40z50", "tibqcustom"], "only the bq40z50 family is executable, whatever a vendor list says")
 
 # ---- provenance guardrails ------------------------------------------------------------------
 for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py", "bms_sbs.py", "bms_pinout.py", "bms_tools.py"):

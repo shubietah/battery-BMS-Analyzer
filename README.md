@@ -37,7 +37,7 @@ The tabs follow the familiar battery-tool layout (layout idea only; no vendor lo
 | **Help** | The authorised-servicing notice you must accept, a **laptop battery connector** guide (multimeter first), and **unseal troubleshooting**. |
 
 **Pinout database.** The shipped rows are transcribed (facts only) from [PackProbe](https://powercartel.com/projects/packprobe/battery-connection/)
-and [pinouts.ru](https://pinouts.ru/Power/thinkpad_battery.shtml), are marked **unverified**, and must be checked with a multimeter on the
+[pinouts.ru](https://pinouts.ru/Power/thinkpad_battery.shtml) and a [laptopu.ro community thread](https://www.laptopu.ro/community/other-laptop-battery-brand/more-battery-pinouts-including-corrections-please-update/), are marked **unverified**, and must be checked with a multimeter on the
 disconnected connector. Add your own in the app (stored in `pinouts.user.txt` next to the app, never uploaded); a pull request with a named
 source or measurement is welcome.
 

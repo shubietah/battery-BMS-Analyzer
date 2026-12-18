@@ -340,3 +340,24 @@ def verdict(v):
     if full < 2:
         why.append("Fewer than 2 reads are identical to the vote result (%d)." % full)
     return {"ok": not why, "why": why}
+
+
+# Chip families an EV2400-style clone adapter's seller says it works with (vendor list, copied as NAMES ONLY).
+# This is hardware-compatibility marketing, not a statement about unseal/reset support and not verified here:
+# only the TI bq40z50 family in SVC is executable. Everything below is read/reference only.
+CLONE_COMPAT = {
+    "Monitors": ["bq76952", "bq76942"],
+    "Gauges": ["bq34z100G1", "bq35100", "bq34110", "bq34210", "bq27220", "bq27320", "bq27421G1A", "bq27421G1B", "bq27441G1A",
+               "bq27441G1B", "bq27411G1A", "bq27411G1B", "bq27421G1D", "bq27425G1", "bq27425G2A", "bq27425G2B", "bq27426G1",
+               "bq27510G3", "bq27520G4", "sn27520L1", "bq27530G1", "bq27531G1", "bq27532G1", "bq27541v200", "bq27541G1",
+               "bq27542G1", "bq27545G1", "bq27546G1", "bq27621G1", "bq27741G1", "bq27742G1", "bq78z100", "bq27z561", "bq78350",
+               "bq78350R1", "bq28z610", "bq40z370", "bq40z50", "bq40z50R1", "bq40z50R2", "bq40z60", "bq4050", "bq40z80",
+               "bq76920", "bq76930", "bq76940", "bq33100", "bq30z55", "bq30z554"],
+    "Chargers": ["bq24188", "bq24260", "bq24296M", "bq24298", "bq24770", "bq24773", "bq24780S", "bq25120", "bq25600/600D/600C",
+                 "bq25601", "bq25601D", "bq25700A", "bq25703A", "bq25713_APL", "bq25871", "bq25872", "bq25882", "bq25890/895",
+                 "bq25892", "bq25895M", "bq25896", "bq25898", "bq25898C", "bq25898D", "bq25910", "bq25910_EVM854",
+                 "bq25970_A1 variants"],
+    "Wireless charging": ["bq50002", "bq500212", "bq501210"],
+}
+# 10-pin header on such clones as printed on the seller's diagram (pin: label). NOT confirmed against TI's EV2400 documentation.
+CLONE_10PIN = {1: "HDQ", 2: "HD", 3: "GND", 4: "GND", 5: "SMBC (SCL)", 6: "SCL", 7: "SMBD (SDA)", 8: "SDA", 9: "Vref", 10: "Vref"}
