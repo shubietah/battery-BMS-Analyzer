@@ -113,3 +113,44 @@ DISCLAIMER = (
     "blown chemical fuse cannot be restored in software. Charge/discharge support only MONITORS and LOGS; it "
     "never forces current and never overrides a protection. Always hardware-test a serviced pack before use."
 )
+
+
+def read_security_mode(adapter, chip="bq40z50"):
+    """TI bq40z50 family ONLY: write the documented OperationStatus subcommand (0x0054) to ManufacturerAccess (0x00)
+    and read the word back; decode SEC. A read-type subcommand, not an unseal. Other gauges: do not use."""
+    c = core.SVC.get(chip)
+    if not c:
+        raise ValueError("no documented security read for this chip")
+    op = adapter.read_mac_block(c["op"])
+    sec, mode = core.decode_sec(op)
+    return {"op": op, "sec": sec, "mode": mode, "locked": sec == 3,
+            "text": {"SEALED": "Locked (sealed)", "UNSEALED": "Unlocked (unsealed)", "FULL ACCESS": "Unlocked (full access)"}.get(mode, "unknown")}
+
+
+def read_ti_device(adapter):
+    """TI documented read subcommands DeviceType (0x0001) and FirmwareVersion (0x0002) via ManufacturerAccess, shown as
+    RAW hex (the meaning of the numbers is not interpreted here). TI-family only: a non-TI gauge may treat these words
+    differently, so the app asks before running it."""
+    out = {}
+    for sub, name in ((0x0001, "DeviceType"), (0x0002, "FirmwareVersion")):
+        out[name] = "%04X" % (adapter.read_mac_block(sub) & 0xFFFF)
+    return out
+
+
+UNSEAL_HELP = (
+    "UNSEAL TROUBLESHOOTING (TI bq40z50 family)\n\n"
+    "How this app unseals: it writes the two 16-bit key words to ManufacturerAccess (SMBus command 0x00), each as an "
+    "SMBus word LOW BYTE FIRST (key 0x0414 goes on the wire as 14 04), back to back, with no other bus traffic between "
+    "them, inside the gauge's 4-second window. It then reads OperationStatus (write 0x0054 to command 0x00, read the "
+    "answer) and decodes the SEC bits (3 = SEALED, 2 = UNSEALED, 1 = FULL ACCESS) to CONFIRM. Success is never assumed.\n\n"
+    "If the pack still reads SEALED:\n"
+    "  - Byte order. Writing the key as two separate bytes high-byte first, or as a block write, does not unseal. Use word writes.\n"
+    "  - Delay or traffic between the two key words (a read, a long USB round trip, a retry). Both must arrive inside the window.\n"
+    "  - Wrong key. Production packs often carry a changed key; the published defaults only work on packs still at factory defaults.\n"
+    "  - Reading the status wrongly. OperationStatus is read by writing its subcommand (0x0054) to command 0x00 and then "
+    "reading the result; reading the wrong command returns the previous or a different word.\n"
+    "  - Different layout. Other gauge families use other sequences or other bit layouts - check your gauge's reference manual.\n"
+    "  - Full access is a second step (two more words) and is not needed just to read.\n\n"
+    "A forum case: a user on the TI E2E forum (bq40z50-R1) wrote the keys {0x0414, 0x3672} with write_i2c_word(0x0, key) "
+    "and still read SEALED after reading 0x0054 over 0x44. The usual suspects are exactly the ones above (byte order, "
+    "delay between the two writes, or how the status was read). This is a hint list, not a diagnosis of that post.")

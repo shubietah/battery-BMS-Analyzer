@@ -27,8 +27,14 @@ DASTATUS1 = 0x0071
 class SimAdapter:
     """A simulated SBS pack for demos and the logic tests. No hardware, no drivers."""
     name = "simulated pack (no hardware)"
-    DEMO = {0x08: 2982, 0x09: 15950, 0x0A: 0, 0x0B: 0, 0x0D: 78, 0x0E: 76,
-            0x0F: 3100, 0x10: 4000, 0x16: 0x00C0, 0x17: 42, 0x18: 4000, 0x19: 14400}
+    DEMO = {0x00: 0, 0x01: 400, 0x02: 10, 0x03: 0x0080, 0x04: 1200, 0x05: 216, 0x06: 0xFFFF, 0x07: 1,
+            0x08: 2982, 0x09: 15950, 0x0A: 0, 0x0B: 0, 0x0C: 2, 0x0D: 78, 0x0E: 76,
+            0x0F: 3100, 0x10: 4000, 0x11: 0xFFFF, 0x12: 0xFFFF, 0x13: 0xFFFF, 0x14: 1540, 0x15: 16800,
+            0x16: 0x00C0, 0x17: 42, 0x18: 4000, 0x19: 14400, 0x1A: 0x0021,
+            0x1B: (41 << 9) | (8 << 5) | 3, 0x1C: 2037,        # 3-Aug-2021
+            0x3C: 3983, 0x3D: 3992, 0x3E: 3985, 0x3F: 3990}
+    BLOCKS = {0x20: b"SIMMAKER", 0x21: b"SIM-4S1P", 0x22: b"LION",
+              0x23: bytes.fromhex("5517DC060000F40F")}
     CELLS = [3990, 3985, 3992, 3983]   # mV, 4S
 
     def __init__(self):
@@ -40,6 +46,11 @@ class SimAdapter:
 
     def read_word(self, k):
         return self.DEMO.get(k, 0)
+
+    def read_block(self, k):
+        if k not in self.BLOCKS:
+            raise RuntimeError("block 0x%02X not supported" % k)
+        return self.BLOCKS[k]
 
     def read_mac_block(self, sub):
         self.write_mac_word(sub)
@@ -85,7 +96,17 @@ def read_cells(adapter):
     DAStatus1 block read yet, so this raises a clear needs-hardware message for real adapters."""
     if hasattr(adapter, "read_cells"):
         return adapter.read_cells()
+    # manufacturer-specific but widely used cell registers: Cell1..Cell4 = 0x3F..0x3C (plain word reads)
+    cells = []
+    for k in (0x3F, 0x3E, 0x3D, 0x3C):
+        try:
+            v = adapter.read_word(k)
+        except Exception:  # noqa: BLE001
+            v = 0
+        if v not in (0, 0xFFFF):
+            cells.append(v)
+    if len(cells) >= 2:
+        return cells
     raise NotImplementedError(
-        "per-cell voltages need a DAStatus1 (MAC 0x0071) block read; the word drivers do not implement "
-        "block reads yet. Read pack voltage/current/temperature now, or use TI bqStudio for per-cell until "
-        "a block-capable driver is bench-verified.")
+        "this gauge does not answer the common cell-voltage registers (0x3C-0x3F). Read pack voltage now, or "
+        "use the maker's tool for per-cell values; DAStatus1 (MAC 0x0071) block reads are not implemented yet.")

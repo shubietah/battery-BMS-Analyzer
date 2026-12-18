@@ -1,14 +1,14 @@
 {
   "firmware": "fwstudio-diy-bridge",
-  "version": 2,
+  "version": 3,
   "boards": {
     "uno": {
       "name": "Arduino Uno / Nano (ATmega328P)",
       "file": "bridge_uno.hex",
       "tool": "avrdude",
       "needs_level_shifter": true,
-      "sha256": "d7ac5fdf90d8177e1d361b1c62dbc74fa0d376b175c9a34d13bddaa4bf4b9fc4",
-      "version": 2
+      "sha256": "2097f0b640b60e2668292d9360128a84d717adeb9780500d9f629518e8a7e249",
+      "version": 3
     }
   }
 }

@@ -22,18 +22,27 @@ with logging and hard limits. It can also flash its own SMBus-bridge firmware on
 
 ## What it does
 
+The tabs follow the familiar battery-tool layout (layout idea only; no vendor logic is copied).
+
 | Tab | Function |
 |---|---|
-| **About** | Authorised-servicing notice. You must accept it before any service action or charge/discharge test. |
-| **Read / Health** | Read-only SBS snapshot: voltage, current, temperature, SOC, capacities, cycle count, status flags. |
-| **Balance** | Per-cell voltages, min / max / **delta**, a plain-language verdict, and a note on the pack's own passive bleed balancing (reported, never forced). |
-| **Service** | Unseal · Full access · Seal · Device reset · PF data reset · *Full service* (unseal → full access → PF reset → device reset). Manual key entry, confirmation prompt, and a **read-back** of the security mode — success is verified, never assumed. |
-| **Monitor / Log** | Passive monitor with stop limits (max/min voltage, max temperature, max current) and a CSV log. |
-| **Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. Includes **Wake a sleeping pack**: a low, current-limited supply on PACK+/PACK− until the gauge answers. |
-| **Recover** | Load 3–9 reads of the same chip; every byte is taken by **majority vote**; uncertain bytes are reported; loaded files are never changed. "Flash-ready" needs 3+ agreeing reads and is still only a candidate. |
-| **Hardware firmware** | Detect, flash, verify and update the bridge firmware on an Arduino Uno / Nano or ESP32-C3 adapter. |
-| **Keys** | Your editable `keys.ini` and optional encrypted store (below). |
-| **Chips** | The honest table of what runs here vs what is handed off. |
+| **Battery Info** | *Summary*: read-only snapshot (voltage, current, temperature, SOC, capacities, cycles, flags). *Registers*: **every standard SBS register** (ManufacturerAccess … ManufacturerData, strings, ManufactureDate, Cell1–4 voltage), decoded **BatteryMode / BatteryStatus** flag grids (red = set, green = clear), **Read all once** or **continuous**, CSV / text export, a capacity **health estimate** (Very good / Good / Fair / Poor, labelled an estimate), a **cell-imbalance warning** (default 50 mV), the chip name from your local database next to the live SMBus DeviceName, optional TI DeviceType/FirmwareVersion (asks first), and raw PackStatus/PackConfig hex. |
+| **Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. Includes **Wake a sleeping pack**: a low, current-limited supply on PACK+/PACK− until the gauge answers. Never forces current. |
+| **Calibrate** | A learning-cycle assistant: step-by-step recipe plus **before / after snapshots** of FullChargeCapacity, MaxError, cycles and so on. It writes no calibration data. |
+| **Cells Check** | Per-cell voltages, min / max / **delta**, verdict, cell-sum vs pack-voltage check, and a note on the pack's own passive bleed balancing (reported, never forced). |
+| **Device Control** | *Service*: Unseal · Full access · Seal · lock status, manual key entry, confirmation prompt, **read-back** of the security mode. *Keys*: your editable `keys.ini` and optional encrypted store. |
+| **Test** | *Bus self-test* (repeat reads, stability and plausibility checks) and *Monitor / Log* (passive monitor with stop limits and a CSV log). |
+| **Reset** | Device reset · PF data reset · *Full service* (unseal → full access → PF reset → device reset), TI bq40z50 family. |
+| **Tools** | *Recover* (3–9 reads, byte-wise majority vote, "Flash-ready" only with 3+ agreeing reads), *Data flash files* (analyse / compare saved files), *Hardware firmware* (flash/verify/update the Uno or ESP32-C3 bridge), *Pinout* (laptop-connector lookup + your own database), *Chips* (what runs here vs hand-off). |
+| **Help** | The authorised-servicing notice you must accept, a **laptop battery connector** guide (multimeter first), and **unseal troubleshooting**. |
+
+**Pinout database.** The shipped rows are transcribed (facts only) from [PackProbe](https://powercartel.com/projects/packprobe/battery-connection/)
+and [pinouts.ru](https://pinouts.ru/Power/thinkpad_battery.shtml), are marked **unverified**, and must be checked with a multimeter on the
+disconnected connector. Add your own in the app (stored in `pinouts.user.txt` next to the app, never uploaded); a pull request with a named
+source or measurement is welcome.
+
+**Data flash.** The app does *not* read or write a gauge's data flash itself: the exact TI access sequence is not verified here, so reading,
+restoring and writing data flash is handed to TI bqStudio. Program ROM is never touched. Saved files can be analysed, compared and voted.
 
 Priority path: **laptop packs (TI bq30 / bq40 family) over a CP2112**.
 
@@ -177,8 +186,10 @@ is pushed.
 
 ```
 src/        bms_app.py (Tkinter GUI) · bms_core.py (chip table, sequences, balance, vote) · bms_service.py
+            bms_sbs.py (all SBS registers, flags, estimates) · bms_tools.py (calibrate, cells, self-test, file analysis) · bms_pinout.py
             bms_adapters.py + hw_adapters.py (SMBus adapters) · bms_scpi.py (PSU/load) · bms_keystore.py
             hw_firmware.py (detect/flash/verify/update the bridge firmware)
+data/       pinouts.txt (community-sourced, unverified) · chips.txt
 firmware/   common/ (protocol core) · uno/ (bare-metal AVR C + Makefile) · esp32c3/ (sketch) · tests/ · dist/ + manifest.json
 docs/       HARDWARE.md · img/wiring_*.svg · make_diagrams.py
 build/      build_windows.bat · build_linux.sh · installer.iss · *.desktop
@@ -194,8 +205,7 @@ tests/      test_bms.py
   **compiles** for the ATmega328P with `avr-gcc` (2.9 kB). The GUI starts and every tab builds under a virtual display.
 * **Needs real hardware to bench-verify (not verified in this environment):** CP2112 / USB-ISS / DIY / EV2400 drivers
   on a real pack; running the Uno image on a real Uno; the OperationStatus security-bit layout on your gauge; per-cell
-  reads over DAStatus1 (`0x0071`) block reads (word drivers don't implement block reads yet — the simulator supplies
-  per-cell values); exact SCPI strings for your PSU/load.
+  reads (cells at `0x3C–0x3F` are manufacturer-specific; only the DIY bridge firmware v3+ has SMBus block reads, so strings and ManufacturerData show n/a on CP2112 / USB-ISS / EV2400); exact SCPI strings for your PSU/load.
 * **Not built here:** the ESP32-C3 firmware image (source included; no ESP32 toolchain in the build environment),
   and signed Windows/Linux installers (built by CI on a tag).
 

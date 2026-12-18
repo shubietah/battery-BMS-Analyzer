@@ -21,6 +21,17 @@ static int smb_read_word(uint8_t cmd, uint16_t *w) {
     *w = ((uint16_t)hi << 8) | lo;
     return 0;
 }
+static int smb_read_block(uint8_t cmd, uint8_t *buf, uint8_t *len) {
+    Wire.beginTransmission(BRIDGE_SBS_ADDR);
+    Wire.write(cmd);
+    if (Wire.endTransmission(false) != 0) return -1;
+    if (Wire.requestFrom((int)BRIDGE_SBS_ADDR, 1 + BRIDGE_BLOCK_MAX) < 1) return -1;
+    uint8_t n = Wire.read();
+    if (n > BRIDGE_BLOCK_MAX) return -1;
+    for (uint8_t i = 0; i < n && Wire.available(); i++) buf[i] = Wire.read();
+    *len = n;
+    return 0;
+}
 /* The ONLY write path: command 0x00 (ManufacturerAccess), low byte first. */
 static int smb_write_mac(uint16_t w) {
     Wire.beginTransmission(BRIDGE_SBS_ADDR);
@@ -30,7 +41,7 @@ static int smb_write_mac(uint16_t w) {
     return Wire.endTransmission() == 0 ? 0 : -1;
 }
 static void puts_line(const char *s) { Serial.println(s); }
-static const bridge_hal HAL = { smb_read_word, smb_write_mac, puts_line, "esp32c3" };
+static const bridge_hal HAL = { smb_read_word, smb_read_block, smb_write_mac, puts_line, "esp32c3" };
 
 void setup() {
     Serial.begin(115200);

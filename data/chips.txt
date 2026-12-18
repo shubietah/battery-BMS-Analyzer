@@ -1,0 +1,7 @@
+# battery-BMS-Analyzer — SHIPPED chip-name database (pack part number -> gauge chip). Deliberately EMPTY, same reason as
+# pinouts.txt: only verified rows with a source. Add your own in the app (Pinout tab -> chip name), which writes
+# chips.user.txt next to the app.
+#
+# Row:  part number ; gauge chip ; note (source)
+# Example row format only (NOT a real part):
+# EX-0000 ; BQ00Z000 ; made-up example

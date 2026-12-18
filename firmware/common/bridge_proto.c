@@ -21,9 +21,10 @@ static int parse_hex(const char *s, long maxv, long *out) {
 }
 
 void bridge_exec(const bridge_hal *hal, const char *line) {
-    char out[48];
+    char out[2 + 2 * BRIDGE_BLOCK_MAX + 4];
     long v;
     uint16_t w;
+    uint8_t blk[BRIDGE_BLOCK_MAX], n, i;
     if (!line[0]) return;
     if (line[0] == 'V' && line[1] == 0) {
         snprintf(out, sizeof out, "V fwstudio-diy-bridge %d %s", BRIDGE_FW_VERSION, hal->board);
@@ -32,6 +33,15 @@ void bridge_exec(const bridge_hal *hal, const char *line) {
         if (parse_hex(line + 2, 0xFF, &v)) { hal->puts_line("E bad command"); return; }
         if (hal->smb_read_word((uint8_t)v, &w)) { hal->puts_line("E no ack or short read"); return; }
         snprintf(out, sizeof out, "R %04X", (unsigned)w);
+        hal->puts_line(out);
+    } else if (line[0] == 'B' && line[1] == ' ') {
+        static const char HX[] = "0123456789ABCDEF";
+        if (parse_hex(line + 2, 0xFF, &v)) { hal->puts_line("E bad command"); return; }
+        n = 0;
+        if (hal->smb_read_block((uint8_t)v, blk, &n) || n > BRIDGE_BLOCK_MAX) { hal->puts_line("E no ack or bad block"); return; }
+        out[0] = 'B'; out[1] = ' ';
+        for (i = 0; i < n; i++) { out[2 + 2 * i] = HX[blk[i] >> 4]; out[3 + 2 * i] = HX[blk[i] & 15]; }
+        out[2 + 2 * n] = 0;
         hal->puts_line(out);
     } else if (line[0] == 'W' && line[1] == ' ') {
         if (parse_hex(line + 2, 0xFFFF, &v)) { hal->puts_line("E bad word"); return; }

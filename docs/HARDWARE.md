@@ -154,6 +154,7 @@ This writes `firmware/dist/*` and `firmware/manifest.json` (version + SHA-256 pe
 |---|---|---|
 | `V` | `V fwstudio-diy-bridge <version> <board>` | identify (used to verify a flash) |
 | `R <cmd hex>` | `R <word hex4>` | SMBus **read** word from command `<cmd>` |
+| `B <cmd hex>` | `B <hex bytes>` | SMBus **block** read (strings, ManufacturerData), up to 32 bytes — read only, firmware v3+ |
 | `W <word hex>` | `K` | SMBus **write** word to ManufacturerAccess (command `0x00`) — **the only write the firmware can do** |
 | anything else | `E <message>` | error |
 
