@@ -611,6 +611,8 @@ try:
 except ValueError:
     ok(True, "the instrument's own current ceiling is respected")
 
+ok(any("bq30z554" in f and "SHA-1" in k for f, k, _ in core.SVC_UNDOC), "bq30z554-R1 recorded as SHA-1 authentication, reference only")
+
 # ---- provenance guardrails ------------------------------------------------------------------
 for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py", "bms_sbs.py", "bms_pinout.py", "bms_tools.py"):
     src = open(os.path.join(SRC, mod)).read()
