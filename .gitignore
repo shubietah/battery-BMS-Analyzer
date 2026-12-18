@@ -11,3 +11,4 @@ firmware/uno/*.hex
 keys.ini
 *.keys.ini
 *.user.txt
+scripts/

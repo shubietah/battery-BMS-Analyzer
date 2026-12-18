@@ -26,6 +26,7 @@ import bms_scpi as scpi
 import bms_sbs as sbs
 import bms_pinout as pinout
 import bms_tools as tools
+import bms_script as scr
 import hw_firmware as hwfw
 from bms_keystore import KeyStore, default_path
 import bms_keysfile as keysfile
@@ -88,6 +89,7 @@ class App:
         self._tab_keys(ctl)
         test = self._nested(nb, "Test")
         self._tab_selftest(test)
+        self._tab_script(test)
         self._tab_monitor(test)
         self._tab_reset(nb)
         tl = self._nested(nb, "Tools")
@@ -1049,6 +1051,103 @@ class App:
         for n, ok, t in r["checks"]:
             self.st_txt.insert("end", "%s  %s - %s\n" % ("PASS" if ok else "FAIL", n, t))
         self.st_txt.insert("end", "\nOverall: %s (%d reads, %d errors)" % ("PASS" if r["ok"] else "CHECK WIRING / ADAPTER", r["reads"], r["errors"]))
+
+    # ---- Test > Custom script (restricted API: reads, log, guarded actions) ----
+    def scripts_dir(self):
+        d = os.path.join(os.path.dirname(os.path.abspath(self.keys_path)) if self.keys_path else ".", "scripts")
+        os.makedirs(d, exist_ok=True)
+        return d
+
+    def _tab_script(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Custom script")
+        ttk.Label(f, text="Write your own read/log test sequence. The script gets one object, 'pack': pack.read(\"Voltage\"), "
+                  "pack.log(...), pack.sleep(s), pack.action(\"unseal\"...) (asks you to confirm each time; MAC 0x00 only). "
+                  "No raw writes, no files, no network imports. This is a guard rail for your own scripts, not a sandbox "
+                  "against hostile code: read a script before you run it.", wraplength=820, foreground="#6b7280").pack(anchor="w")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=4)
+        ttk.Button(bar, text="Open…", command=self.sc_open).pack(side="left", padx=2)
+        ttk.Button(bar, text="Save…", command=self.sc_save).pack(side="left", padx=2)
+        ttk.Button(bar, text="Check", command=self.sc_check).pack(side="left", padx=2)
+        ttk.Button(bar, text="Run", command=self.sc_run).pack(side="left", padx=8)
+        ttk.Button(bar, text="Stop", command=self.sc_stop).pack(side="left", padx=2)
+        self.sc_ed = tk.Text(f, wrap="none", height=12, font=("TkFixedFont", 10))
+        self.sc_ed.insert("1.0", scr.EXAMPLE)
+        self.sc_ed.pack(fill="both", expand=True)
+        self.sc_log = tk.Text(f, wrap="word", height=8)
+        self.sc_log.pack(fill="both", expand=True, pady=4)
+        self.sc_stop_ev = threading.Event()
+        self.sc_running = False
+
+    def sc_open(self):
+        p = filedialog.askopenfilename(initialdir=self.scripts_dir(), filetypes=[("Python script", "*.py"), ("All", "*")])
+        if p:
+            with open(p, "r", encoding="utf-8") as fh:
+                self.sc_ed.delete("1.0", "end")
+                self.sc_ed.insert("1.0", fh.read())
+
+    def sc_save(self):
+        p = filedialog.asksaveasfilename(initialdir=self.scripts_dir(), defaultextension=".py", initialfile="my_test.py")
+        if p:
+            with open(p, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(self.sc_ed.get("1.0", "end"))
+
+    def _sc_say(self, t):
+        self._post(lambda: (self.sc_log.insert("end", t + "\n"), self.sc_log.see("end")))
+
+    def sc_check(self):
+        try:
+            scr.validate(self.sc_ed.get("1.0", "end"))
+            self._sc_say("Check OK: only allowed names and imports.")
+        except scr.ScriptError as e:
+            self._sc_say("Check failed: %s" % e)
+
+    def sc_stop(self):
+        self.sc_stop_ev.set()
+
+    def _sc_confirm(self, name):
+        """Called from the script thread: ask on the GUI thread, run the app's own guarded action."""
+        out = {}
+        done = threading.Event()
+        def ask():
+            try:
+                if not self.accepted.get():
+                    messagebox.showwarning(APP, "Accept the authorised-servicing notice first.")
+                elif messagebox.askyesno(APP, "A script asks to run '%s' on chip %s.\nWrites go only to ManufacturerAccess (0x00).\nAllow?" % (name, self.chip.get())):
+                    out["res"] = svc.run_action(self.adapter, self.chip.get(), name, self._collect_keys())
+            except Exception as e:  # noqa: BLE001
+                self._sc_say("action error: %s" % e)
+            finally:
+                done.set()
+        self._post(ask)
+        done.wait(300)
+        res = out.get("res")
+        if res:
+            self._sc_say("action %s: %s (%s)" % (name, "CONFIRMED" if res["confirmed"] else "NOT confirmed", res["mode"]))
+        return res
+
+    def sc_run(self):
+        if not self._need_adapter() or self.sc_running:
+            return
+        src = self.sc_ed.get("1.0", "end")
+        try:
+            scr.validate(src)
+        except scr.ScriptError as e:
+            self._sc_say("Not run: %s" % e)
+            return
+        self.sc_stop_ev.clear()
+        self.sc_running = True
+        self.sc_log.delete("1.0", "end")
+        def work():
+            try:
+                scr.run(src, self.adapter, self._sc_say, self._sc_confirm, self.sc_stop_ev)
+                self._sc_say("-- finished --")
+            except scr.ScriptError as e:
+                self._sc_say("-- ended: %s --" % e)
+            finally:
+                self.sc_running = False
+        threading.Thread(target=work, daemon=True).start()
 
     # ---- Reset ----
     def _tab_reset(self, nb):

@@ -482,6 +482,33 @@ ok("'B'" in msrc, "firmware implements the read-only B command")
 ok(man["boards"]["uno"]["version"] >= 3, "bundled Uno image is v3 (block read)")
 ok(".user.txt" in open(os.path.join(HERE, "..", ".gitignore")).read(), "user databases are gitignored")
 
+# ---- custom scripts ----------------------------------------------------------------------------
+import bms_script as scr
+import threading as _th
+LOG = []
+def runs(src, conf=lambda n: None, **kw):
+    try:
+        return scr.run(src, adapters.SimAdapter(), LOG.append, conf, **kw)
+    except scr.ScriptError as e:
+        return "ERR " + str(e)
+ok(runs("pack.log(pack.read('Voltage'))") == "ok" and LOG[-1] == "15950", "script reads by name")
+ok(runs("pack.log(pack.read(0x09))") == "ok", "script reads by number")
+for bad, why in [("import os", "os import"), ("import socket", "socket import"), ("open('/etc/passwd')", "open"),
+                 ("eval('1')", "eval"), ("pack._a.read_word(0)", "underscore attr"), ("().__class__", "dunder"),
+                 ("getattr(pack,'x')", "getattr"), ("pack.read(300)", "register range"), ("pack.write(0,1)", "no raw write"),
+                 ("from os import path", "from-import"), ("x = __import__('os')", "__import__")]:
+    ok(runs(bad).startswith("ERR"), "script blocked: " + why)
+ok(runs("while True:\n    pass", max_steps=5000).startswith("ERR step limit"), "endless loop stopped by step limit")
+ok(runs("import math\npack.log(math.sqrt(16))") == "ok", "whitelisted import works")
+seen = []
+ok(runs("pack.action('unseal')", lambda n: seen.append(n) or {"confirmed": True}) == "ok" and seen == ["unseal"], "action goes through the confirm callback")
+ok(runs("pack.action('unseal')").startswith("ERR"), "declined action ends the script")
+ok(runs("pack.action('format')", lambda n: {}).startswith("ERR"), "unknown action refused")
+ok(runs("for i in range(5):\n    pack.action('seal')", lambda n: {"confirmed": True}).startswith("ERR at most 3"), "action count capped")
+ev = _th.Event(); ev.set()
+ok(runs("pack.read('Voltage')", stop_event=ev).startswith("ERR stopped"), "Stop ends a script")
+ok(runs("pack.stop_requested = 1").startswith("ERR"), "pack object is read-only")
+
 # ---- provenance guardrails ------------------------------------------------------------------
 for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py", "bms_sbs.py", "bms_pinout.py", "bms_tools.py"):
     src = open(os.path.join(SRC, mod)).read()
