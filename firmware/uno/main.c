@@ -72,6 +72,29 @@ out:
     return rc;
 }
 
+/* SMBus block read (read only): cmd, repeated start, length byte, then that many data bytes (last one NACKed). */
+static int smb_read_block(uint8_t cmd, uint8_t *buf, uint8_t *len) {
+    uint8_t n, i; int rc = -1;
+    if (twi_cmd(_BV(TWSTA), TW_START)) goto out;
+    if (twi_send((BRIDGE_SBS_ADDR << 1) | 0, TW_MT_SLA_ACK)) goto out;
+    if (twi_send(cmd, TW_MT_DATA_ACK)) goto out;
+    if (twi_cmd(_BV(TWSTA), TW_REP_START)) goto out;
+    if (twi_send((BRIDGE_SBS_ADDR << 1) | 1, TW_MR_SLA_ACK)) goto out;
+    if (twi_cmd(_BV(TWEA), TW_MR_DATA_ACK)) goto out;          /* length byte, ACK */
+    n = TWDR;
+    if (n > BRIDGE_BLOCK_MAX) goto out;
+    for (i = 0; i < n; i++) {
+        if (i + 1 < n) { if (twi_cmd(_BV(TWEA), TW_MR_DATA_ACK)) goto out; }
+        else           { if (twi_cmd(0, TW_MR_DATA_NACK)) goto out; }   /* NACK the last byte */
+        buf[i] = TWDR;
+    }
+    *len = n;
+    rc = 0;
+out:
+    twi_stop();
+    return rc;
+}
+
 /* The ONLY write path in the firmware: command 0x00 (ManufacturerAccess), word sent LSB first. */
 static int smb_write_mac(uint16_t w) {
     int rc = -1;
@@ -86,7 +109,7 @@ out:
     return rc;
 }
 
-static const bridge_hal HAL = { smb_read_word, smb_write_mac, uart_puts_line, "uno" };
+static const bridge_hal HAL = { smb_read_word, smb_read_block, smb_write_mac, uart_puts_line, "uno" };
 
 int main(void) {
     uart_init();

@@ -23,6 +23,9 @@ import bms_core as core
 import bms_service as svc
 import bms_adapters as adapters
 import bms_scpi as scpi
+import bms_sbs as sbs
+import bms_pinout as pinout
+import bms_tools as tools
 import hw_firmware as hwfw
 from bms_keystore import KeyStore, default_path
 import bms_keysfile as keysfile
@@ -68,18 +71,39 @@ class App:
         self.status = ttk.Label(top, text="not connected", foreground="#b45309")
         self.status.pack(side="left", padx=10)
 
+        ttk.Checkbutton(top, variable=self.accepted, text="I am authorised to service this pack").pack(side="right")
+
         nb = ttk.Notebook(self.root)
         nb.pack(fill="both", expand=True, padx=6, pady=4)
-        self._tab_about(nb)
-        self._tab_read(nb)
-        self._tab_balance(nb)
-        self._tab_service(nb)
-        self._tab_monitor(nb)
-        self._tab_scpi(nb)
-        self._tab_recover(nb)
-        self._tab_hwfw(nb)
-        self._tab_keys(nb)
-        self._tab_chips(nb)
+        self.main_nb = nb
+        # NLBA-style top-level tabs (layout idea only); the existing tools live inside them.
+        info = self._nested(nb, "Battery Info")
+        self._tab_read(info)
+        self._tab_registers(info)
+        self._tab_scpi(nb)                       # Charge / Discharge (one tab: mode switch + limits)
+        self._tab_calibrate(nb)
+        self._tab_cellscheck(nb)
+        ctl = self._nested(nb, "Device Control")
+        self._tab_service(ctl)
+        self._tab_keys(ctl)
+        test = self._nested(nb, "Test")
+        self._tab_selftest(test)
+        self._tab_monitor(test)
+        self._tab_reset(nb)
+        tl = self._nested(nb, "Tools")
+        self._tab_recover(tl)
+        self._tab_dflash(tl)
+        self._tab_hwfw(tl)
+        self._tab_pinout(tl)
+        self._tab_chips(tl)
+        hp = self._nested(nb, "Help")
+        self._tab_about(hp)
+        self._tab_help(hp)
+
+    def _nested(self, nb, title):
+        inner = ttk.Notebook(nb)
+        nb.add(inner, text=title)
+        return inner
 
     def _kind(self):
         return self._adapter_cb.get().split(" — ")[0]
@@ -117,7 +141,7 @@ class App:
     # ---- About / disclaimer ----
     def _tab_about(self, nb):
         f = ttk.Frame(nb, padding=10)
-        nb.add(f, text="About")
+        nb.add(f, text="About / notice")
         t = tk.Text(f, wrap="word", height=16)
         t.insert("1.0", svc.DISCLAIMER)
         t.config(state="disabled")
@@ -128,7 +152,7 @@ class App:
     # ---- Read / Health ----
     def _tab_read(self, nb):
         f = ttk.Frame(nb, padding=8)
-        nb.add(f, text="Read / Health")
+        nb.add(f, text="Summary")
         ttk.Button(f, text="Read pack (read-only)", command=self.do_read).pack(anchor="w")
         cols = ("field", "value", "unit", "raw")
         self.read_tv = ttk.Treeview(f, columns=cols, show="headings", height=14)
@@ -152,7 +176,7 @@ class App:
     # ---- Balance ----
     def _tab_balance(self, nb):
         f = ttk.Frame(nb, padding=8)
-        nb.add(f, text="Balance")
+        nb.add(f, text="Cells Check")
         ttk.Button(f, text="Read cell balance", command=self.do_balance).pack(anchor="w")
         self.balance_txt = tk.Text(f, wrap="word", height=14)
         self.balance_txt.pack(fill="both", expand=True, pady=6)
@@ -205,10 +229,10 @@ class App:
 
         btns = ttk.Frame(f)
         btns.pack(fill="x", pady=4)
-        for label, action in [("Unseal", "unseal"), ("Full access", "fullaccess"), ("Seal", "seal"),
-                              ("Device reset", "reset"), ("PF data reset", "pfclear"),
-                              ("Full service (unseal+full+PF+reset)", "service")]:
+        for label, action in [("Unseal", "unseal"), ("Full access", "fullaccess"), ("Seal", "seal")]:
             ttk.Button(btns, text=label, command=lambda a=action: self.do_action(a)).pack(side="left", padx=2)
+        ttk.Button(btns, text="Read lock status", command=self.do_lock).pack(side="left", padx=10)
+        ttk.Label(f, text="Device reset, PF data reset and full service are on the Reset tab.", foreground="#6b7280").pack(anchor="w")
         self.service_txt = tk.Text(f, wrap="word", height=12)
         self.service_txt.pack(fill="both", expand=True, pady=6)
 
@@ -220,7 +244,8 @@ class App:
             keys["full"] = core.parse_key(self.e_full.get())
         return keys
 
-    def do_action(self, action):
+    def do_action(self, action, out=None):
+        out = out or out
         if not self.accepted.get():
             messagebox.showwarning(APP, "Open the About tab and accept the authorised-servicing notice first.")
             return
@@ -235,17 +260,17 @@ class App:
         except Exception as e:  # noqa: BLE001
             messagebox.showerror(APP, str(e))
             return
-        self.service_txt.delete("1.0", "end")
-        self.service_txt.insert("end", "\n".join(res["log"]))
-        self.service_txt.insert("end", "\n\nResult: %s (%s)\nSource: %s" %
+        out.delete("1.0", "end")
+        out.insert("end", "\n".join(res["log"]))
+        out.insert("end", "\n\nResult: %s (%s)\nSource: %s" %
                                 ("CONFIRMED" if res["confirmed"] else "NOT confirmed", res["mode"], res["source"]))
         if res.get("fuse_blown"):
-            self.service_txt.insert("end", "\nChemical fuse is blown — cannot be restored in software.")
+            out.insert("end", "\nChemical fuse is blown — cannot be restored in software.")
         # opt-in auto-save after a confirmed unseal/service
         if res["confirmed"] and action in ("unseal", "service") and self.autosave.get() and self.e_unseal.get().strip():
             where = self._save_key(self.chip.get(), self.e_unseal.get().strip(), self.e_full.get().strip(),
                                    self.e_packid.get().strip(), note="autosaved after a successful unseal")
-            self.service_txt.insert("end", "\nKey auto-saved to %s." % where)
+            out.insert("end", "\nKey auto-saved to %s." % where)
 
     def _lookup_key(self):
         """keys.ini first (the file you edit), then the encrypted store."""
@@ -809,6 +834,339 @@ class App:
             tv.insert("", "end", values=(c["name"], key, "EXECUTABLE here"))
         for fam, key, where in core.SVC_UNDOC:
             tv.insert("", "end", values=(fam, key, "reference / " + where))
+
+
+    # ---- lock status (TI family, read-type subcommand) ----
+    def do_lock(self):
+        if not self._need_adapter():
+            return
+        try:
+            r = svc.read_security_mode(self.adapter, self.chip.get())
+            msg = "%s   (OperationStatus 0x%04X, SEC=%d, %s)" % (r["text"], r["op"], r["sec"], r["mode"])
+        except Exception as e:  # noqa: BLE001
+            msg = "Could not read lock status: %s" % e
+        self.service_txt.delete("1.0", "end")
+        self.service_txt.insert("end", msg + "\n\nThe SEC bit layout is the documented TI bq40z50-family one; confirm against your gauge's reference manual.")
+
+    # ---- Battery Info > Registers (every SBS register, flag grids, export) ----
+    def _tab_registers(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Registers")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x")
+        ttk.Button(bar, text="Read all once", command=self.reg_once).pack(side="left", padx=2)
+        self.reg_cont = tk.BooleanVar(value=False)
+        ttk.Checkbutton(bar, variable=self.reg_cont, text="Continuous (every", command=self.reg_toggle).pack(side="left", padx=2)
+        self.reg_every = ttk.Entry(bar, width=4)
+        self.reg_every.insert(0, "3")
+        self.reg_every.pack(side="left")
+        ttk.Label(bar, text="s)").pack(side="left")
+        ttk.Label(bar, text="  Imbalance warn (mV):").pack(side="left")
+        self.reg_warn = ttk.Entry(bar, width=5)
+        self.reg_warn.insert(0, "50")
+        self.reg_warn.pack(side="left", padx=2)
+        ttk.Button(bar, text="Save CSV…", command=lambda: self.reg_save("csv")).pack(side="right", padx=2)
+        ttk.Button(bar, text="Save text…", command=lambda: self.reg_save("txt")).pack(side="right", padx=2)
+        ttk.Button(bar, text="Chip name / TI IDs…", command=self.reg_chip).pack(side="right", padx=2)
+        cols = ("cmd", "name", "value", "unit", "raw")
+        self.reg_tv = ttk.Treeview(f, columns=cols, show="headings", height=14)
+        for c, w in zip(cols, (50, 190, 230, 80, 140)):
+            self.reg_tv.heading(c, text=c.title())
+            self.reg_tv.column(c, width=w, anchor="w")
+        self.reg_tv.pack(fill="both", expand=True, pady=4)
+        self.reg_flags = ttk.Frame(f)
+        self.reg_flags.pack(fill="x")
+        self.reg_sum = tk.Text(f, wrap="word", height=6)
+        self.reg_sum.pack(fill="x", pady=4)
+        self.reg_rows = []
+        self.reg_busy = False
+
+    def reg_once(self):
+        if not self._need_adapter():
+            return
+        self._reg_draw(sbs.read_all(self.adapter))
+
+    def reg_toggle(self):
+        if self.reg_cont.get():
+            if not self._need_adapter():
+                self.reg_cont.set(False)
+                return
+            threading.Thread(target=self._reg_loop, daemon=True).start()
+
+    def _reg_loop(self):
+        while self.reg_cont.get() and self.adapter:
+            try:
+                rows = sbs.read_all(self.adapter)
+            except Exception:  # noqa: BLE001
+                break
+            self._post(lambda r=rows: self._reg_draw(r))
+            try:
+                every = max(1.0, float(self.reg_every.get()))
+            except ValueError:
+                every = 3.0
+            end = time.time() + every
+            while time.time() < end and self.reg_cont.get():
+                time.sleep(0.1)
+
+    def _reg_draw(self, rows):
+        self.reg_rows = rows
+        for i in self.reg_tv.get_children():
+            self.reg_tv.delete(i)
+        for r in rows:
+            raw = ("0x%04X" % r["raw"]) if isinstance(r["raw"], int) else (r["raw"].hex().upper() if r["raw"] else "")
+            self.reg_tv.insert("", "end", values=("0x%02X" % r["cmd"], r["name"], r["text"] if r["ok"] or r["text"] != "n/a" else "n/a", r["unit"], raw))
+        for w in self.reg_flags.winfo_children():
+            w.destroy()
+        for reg, bits in sbs.flag_rows(rows).items():
+            lf = ttk.LabelFrame(self.reg_flags, text=reg + "  (red = set, green = clear)", padding=2)
+            lf.pack(fill="x", pady=2)
+            for n, (bit, name, on) in enumerate(bits):
+                tk.Label(lf, text="%s" % name, width=6, fg="white", bg="#dc2626" if on else "#16a34a",
+                         font=("TkDefaultFont", 8)).grid(row=0, column=n, padx=1)
+        d = sbs.by_name(rows)
+        lines = list(sbs.summary_notes(rows))
+        try:
+            warn = float(self.reg_warn.get())
+        except ValueError:
+            warn = 50
+        cells = [(i, d["Cell%dVoltage" % i]["value"]) for i in (1, 2, 3, 4) if d.get("Cell%dVoltage" % i, {}).get("ok")]
+        im = sbs.imbalance(cells, warn_mv=warn)
+        if im["delta"] is not None:
+            lines.append("Cell balance: %s, max imbalance %d mV (%s)%s" % (im["label"], im["delta"], im["cells"],
+                         "  ** WARNING: above %d mV **" % warn if im["warn"] else ""))
+        fcc, dc, cy = (d.get(n, {}).get("value") if d.get(n, {}).get("ok") else None for n in ("FullChargeCapacity", "DesignCapacity", "CycleCount"))
+        h = sbs.health_estimate(fcc, dc, cy)
+        if h["pct"] is not None:
+            lines.append("Capacity health estimate: %.1f%% (%s), %s cycles. %s" % (h["pct"], h["label"], cy, h["note"]))
+        self.reg_sum.delete("1.0", "end")
+        self.reg_sum.insert("end", "\n".join(lines))
+
+    def reg_save(self, kind):
+        if not self.reg_rows:
+            messagebox.showinfo(APP, "Read the registers first.")
+            return
+        dst = filedialog.asksaveasfilename(defaultextension="." + kind, initialfile="sbs_registers." + kind)
+        if dst:
+            with open(dst, "w", encoding="utf-8", newline="") as fh:
+                fh.write(sbs.to_csv(self.reg_rows) if kind == "csv" else sbs.to_text(self.reg_rows))
+
+    def reg_chip(self):
+        """Chip name from the local database next to the live SMBus DeviceName; TI raw IDs only after a confirm."""
+        if not self._need_adapter():
+            return
+        live = ""
+        try:
+            live = bytes(self.adapter.read_block(0x21)).decode("ascii", "replace").strip("\x00 ")
+        except Exception as e:  # noqa: BLE001
+            live = "n/a (%s)" % e
+        rec = pinout.find_chip(pinout.load_chips(), live)
+        lines = ["Live DeviceName (SMBus 0x21): %s" % (live or "empty"),
+                 "Local database: %s" % (("%s  (%s)" % (rec["chip"], rec["note"])) if rec else
+                                          "no entry. Add one in Tools > Pinout > chip table (chips.user.txt).")]
+        if messagebox.askyesno(APP, "Also read the TI DeviceType / FirmwareVersion words?\n"
+                               "This writes the documented read subcommands 0x0001/0x0002 to ManufacturerAccess. "
+                               "Use it only on TI bq-family gauges."):
+            try:
+                ids = svc.read_ti_device(self.adapter)
+                lines.append("TI DeviceType 0x%s, FirmwareVersion 0x%s (raw; not interpreted here)" % (ids["DeviceType"], ids["FirmwareVersion"]))
+            except Exception as e:  # noqa: BLE001
+                lines.append("TI ID read failed: %s" % e)
+        ex = sbs.read_extended(self.adapter)
+        lines += ["%s: %s" % (x["name"], x["hex"]) for x in ex]
+        self.reg_sum.insert("end", "\n\n" + "\n".join(lines))
+
+    # ---- Calibrate (learning-cycle assistant; snapshots only) ----
+    def _tab_calibrate(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Calibrate")
+        ttk.Label(f, text="\n".join(tools.CALIB_STEPS), wraplength=820, justify="left").pack(anchor="w")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=6)
+        ttk.Button(bar, text="Snapshot BEFORE", command=lambda: self.calib_snap("a")).pack(side="left", padx=2)
+        ttk.Button(bar, text="Snapshot AFTER + compare", command=lambda: self.calib_snap("b")).pack(side="left", padx=2)
+        self.calib = {}
+        self.calib_txt = tk.Text(f, wrap="word", height=14)
+        self.calib_txt.pack(fill="both", expand=True)
+
+    def calib_snap(self, which):
+        if not self._need_adapter():
+            return
+        self.calib[which] = tools.calib_snapshot(self.adapter)
+        self.calib_txt.delete("1.0", "end")
+        if which == "a" or "a" not in self.calib:
+            self.calib_txt.insert("end", "BEFORE snapshot taken:\n" + "\n".join("  %s = %s" % kv for kv in self.calib[which].items()))
+            return
+        rows, verdict = tools.calib_compare(self.calib["a"], self.calib["b"])
+        self.calib_txt.insert("end", "%-24s %-10s %-10s %s\n" % ("field", "before", "after", "change"))
+        for k, x, y, c in rows:
+            self.calib_txt.insert("end", "%-24s %-10s %-10s %s\n" % (k, x, y, c))
+        self.calib_txt.insert("end", "\n" + verdict)
+
+    # ---- Cells Check extra: cell sum vs pack voltage ----
+    def do_cellsum(self):
+        if not self._need_adapter():
+            return
+        r = tools.cells_check(self.adapter)
+        t = "Cells: %s\nSum %s mV, pack Voltage %s mV -> %s\nImbalance: %s" % (
+            ", ".join("C%d=%d" % c for c in r["cells"]) or "n/a", r["sum_mv"], r["pack_mv"],
+            {True: "consistent", False: "MISMATCH (>2%)", None: "n/a"}[r["sum_ok"]],
+            "%s (%s mV, %s)" % (r["imbalance"]["label"], r["imbalance"]["delta"], r["imbalance"]["cells"]))
+        self.balance_txt.insert("end", "\n\n" + t)
+
+    def _tab_cellscheck_extra(self, f):
+        ttk.Button(f, text="Cell sum vs pack voltage", command=self.do_cellsum).pack(anchor="w")
+
+    def _tab_cellscheck(self, nb):
+        self._tab_balance(nb)
+        self._tab_cellscheck_extra(nb.nametowidget(nb.tabs()[-1]))
+
+    # ---- Test: bus self-test ----
+    def _tab_selftest(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Bus self-test")
+        ttk.Label(f, text="Reads a few standard registers repeatedly and checks they are stable and plausible. "
+                  "Read-only. A flaky wire shows up as read errors or a drifting 'stable' value.",
+                  wraplength=820, foreground="#6b7280").pack(anchor="w")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=4)
+        ttk.Label(bar, text="Repeats:").pack(side="left")
+        self.st_reps = ttk.Entry(bar, width=4)
+        self.st_reps.insert(0, "5")
+        self.st_reps.pack(side="left", padx=4)
+        ttk.Button(bar, text="Run test", command=self.do_selftest).pack(side="left")
+        self.st_txt = tk.Text(f, wrap="word", height=14)
+        self.st_txt.pack(fill="both", expand=True)
+
+    def do_selftest(self):
+        if not self._need_adapter():
+            return
+        try:
+            reps = int(self.st_reps.get())
+        except ValueError:
+            reps = 5
+        r = tools.selftest(self.adapter, reps)
+        self.st_txt.delete("1.0", "end")
+        for n, ok, t in r["checks"]:
+            self.st_txt.insert("end", "%s  %s - %s\n" % ("PASS" if ok else "FAIL", n, t))
+        self.st_txt.insert("end", "\nOverall: %s (%d reads, %d errors)" % ("PASS" if r["ok"] else "CHECK WIRING / ADAPTER", r["reads"], r["errors"]))
+
+    # ---- Reset ----
+    def _tab_reset(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Reset")
+        ttk.Label(f, text="Documented resets for TI bq40z50-family gauges (after cell replacement). Uses the chip and keys "
+                  "entered under Device Control. A blown chemical fuse cannot be restored in software. Requires the "
+                  "authorised-servicing box (top right).", wraplength=820, foreground="#6b7280").pack(anchor="w")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=6)
+        for label, action in [("Device reset", "reset"), ("PF data reset", "pfclear"),
+                              ("Full service (unseal+full+PF+reset)", "service")]:
+            ttk.Button(bar, text=label, command=lambda a=action: self.do_action(a, self.reset_txt)).pack(side="left", padx=2)
+        self.reset_txt = tk.Text(f, wrap="word", height=16)
+        self.reset_txt.pack(fill="both", expand=True)
+
+    # ---- Tools > Data flash files (no on-device data-flash access) ----
+    def _tab_dflash(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Data flash files")
+        ttk.Label(f, text=("Analyse or compare data-flash / configuration files saved from the maker's tool (for TI: bqStudio "
+                  "exports). This app does NOT read or write a gauge's data flash itself: the exact TI access sequence "
+                  "(ManufacturerBlockAccess 0x44, range 0x4000-0x5FFF, after unseal/full access) is not verified here, so "
+                  "reading, restoring and writing data flash is handed to bqStudio. Program ROM is never touched. For repair, "
+                  "save 3+ reads and vote them in Tools > Recover."), wraplength=820, foreground="#6b7280").pack(anchor="w")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=6)
+        ttk.Button(bar, text="Analyse a file…", command=self.do_df_analyse).pack(side="left", padx=2)
+        ttk.Button(bar, text="Compare two files…", command=self.do_df_diff).pack(side="left", padx=2)
+        self.df_txt = tk.Text(f, wrap="word", height=16)
+        self.df_txt.pack(fill="both", expand=True)
+
+    def do_df_analyse(self):
+        p = filedialog.askopenfilename(title="Data-flash / dump file")
+        if not p:
+            return
+        with open(p, "rb") as fh:
+            r = tools.analyze_file(fh.read())
+        self.df_txt.delete("1.0", "end")
+        self.df_txt.insert("end", "\n".join("%s: %s" % kv for kv in r.items()))
+
+    def do_df_diff(self):
+        ps = filedialog.askopenfilenames(title="Choose exactly two files")
+        if len(ps) != 2:
+            messagebox.showinfo(APP, "Choose exactly two files.")
+            return
+        data = []
+        for p in ps:
+            with open(p, "rb") as fh:
+                data.append(fh.read())
+        r = tools.diff_files(*data)
+        self.df_txt.delete("1.0", "end")
+        self.df_txt.insert("end", "sizes %d / %d bytes; differing bytes: %d\n" % (r["len_a"], r["len_b"], r["differing_bytes"]))
+        for off, n in r["runs"]:
+            self.df_txt.insert("end", "  offset 0x%X, %d byte(s)\n" % (off, n))
+
+    # ---- Tools > Pinout ----
+    def _tab_pinout(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Pinout")
+        ttk.Label(f, text="Verify with a multimeter on the DISCONNECTED connector. Community-sourced, unverified (see Help).",
+                  foreground="#b91c1c").pack(anchor="w")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=4)
+        ttk.Label(bar, text="Brand (or blank):").pack(side="left")
+        self.po_brand = ttk.Entry(bar, width=12)
+        self.po_brand.pack(side="left", padx=4)
+        ttk.Label(bar, text="Part:").pack(side="left")
+        self.po_part = ttk.Entry(bar, width=18)
+        self.po_part.pack(side="left", padx=4)
+        ttk.Button(bar, text="Search", command=self.po_search).pack(side="left", padx=2)
+        ttk.Button(bar, text="List all", command=lambda: self.po_search(True)).pack(side="left", padx=2)
+        self.po_txt = tk.Text(f, wrap="none", height=12)
+        self.po_txt.pack(fill="both", expand=True, pady=4)
+        add = ttk.LabelFrame(f, text="Add to my database (local file pinouts.user.txt)", padding=4)
+        add.pack(fill="x")
+        self.po_new = {}
+        for i, (k, w, d) in enumerate([("brand", 10, ""), ("part", 14, ""), ("pins", 4, ""), ("pinout", 28, "-1,T4,D6,C7,+9"), ("note", 22, "")]):
+            ttk.Label(add, text=k).grid(row=0, column=i * 2)
+            e = ttk.Entry(add, width=w)
+            e.grid(row=0, column=i * 2 + 1, padx=2)
+            self.po_new[k] = e
+        ttk.Button(add, text="Add", command=self.po_add).grid(row=0, column=10, padx=4)
+        self.po_note = ttk.Label(add, text="", foreground="#6b7280")
+        self.po_note.grid(row=1, column=0, columnspan=11, sticky="w")
+
+    def po_search(self, everything=False):
+        rows = pinout.load_pinouts()
+        hits = rows if everything else pinout.find_pinout(rows, self.po_brand.get(), self.po_part.get())
+        self.po_txt.delete("1.0", "end")
+        if not hits:
+            self.po_txt.insert("end", "No match. Check the part number on the pack label, or add it below.")
+            return
+        for r in hits:
+            try:
+                p = pinout.parse_pinout(r["pinout"], r["pins"] or None)
+            except ValueError as e:
+                self.po_txt.insert("end", "%s %s: bad row (%s)\n\n" % (r["brand"], r["part"], e))
+                continue
+            self.po_txt.insert("end", "%s  %s  [%s]  %s\n%s\n%s\n%s\n\n" % (r["brand"], r["part"], r["source"], r["note"],
+                               pinout.ascii_diagram(p), pinout.hookup(p), "\n".join("  " + x for x in pinout.describe(p))))
+
+    def po_add(self):
+        v = {k: e.get() for k, e in self.po_new.items()}
+        try:
+            res = pinout.add_pinout(v["brand"], v["part"], v["pins"] or None, v["pinout"], v["note"])
+            self.po_note.config(text="Row %s in pinouts.user.txt" % res, foreground="#15803d")
+        except (ValueError, OSError) as e:
+            self.po_note.config(text=str(e), foreground="#b91c1c")
+
+    # ---- Help ----
+    def _tab_help(self, nb):
+        f = ttk.Frame(nb, padding=8)
+        nb.add(f, text="Laptop connector + unseal help")
+        t = tk.Text(f, wrap="word")
+        t.insert("1.0", pinout.CONNECTOR_HELP + "\n\n" + "-" * 60 + "\n\n" + svc.UNSEAL_HELP)
+        t.config(state="disabled")
+        t.pack(fill="both", expand=True)
 
 
 def main():

@@ -1,0 +1,27 @@
+# battery-BMS-Analyzer - SHIPPED pack-connector pinout database (community-sourced, UNVERIFIED).
+# Rows below were transcribed (facts only, no text or comments copied) from public pages and are NOT checked on
+# hardware by this project. ALWAYS confirm with a multimeter on the DISCONNECTED connector before wiring:
+# a wrong pin can short a pack (fire risk). Add your own rows in the app (Pinout tab -> Add to my database).
+#
+# Sources:  PackProbe  = https://powercartel.com/projects/packprobe/battery-connection/  (pin order as listed there)
+#           pinouts.ru = https://pinouts.ru/Power/thinkpad_battery.shtml
+#
+# Row:  brand ; part number ; number of pins ; pinout ; note (source)
+# Pinout: <symbol><pin>, comma separated:  - GND   + Vbat   C clock (SCL)   D data (SDA)   T thermistor
+#         E battery-enable / system-present   ? unknown   X gap / missing pin
+Acer ; UM09B7D ; 8 ; -1,-2,D3,C4,T5,E6,+7,+8 ; PackProbe, unverified
+Acer ; UM09F36 ; 8 ; -1,-2,D3,C4,T5,E6,+7,+8 ; PackProbe, unverified
+Asus ; PL32-1005 (AS035MD33E) ; 9 ; -1,-2,?3,D4,C5,?6,T7,+8,+9 ; PackProbe, unverified
+Asus ; AL32-1005 (AS085NJ35E) ; 9 ; -1,-2,?3,D4,C5,?6,T7,+8,+9 ; PackProbe, unverified
+Dell ; 9T48V (YXVK234J) ; 9 ; -1,-2,?3,E4,-5,D6,C7,+8,+9 ; PackProbe, unverified
+Dell ; 9T119 (8T533 8BN) ; 8 ; -1,?2,?3,E4,?5,D6,C7,+8 ; PackProbe, unverified
+Dell ; XX327 ; 9 ; -1,?2,?3,?4,-5,D6,C7,?8,+9 ; PackProbe, unverified
+Dell ; TC030 ; 8 ; -1,?2,?3,?4,D5,C6,+7,+8 ; PackProbe, unverified - pin 3 may be battery-enable
+Gateway ; 8MSBG SQU-517 (MAL42ab) ; 7 ; -1,-2,D3,C4,T5,+6,+7 ; PackProbe, unverified (source labels the clock pin SDC)
+HP ; HSTNN-DB75 ; 8 ; +1,+2,D3,C4,?5,T6,-7,-8 ; PackProbe, unverified - connector is in the opposite orientation
+HP ; TD06 ; 8 ; -1,-2,T3,E4,C5,D6,+7,+8 ; PackProbe, unverified - PackProbe could not read data from these packs
+HP ; HPZ PP2171M ; 6 ; -1,?2,D3,C4,X5,+6 ; PackProbe, unverified
+IBM ; 92P1087 ; 6 ; -1,T2,D3,C4,X5,+6 ; PackProbe, unverified
+IBM ; 42T4619 ; 8 ; +1,+2,X3,C4,D5,T6,-7,-8 ; PackProbe, unverified
+Samsung ; AA-PL2NC8B ; 8 ; -1,X2,-3,T4,D5,C6,+7,+8 ; PackProbe, unverified - PackProbe could not read data from these packs
+Lenovo ; ThinkPad 6-pin (generic) ; 6 ; +1,X2,C3,D4,T5,-6 ; pinouts.ru, unverified - 1 VCC, 2 key, 3 CLK, 4 DATA, 5 thermal (10k NTC to GND), 6 GND - no internal pull-ups on CLK/DATA

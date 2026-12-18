@@ -8,6 +8,9 @@
  * Protocol (115200 baud, newline-terminated, host -> board / board -> host):
  *   V            -> V fwstudio-diy-bridge <version> <board>    identify (used to verify a flash)
  *   R <cmd hex>  -> R <word hex4>                              SMBus read word (read only)
+ *   B <cmd hex>  -> B <hex bytes>                              SMBus block read (read only): the bytes the gauge
+ *                                                              returns after its length byte (0-32), e.g. the
+ *                                                              manufacturer / device name strings
  *   W <word hex> -> K                                          SMBus write word to ManufacturerAccess
  *                                                              (command 0x00) ONLY
  *   anything bad -> E <message>
@@ -17,14 +20,17 @@
 #define BRIDGE_PROTO_H
 #include <stdint.h>
 
-#define BRIDGE_FW_VERSION 2          /* bump on every firmware change; the app compares this number */
+#define BRIDGE_FW_VERSION 3          /* bump on every firmware change; the app compares this number */
 #define BRIDGE_SBS_ADDR   0x0B       /* 7-bit SBS battery address */
 #define BRIDGE_MAC_CMD    0x00       /* ManufacturerAccess: the ONLY command ever written */
 #define BRIDGE_LINE_MAX   24
+#define BRIDGE_BLOCK_MAX  32       /* SMBus block data is at most 32 bytes */
 
 typedef struct {
     /* return 0 on success. read: *w gets the little-endian word. write_mac: writes cmd 0x00 + word LSB first */
     int  (*smb_read_word)(uint8_t cmd, uint16_t *w);
+    /* block read: buf holds up to BRIDGE_BLOCK_MAX bytes, *len gets the count the gauge reported; 0 = success */
+    int  (*smb_read_block)(uint8_t cmd, uint8_t *buf, uint8_t *len);
     int  (*smb_write_mac)(uint16_t w);
     void (*puts_line)(const char *s);     /* sends s plus "\n" */
     const char *board;                    /* "uno", "esp32c3", ... */

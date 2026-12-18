@@ -388,8 +388,102 @@ os.environ["BMS_KEYS_FILE"] = "/tmp/x/custom.ini"
 ok(kf.default_path() == "/tmp/x/custom.ini", "BMS_KEYS_FILE overrides the default location")
 del os.environ["BMS_KEYS_FILE"]
 
+# ---- registers, estimates, pinouts, tools (new) -----------------------------------------------
+import bms_sbs as sbs
+import bms_pinout as po
+import bms_tools as tl
+import hw_adapters as hwa
+sim = adapters.SimAdapter()
+rows = sbs.read_all(sim)
+d = sbs.by_name(rows)
+ok(len(rows) == len(sbs.REGS) and d["ManufacturerName"]["text"] == "SIMMAKER", "all SBS registers read incl. strings")
+ok(d["Cell1Voltage"]["value"] == 3990 and d["ManufactureDate"]["text"].startswith("3-Aug-2021") or "2021" in d["ManufactureDate"]["text"], "cells + date decode")
+ok("DSG" in sbs.set_flags(d["BatteryStatus"]["raw"], sbs.STATUS_BITS), "BatteryStatus flag grid decodes")
+ok(sbs.to_csv(rows).count("\n") >= len(rows), "CSV export has a row per register")
+class Wordonly:
+    def read_word(self, k): return 1
+nb = sbs.read_all(Wordonly())
+ok(not by_ok if False else not sbs.by_name(nb)["ManufacturerName"]["ok"], "adapter without block read shows n/a, not a crash")
+ok(sbs.health_estimate(3400, 4000)["label"] == "Good" and sbs.health_estimate(2000, 4000)["label"] == "Poor", "health labels")
+ok(sbs.health_estimate(None, 4000)["pct"] is None, "health unknown without data")
+im = sbs.imbalance([(1, 3990), (2, 3900), (3, 3985)])
+ok(im["delta"] == 90 and im["label"] == "Poor balance" and im["warn"] and im["cells"] == "Cells 1-2", "imbalance label + cells")
+ok(sbs.imbalance([(1, 3990)])["label"] == "unknown", "imbalance needs two cells")
+ok(svc.read_security_mode(sim, "bq40z50")["locked"], "lock status reads SEALED from the sim")
+try:
+    svc.read_security_mode(sim, "nonexistent"); ok(False, "lock read refused for unknown chip")
+except ValueError:
+    ok(True, "lock read refused for non-documented chip")
+ok(not sim.writes or all(w == 0x0054 or w in (0x0001, 0x0002) for w in sim.writes), "registers/lock reads wrote only read-type subcommands")
+# pinouts
+rows_p = po.load_pinouts()
+ok(len(rows_p) >= 16 and all("unverified" in r["note"] for r in rows_p), "shipped pinouts are all marked unverified")
+for r in rows_p:
+    p = po.parse_pinout(r["pinout"], r["pins"])
+    ok(p["pins"] == int(r["pins"]), "pinout %s %s parses" % (r["brand"], r["part"]))
+hit = po.find_pinout(rows_p, "dell", "9t48v")
+ok(hit and "SDA -> pin 6" in po.hookup(po.parse_pinout(hit[0]["pinout"], hit[0]["pins"])), "Dell 9T48V hookup")
+ok(po.find_pinout(rows_p, "", "um09b7d")[0]["brand"] == "Acer", "search ignores case and dashes")
+for bad in ("", "Z1,-2", "-1,-1", "-0", "C9"):
+    try:
+        po.parse_pinout(bad, 8); ok(False, "bad pinout %r refused" % bad)
+    except ValueError:
+        ok(True, "bad pinout %r refused" % bad)
+with tempfile.TemporaryDirectory() as td:
+    up = os.path.join(td, "pinouts.user.txt")
+    ok(po.add_pinout("Foo", "F-1", 6, "-1,D2,C3,+6", "mine", path=up) == "added", "user pinout added")
+    ok(po.add_pinout("foo", "f1", 6, "-1,D3,C2,+6", "mine2", path=up) == "replaced", "same part replaced")
+    try:
+        po.add_pinout("a;b", "x", 6, "-1,D2,C3", "", path=up); ok(False, "separator refused")
+    except ValueError:
+        ok(True, "separator in a field refused")
+    cp = os.path.join(td, "chips.user.txt")
+    po.add_chip("DELL 9T48V", "bq20z95", "my note", path=cp)
+    ok("bq20z95" in open(cp).read(), "chip row written")
+ok("PackProbe" in po.CONNECTOR_HELP and "multimeter" in po.CONNECTOR_HELP, "connector help credits the source and warns")
+ok("LOW BYTE FIRST" in svc.UNSEAL_HELP and "0x0054" in svc.UNSEAL_HELP, "unseal help explains byte order and read-back")
+# tools
+ok(tl.cells_check(sim)["sum_ok"] is True, "cell sum matches pack voltage on the sim")
+st = tl.selftest(sim, 3)
+ok(st["ok"] and st["errors"] == 0, "bus self-test passes on a healthy sim")
+class Flaky(adapters.SimAdapter):
+    n = 0
+    def read_word(self, k):
+        Flaky.n += 1
+        if Flaky.n % 3 == 0: raise RuntimeError("nack")
+        return super().read_word(k)
+ok(not tl.selftest(Flaky(), 3)["ok"], "bus self-test flags read errors")
+c1 = tl.calib_snapshot(sim); c2 = dict(c1); c2["FullChargeCapacity"] = c1["FullChargeCapacity"] - 200
+cmp_, verdict = tl.calib_compare(c1, c2)
+ok(any(r[0] == "FullChargeCapacity" and r[3] == "-200" for r in cmp_), "calibrate compare shows the change")
+ok(tl.analyze_file(b"\xff" * 64)["looks_blank"] and not tl.analyze_file(bytes(range(64)))["looks_blank"], "file analysis spots blank dumps")
+df = tl.diff_files(b"abcdef", b"abXXef")
+ok(df["differing_bytes"] == 2 and df["runs"] == [(2, 2)], "file diff runs")
+# block read on the DIY bridge (protocol v3) + read-only adapters
+class Ser:
+    def __init__(self): self.sent = []; self.reply = b""
+    def write(self, b): self.sent.append(b.decode())
+    def readline(self): return self.reply
+    def close(self): pass
+ser = Ser(); diy = hwa.DiyBridgeAdapter(None, transport=ser)
+ser.reply = b"B 03AABBCC\n"
+ok(diy.read_block(0x20) == bytes.fromhex("03AABBCC") and ser.sent[-1] == "B 20\n", "DIY block read parses hex reply")
+ser.reply = b"E no ack or bad block\n"
+try:
+    diy.read_block(0x20); ok(False, "block error surfaces")
+except RuntimeError:
+    ok(True, "block error surfaces")
+try:
+    hwa.UsbIssAdapter.read_block(object(), 0x20); ok(False, "adapters without block read refuse")
+except RuntimeError:
+    ok(True, "adapters without block read refuse clearly")
+msrc = open(os.path.join(HERE, "..", "firmware", "common", "bridge_proto.c")).read()
+ok("'B'" in msrc, "firmware implements the read-only B command")
+ok(man["boards"]["uno"]["version"] >= 3, "bundled Uno image is v3 (block read)")
+ok(".user.txt" in open(os.path.join(HERE, "..", ".gitignore")).read(), "user databases are gitignored")
+
 # ---- provenance guardrails ------------------------------------------------------------------
-for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py"):
+for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py", "bms_sbs.py", "bms_pinout.py", "bms_tools.py"):
     src = open(os.path.join(SRC, mod)).read()
     ok("BE2Works" not in src, "%s carries no cracked-tool reference" % mod)
 # NLBA may be named only as the layout model / reference, never as a key source

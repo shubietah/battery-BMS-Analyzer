@@ -11,7 +11,13 @@ static int read_fail = 0, write_fail = 0;
 static int hal_read(uint8_t cmd, uint16_t *w) { last_cmd = cmd; if (read_fail) return -1; *w = (uint16_t)(0x1200 + cmd); return 0; }
 static int hal_write(uint16_t w) { if (write_fail) return -1; writes++; last_word = w; return 0; }
 static void hal_puts(const char *s) { strncat(outbuf, s, sizeof outbuf - strlen(outbuf) - 2); strcat(outbuf, "\n"); }
-static const bridge_hal H = { hal_read, hal_write, hal_puts, "testboard" };
+static int blk_fail = 0, blk_len = 3;
+static int hal_block(uint8_t cmd, uint8_t *buf, uint8_t *len) {
+    int i; if (blk_fail) return -1;
+    for (i = 0; i < blk_len && i < 40; i++) buf[i < BRIDGE_BLOCK_MAX ? i : 0] = (uint8_t)('A' + i);
+    *len = (uint8_t)blk_len; (void)cmd; return 0;
+}
+static const bridge_hal H = { hal_read, hal_block, hal_write, hal_puts, "testboard" };
 
 static void feed(const char *s) { outbuf[0] = 0; for (; *s; s++) bridge_feed(&H, *s); }
 static void expect(const char *in, const char *want) {
@@ -36,6 +42,12 @@ int main(void) {
     EXPECT("W 1FFFF\n", "E bad word");              /* > 0xFFFF */
     EXPECT("W xyz\n", "E bad word");
     if (writes != 2) { printf("FAIL rejected writes must not reach the HAL\n"); fails++; }
+    EXPECT("B 20\n", "B 414243");                    /* 'A','B','C' */
+    blk_len = 0; EXPECT("B 21\n", "B ");               /* empty block */
+    blk_len = 32; EXPECT("B 22\n", "B 4142434445464748494A4B4C4D4E4F505152535455565758595A5B5C5D5E5F60");
+    blk_len = 33; EXPECT("B 23\n", "E no ack or bad block"); blk_len = 3;   /* length above 32 refused */
+    blk_fail = 1; EXPECT("B 20\n", "E no ack or bad block"); blk_fail = 0;
+    EXPECT("B zz\n", "E bad command");
     EXPECT("X 1\n", "E unknown command");
     EXPECT("VV\n", "E unknown command");
     EXPECT("W\n", "E unknown command");             /* no argument */

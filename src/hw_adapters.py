@@ -18,6 +18,11 @@ MAC = 0x00                     # ManufacturerAccess command
 
 
 class _Base:
+    def read_block(self, k):
+        """SMBus block read (read only). Only the DIY bridge firmware (v3+) implements it; other adapters
+        raise, and the Registers view then shows those string/ManufacturerData fields as n/a."""
+        raise RuntimeError("this adapter has no block-read support in this app")
+
     def read_mac_block(self, sub):
         # Write the 2-byte subcommand to MAC, then read the status word back.
         self.write_mac_word(sub)
@@ -156,6 +161,7 @@ class DiyBridgeAdapter(_Base):
     Protocol (115200 baud, newline-terminated, host -> board / board -> host):
         "V"            -> "V <id>"             identify
         "R <cmd:02X>"  -> "R <word:04X>"       SMBus read word from command <cmd> (read only)
+        "B <cmd:02X>"  -> "B <hex bytes>"      SMBus block read (read only; firmware v3+, up to 32 bytes)
         "W <word:04X>" -> "K"                  SMBus write word to ManufacturerAccess (command 0x00) ONLY
         on any error the board replies "E <message>".
     write_mac_word only ever writes command 0x00; the board must reject a write to any other command.
@@ -191,6 +197,13 @@ class DiyBridgeAdapter(_Base):
         if not r.startswith("R "):
             raise RuntimeError("DIY bridge read 0x%02X failed: %s" % (k, r))
         return int(r[2:].strip(), 16) & 0xFFFF
+
+    def read_block(self, k):
+        r = self._cmd("B %02X" % (k & 0xFF))
+        if not r.startswith("B"):
+            raise RuntimeError("DIY bridge block read 0x%02X failed: %s (update the bridge firmware to v3?)" % (k, r))
+        h = r[1:].strip()
+        return bytes.fromhex(h) if h else b""
 
     def write_mac_word(self, word):
         r = self._cmd("W %04X" % (word & 0xFFFF))   # board writes to command 0x00 only

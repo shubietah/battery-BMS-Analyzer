@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 python3 -m PyInstaller --noconfirm --clean --onefile \
   --name "battery-BMS-Analyzer" \
   --paths src \
-  --add-data "firmware/dist:firmware/dist" --add-data "firmware/manifest.json:firmware" \
+  --add-data "firmware/dist:firmware/dist" --add-data "firmware/manifest.json:firmware" --add-data "data:data" \
   --hidden-import hw_adapters --hidden-import bms_scpi --hidden-import bms_adapters \
   --hidden-import bms_core --hidden-import bms_service --hidden-import bms_keystore \
   src/bms_app.py
