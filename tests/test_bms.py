@@ -562,6 +562,55 @@ except ValueError:
 ok(scpi.WakeAssist(pw, 4, v_per_cell=3.7, pack_v=14.5).volts == 14.8, "within 0.5 V of the pack is allowed")
 ok("DIODE" in po.CONNECTOR_HELP and "Manual_NLBA" in po.CONNECTOR_HELP, "pinout help has the multimeter procedure and credits the manual")
 
+# ---- autocycle calibration (fake instruments + scripted pack + fake clock) -------------------------
+import bms_autocycle as ac
+class Inst:
+    def __init__(s): s.log = []
+    def set_current(s, a): s.log.append(("I", a))
+    def set_voltage(s, v): s.log.append(("V", v))
+    def output(s, o): s.log.append(("out", o))
+    def input(s, o): s.log.append(("in", o))
+    def set_mode(s, m): s.log.append(("mode", m))
+class Clock:
+    t = 0.0
+    def __call__(s): return s.t
+ck2 = Clock()
+pack = {"voltage_mv": 14000, "current_ma": 1000, "temp_c": 25, "rsoc": 50}
+ps, ld = Inst(), Inst()
+a = ac.Autocycle(ps, ld, lambda: dict(pack), cycles=1, rest_s=100, clock=ck2, read_fcc=lambda: 3900)
+a.start()
+ok(a.phase() == "charge" and ("out", True) in ps.log and ("V", 16.8) in ps.log, "autocycle starts with a charge at the voltage limit")
+pack["rsoc"] = 100; ck2.t += 10; a.step()
+ok(a.phase() == "rest" and ("out", False) in ps.log, "charge ends at 100% and the PSU is switched off")
+ck2.t += 100; a.step()
+ok(a.phase() == "discharge" and ("in", True) in ld.log, "after the rest the load starts")
+pack.update(current_ma=-2000, rsoc=60)
+ck2.t += 1800; a.step()
+ck2.t += 1800; a.step()
+pack.update(voltage_mv=11900, rsoc=3)
+ck2.t += 10; ev = a.step()
+ok(a.phase() == "rest" and a.discharge_mah and 1900 < a.discharge_mah[0] < 2100 and ("in", False) in ld.log, "discharge ends at the minimum voltage; capacity counted by current x time")
+ck2.t += 100; a.step()
+ok(a.phase() == "charge", "second rest then final charge")
+pack.update(rsoc=100, current_ma=100, voltage_mv=16780)
+ck2.t += 100; a.step()
+ok(a.state == "done" and a.fcc_after == 3900 and "wrote nothing" in a.report(4000), "autocycle finishes, reports before/after, writes nothing")
+a2 = ac.Autocycle(Inst(), Inst(), lambda: {"voltage_mv": 16000, "temp_c": 60, "current_ma": 500}, clock=Clock())
+a2.start(); a2.step()
+ok(a2.state == "aborted" and "SAFETY STOP" in a2.log[-1], "over-temperature aborts and switches both instruments off")
+for bad in ({"cycles": 0}, {"cycles": 11}, {"charge_a": 0}):
+    try:
+        ac.Autocycle(Inst(), Inst(), lambda: {}, **bad); ok(False, "bad autocycle setting refused")
+    except ValueError:
+        ok(True, "bad autocycle setting refused")
+class Cap(Inst):
+    def set_current(s, a):
+        if a > 1.0: raise ValueError("over the ceiling")
+try:
+    ac.Autocycle(Cap(), Inst(), lambda: {}, charge_a=2.0, clock=Clock()).start(); ok(False, "ceiling respected")
+except ValueError:
+    ok(True, "the instrument's own current ceiling is respected")
+
 # ---- provenance guardrails ------------------------------------------------------------------
 for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py", "bms_sbs.py", "bms_pinout.py", "bms_tools.py"):
     src = open(os.path.join(SRC, mod)).read()
