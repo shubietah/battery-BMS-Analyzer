@@ -92,14 +92,26 @@ technical reference manual**; the tool says so in its report.
 ## Install
 
 ### Windows
-* **Installer / exe:** download `battery-BMS-Analyzer-Setup.exe` or `battery-BMS-Analyzer.exe` from the
-  [Releases](../../releases) page when attached (see *What could not be built* below), or run from source:
-* **From source:** install Python 3.8+ (tick *tcl/tk*), then
-  ```
-  py -m pip install pyserial hidapi          :: CP2112 + DIY bridges + flashing support
-  py -m pip install pywin32                  :: only for TI EV2300/EV2400 (also needs TI's driver)
-  py src\bms_app.py
-  ```
+
+**Portable application** — Get `battery-BMS-Analyzer.exe` from [Releases](../../releases) when available. Run the executable directly. Python and pip are unnecessary for the packaged app.
+
+**Source checkout** — Extract the entire ZIP. Open PowerShell in the folder containing `src` and `Start-Windows.cmd`. Install Python with Tcl/Tk and the Python launcher. Use these commands for the simulator, CP2112 and serial adapters.
+
+```powershell
+py -m pip install pyserial hidapi
+py .\src\bms_app.py
+```
+
+After setup you can also double-click **Start-Windows.cmd**. The launcher changes to its own folder automatically.
+
+**Optional TI EV2300 / EV2400** — Install the TI BQ80xRW control and use matching 32-bit Python with pywin32. A 64-bit Python process cannot load that 32-bit control. If you installed Python 3.12 x86 alongside your normal Python, run the following from the same folder.
+
+```powershell
+py -3.12-32 -m pip install pywin32
+py -3.12-32 .\src\bms_app.py
+```
+
+If PowerShell shows `>>`, press Ctrl+C to cancel the incomplete command, then paste one line at a time. Use `Test-Path .\src\bms_app.py` to check the folder. It should print `True`.
 
 ### Linux
 ```
