@@ -1,5 +1,22 @@
 # battery-BMS-Analyzer
 
+**© 2026 Shubietah · Windows and Linux**
+
+### BQ40Z50-R4 fault reports
+
+Connect the simulator first. Open Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
+The simulator starts with capacity degradation. Clear comparison or disconnect when changing packs.
+For real hardware independently verify the exact revision, stop scripts and polling, and compare the three full values against the manufacturer's tool.
+The revision is operator-selected. Other revisions have no verified decoder here.
+See [TI SLUUCH2](https://www.ti.com/lit/ug/sluuch2/sluuch2.pdf), SafetyStatus, PFStatus and OperationStatus.
+Bit 19 in R4 PFStatus reports a fuse fault. Physical continuity requires separate verification.
+
+CP2112 uses fixed count-prefixed reads. EV2400 uses the Windows TI control and DIY uses bridge v3 or later.
+USB-ISS cannot supply the required block. Live adapter paths are experimental. Do not rely on simulated checks for pack safety.
+PF reset and combined service are simulation only, including scripts. Refer live recovery to the pack manufacturer.
+Run `python -I tests/test_diagnostics.py` alongside the existing suite.
+
+
 **Authorised battery-pack servicing for Windows and Linux.** Read a pack's gauge, check cell balance, unseal / seal /
 full-access / reset / clear permanent-failure flags (documented sequences only), recover a damaged gauge firmware dump
 by multi-read voting, and run **controlled** charge / discharge tests with a bench power supply and electronic load —
@@ -32,7 +49,7 @@ The tabs follow the familiar battery-tool layout (layout idea only; no vendor lo
 | **Cells Check** | Per-cell voltages, min / max / **delta**, verdict, cell-sum vs pack-voltage check, an **internal-resistance estimate** (two load points, pack and per cell), and a note on the pack's own passive bleed balancing (reported, never forced). |
 | **Device Control** | *Service*: Unseal · Full access · Seal · lock status, manual key entry, confirmation prompt, **read-back** of the security mode. *Keys*: your editable `keys.ini` and optional encrypted store. |
 | **Test** | *Bus self-test*, *Custom script* (your own Python read/log sequences against a tiny `pack` API: reads, log, sleep, and the guarded actions that ask you to confirm; no raw writes, files or network; a guard rail for your own scripts, not a sandbox against hostile code) and *Monitor / Log* (passive monitor with stop limits and a CSV log). |
-| **Reset** | Device reset · PF data reset · *Full service* (unseal → full access → PF reset → device reset), TI bq40z50 family. |
+| **Reset** | R4 fault snapshots and comparisons, device reset, simulated PF reset and simulated full service. |
 | **Tools** | *Recover* (3–9 reads, byte-wise majority vote, "Flash-ready" only with 3+ agreeing reads), *Data flash files* (analyse / compare saved files), *Hardware firmware* (flash/verify/update the Uno or ESP32-C3 bridge), *Pinout* (laptop-connector lookup + your own database), *Chips* (what runs here vs hand-off). |
 | **Help** | The authorised-servicing notice you must accept, a **laptop battery connector** guide (multimeter first), and **unseal troubleshooting**. |
 
@@ -205,7 +222,7 @@ tests/      test_bms.py
   **compiles** for the ATmega328P with `avr-gcc` (2.9 kB). The GUI starts and every tab builds under a virtual display.
 * **Needs real hardware to bench-verify (not verified in this environment):** CP2112 / USB-ISS / DIY / EV2400 drivers
   on a real pack; running the Uno image on a real Uno; the OperationStatus security-bit layout on your gauge; per-cell
-  reads (cells at `0x3C–0x3F` are manufacturer-specific; only the DIY bridge firmware v3+ has SMBus block reads, so strings and ManufacturerData show n/a on CP2112 / USB-ISS / EV2400); exact SCPI strings for your PSU/load.
+  reads (cells at `0x3C–0x3F` are manufacturer-specific; DIY v3+ and experimental EV2400 support general block reads. CP2112 supports fixed status blocks only); exact SCPI strings for your PSU/load.
 * **Not built here:** the ESP32-C3 firmware image (source included; no ESP32 toolchain in the build environment),
   and signed Windows/Linux installers (built by CI on a tag).
 

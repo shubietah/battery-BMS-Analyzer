@@ -5,6 +5,8 @@
 AppName=battery-BMS-Analyzer
 AppVersion=1.0.0
 AppPublisher=Shubietah
+AppCopyright=Copyright (C) 2026 Shubietah
+VersionInfoCopyright=Copyright (C) 2026 Shubietah
 DefaultDirName={autopf}\battery-BMS-Analyzer
 DefaultGroupName=battery-BMS-Analyzer
 DisableProgramGroupPage=yes
