@@ -73,7 +73,7 @@ SVC = {
 # Honest reference / vendor-handoff table (NOT executable here). (family, key kind, where it goes)
 SVC_UNDOC = [
     ("TI bq40z80 / bq4050 / bq28z610", "word key (per-pack)", "TI bqStudio / verify per family"),
-    ("TI bq20z6x / bq20z45 (legacy)", "word key", "TI legacy tool / reference"),
+    ("TI bq20z90/95, bq20z40/45, bq20z6x (legacy)", "word key via UnSealKey/FullAccessKey/PFKey (TI SLUU264A, SLUU313A): two ManufacturerAccess words, lower part then higher part; default values, window and seal/reset commands NOT confirmed from TI text here", "reference only: verify in TI TRM, use bqStudio / EV2400"),
     ("TI bq30z55 / bq78350", "SHA-1 / HMAC challenge via 0x2F (not a word key)", "handshake, reference only"),
     ("Sanyo bq8030 / bq8055 / bq9000", "proprietary boot/unseal", "vendor tool (NLBA1 / UBRT)"),
     ("Renesas RAJ240090 / RAJ240100", "GUI flash unlock (reset 0xFF)", "Renesas tool / reference"),
