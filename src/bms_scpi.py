@@ -224,3 +224,83 @@ class ChargeDischargeTest:
                 self.inst.input(False)
         except Exception:
             pass
+
+
+# ---- wake assist: bring a sleeping gauge up with a current-limited supply -------------------------------
+WAKE_MAX_A = 0.5     # hard cap of this helper (ours, conservative). For more current use the pack's OEM charger.
+
+
+class WakeAssist:
+    """Apply a LOW, current-limited voltage across PACK+ / PACK- so a gauge that is asleep or unpowered (flat or
+    replaced cells, protection latched) starts answering on SMBus. It then watches for the gauge to answer and
+    stops (or holds, if you ask) and ALWAYS stops on a limit.
+
+    SAFETY: this is not a way to charge a bad cell. The current is clamped to WAKE_MAX_A and to your own setting,
+    the voltage is clamped to cells x v_max_per_cell, it stops on a timeout, on measured current at the clamp, and on
+    pack temperature over the limit. Do not use it on swollen/hot packs or cells at ~0 V — replace those cells.
+    Use the maker's documented wake/pre-charge current where you have one (it must be <= the cap here)."""
+
+    def __init__(self, psu, cells, wake_a=0.1, v_per_cell=3.7, v_max_per_cell=4.2, timeout_s=60,
+                 tmax_c=45.0, hold=False, probe=None, read_temp=None, clock=time.monotonic):
+        if not (1 <= int(cells) <= 16):
+            raise ValueError("cells must be 1..16")
+        if not (0 < wake_a <= WAKE_MAX_A):
+            raise ValueError("wake current must be between 0 and %.2f A (use the OEM charger for more)" % WAKE_MAX_A)
+        if v_per_cell > v_max_per_cell:
+            raise ValueError("wake voltage per cell exceeds the per-cell maximum")
+        self.psu, self.cells, self.wake_a = psu, int(cells), wake_a
+        self.volts = round(self.cells * v_per_cell, 3)
+        self.vmax = round(self.cells * v_max_per_cell, 3)
+        self.timeout_s, self.tmax_c, self.hold = timeout_s, tmax_c, hold
+        self.probe, self.read_temp, self.clock = probe, read_temp, clock
+        self.state, self.t0 = "idle", None
+
+    def start(self):
+        # the instrument's own ceilings must allow it; clamp so we can never exceed them
+        self.psu.set_current(self.wake_a)
+        self.psu.set_voltage(min(self.volts, self.vmax))
+        self.psu.output(True)
+        self.t0, self.state = self.clock(), "waiting"
+
+    def step(self):
+        """One poll. Returns (state, message). States: waiting | awake | awake_holding | stopped."""
+        if self.state in ("idle", "stopped"):
+            return self.state, ""
+        m = self.psu.measure()
+        why = None
+        if self.read_temp:
+            try:
+                t = self.read_temp()
+                if t is not None and t >= self.tmax_c:
+                    why = "pack temperature %.1f C >= %.1f C — stopped" % (t, self.tmax_c)
+            except Exception:
+                pass
+        if why is None and m["amps"] >= self.wake_a * 0.98 and self.state == "waiting" and self.clock() - self.t0 > 5:
+            # sitting at the current clamp for a while means the pack is taking the full wake current without waking
+            why = "supply is at its current limit and the pack still does not answer — stopped (cells may need replacing)"
+        if why is None and self.clock() - self.t0 > self.timeout_s and self.state == "waiting":
+            why = "no answer within %d s — stopped" % self.timeout_s
+        if why:
+            self.stop()
+            return "stopped", why
+        if self.state == "waiting":
+            ok = False
+            try:
+                ok = bool(self.probe and self.probe() is not None)
+            except Exception:
+                ok = False
+            if ok:
+                if self.hold:
+                    self.state = "awake"
+                    return "awake_holding", "gauge answered; supply stays ON at the same limits until you press Stop"
+                self.stop()
+                return "awake", "gauge answered; supply switched OFF. Run your service now (it may sleep again — re-wake if so)"
+            return "waiting", "waiting for the gauge to answer…"
+        return "awake_holding", "holding"
+
+    def stop(self):
+        self.state = "stopped"
+        try:
+            self.psu.output(False)
+        except Exception:
+            pass

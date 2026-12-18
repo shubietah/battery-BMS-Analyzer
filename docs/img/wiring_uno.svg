@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 400" width="940" height="400" font-family="Segoe UI,Arial,sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 620" width="940" height="620" font-family="Segoe UI,Arial,sans-serif" font-size="13">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="28" font-size="18" font-weight="bold" fill="#111827">Arduino Uno / Nano bridge  (5 V board → level shifter → 3.3 V pack)</text>
 <rect x="20" y="60" width="130" height="70" rx="8" fill="#f3f4f6" stroke="#374151" stroke-width="1.5"/>
@@ -23,10 +23,14 @@
 <text x="381" y="224" text-anchor="end" fill="#111827">A5 SCL</text>
 <circle cx="390" cy="250" r="4" fill="#111827"/>
 <text x="381" y="254" text-anchor="end" fill="#111827">GND</text>
-<rect x="730" y="100" width="190" height="190" rx="8" fill="#ecfdf5" stroke="#374151" stroke-width="1.5"/>
+<rect x="730" y="100" width="190" height="250" rx="8" fill="#ecfdf5" stroke="#374151" stroke-width="1.5"/>
 <text x="825" y="120" font-weight="bold" fill="#111827" text-anchor="middle">Battery pack</text>
 <text x="825" y="140" fill="#4b5563" text-anchor="middle" font-size="12">SMBus / SBS gauge</text>
 <text x="825" y="155" fill="#4b5563" text-anchor="middle" font-size="12">(7-bit address 0x0B)</text>
+<circle cx="730" cy="315" r="4" fill="#111827"/>
+<text x="739" y="319" text-anchor="start" fill="#111827">PACK+ (power)</text>
+<circle cx="730" cy="340" r="4" fill="#111827"/>
+<text x="739" y="344" text-anchor="start" fill="#111827">PACK− (= GND)</text>
 <circle cx="730" cy="190" r="4" fill="#111827"/>
 <text x="739" y="194" text-anchor="start" fill="#111827">SDA (SMD / D)</text>
 <circle cx="730" cy="220" r="4" fill="#111827"/>
@@ -39,7 +43,21 @@
 <path d="M640 220 L730 220" fill="none" stroke="#16a34a" stroke-width="3" />
 <path d="M390 250 L450 250" fill="none" stroke="#111827" stroke-width="3" />
 <path d="M640 250 L730 250" fill="none" stroke="#111827" stroke-width="3" />
-<text x="20" y="335" fill="#374151" font-size="12.5">Uno firmware keeps the ATmega's internal pull-ups OFF. Pull-ups come from the shifter module (usually 10 kΩ each side);</text>
-<text x="20" y="352" fill="#374151" font-size="12.5">if edges look slow add 4.7 kΩ from each LV line to 3.3 V. The Uno's 3V3 pin powers only the shifter's LV reference.</text>
-<text x="20" y="385" fill="#92400e" font-size="12.5">Connect ONLY SDA, SCL and GND to the pack. Never connect the adapter's 5 V / 3.3 V / VOUT pin to the pack's + terminal.</text>
+<text x="20" y="372" fill="#374151" font-size="12.5">Uno firmware keeps the ATmega's internal pull-ups OFF; pull-ups come from the shifter (usually 10 kΩ).</text>
+<text x="20" y="389" fill="#374151" font-size="12.5">Slow edges: add 4.7 kΩ from each LV line to 3.3 V. The Uno's 3V3 pin feeds only the shifter's LV side.</text>
+<text x="20" y="410" fill="#92400e" font-size="12.5">Connect ONLY SDA, SCL, GND to the pack (plus the optional wake supply). Never the adapter's 5 V / 3.3 V / VOUT.</text>
+<rect x="400" y="440" width="280" height="80" rx="8" fill="#fef2f2" stroke="#374151" stroke-width="1.5"/>
+<text x="540" y="460" font-weight="bold" fill="#111827" text-anchor="middle">OPTIONAL wake supply</text>
+<text x="540" y="480" fill="#4b5563" text-anchor="middle" font-size="12">current-limited bench PSU or OEM charger</text>
+<text x="540" y="495" fill="#4b5563" text-anchor="middle" font-size="12">~cells x 3.7 V, limit ~100 mA</text>
+<circle cx="680" cy="485" r="4" fill="#111827"/>
+<text x="671" y="489" text-anchor="end" fill="#111827">+</text>
+<circle cx="680" cy="505" r="4" fill="#111827"/>
+<text x="671" y="509" text-anchor="end" fill="#111827">−</text>
+<path d="M680 485 L700 485 L700 315 L720 315" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M680 505 L710 505 L710 340 L720 340" fill="none" stroke="#111827" stroke-width="3" stroke-dasharray="7 5"/>
+<text x="20" y="545" fill="#7f1d1d" font-size="12.5">Power / wake (optional): flat or replaced cells, or a sleeping gauge, may stop the pack answering on SMBus.</text>
+<text x="20" y="562" fill="#7f1d1d" font-size="12.5">Feed PACK+ / PACK− from a current-limited supply (or the OEM charger); share ONE ground with the adapter.</text>
+<text x="20" y="579" fill="#7f1d1d" font-size="12.5">In the app: Charge / Discharge → Wake (same limits). Never exceed the pack rating; never push current into ~0 V,</text>
+<text x="20" y="596" fill="#7f1d1d" font-size="12.5">swollen or damaged cells; stop on heat or swelling. Adapter 5 V / 3.3 V / VOUT never go to the pack.</text>
 </svg>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 400" width="940" height="400" font-family="Segoe UI,Arial,sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 620" width="940" height="620" font-family="Segoe UI,Arial,sans-serif" font-size="13">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="28" font-size="18" font-weight="bold" fill="#111827">ESP32-C3 bridge  (3.3 V native — no level shifter)</text>
 <rect x="20" y="60" width="150" height="90" rx="8" fill="#f3f4f6" stroke="#374151" stroke-width="1.5"/>
@@ -11,10 +11,14 @@
 <text x="355" y="130" fill="#4b5563" text-anchor="middle" font-size="12">SDA = GPIO8   SCL = GPIO9</text>
 <text x="355" y="145" fill="#4b5563" text-anchor="middle" font-size="12">3.3 V logic</text>
 <path d="M170 105 L250 105" fill="none" stroke="#9ca3af" stroke-width="3" />
-<rect x="720" y="100" width="190" height="190" rx="8" fill="#ecfdf5" stroke="#374151" stroke-width="1.5"/>
+<rect x="720" y="100" width="190" height="250" rx="8" fill="#ecfdf5" stroke="#374151" stroke-width="1.5"/>
 <text x="815" y="120" font-weight="bold" fill="#111827" text-anchor="middle">Battery pack</text>
 <text x="815" y="140" fill="#4b5563" text-anchor="middle" font-size="12">SMBus / SBS gauge</text>
 <text x="815" y="155" fill="#4b5563" text-anchor="middle" font-size="12">(7-bit address 0x0B)</text>
+<circle cx="720" cy="315" r="4" fill="#111827"/>
+<text x="729" y="319" text-anchor="start" fill="#111827">PACK+ (power)</text>
+<circle cx="720" cy="340" r="4" fill="#111827"/>
+<text x="729" y="344" text-anchor="start" fill="#111827">PACK− (= GND)</text>
 <circle cx="720" cy="190" r="4" fill="#111827"/>
 <text x="729" y="194" text-anchor="start" fill="#111827">SDA (SMD / D)</text>
 <circle cx="720" cy="220" r="4" fill="#111827"/>
@@ -30,6 +34,20 @@
 <circle cx="460" cy="250" r="4" fill="#111827"/>
 <text x="451" y="254" text-anchor="end" fill="#111827">GND</text>
 <path d="M460 250 L720 250" fill="none" stroke="#111827" stroke-width="3" />
-<text x="20" y="330" fill="#374151" font-size="12.5">Add 4.7 kΩ pull-ups from SDA and from SCL to the board's 3V3 pin (it only feeds the pull-ups). Pin choices are in firmware/esp32c3.</text>
-<text x="20" y="370" fill="#92400e" font-size="12.5">Connect ONLY SDA, SCL and GND to the pack. Never connect the adapter's 5 V / 3.3 V / VOUT pin to the pack's + terminal.</text>
+<text x="20" y="372" fill="#374151" font-size="12.5">Add 4.7 kΩ pull-ups from SDA and SCL to the board's 3V3 pin. Pins are set in firmware/esp32c3.</text>
+<text x="20" y="410" fill="#92400e" font-size="12.5">Connect ONLY SDA, SCL, GND to the pack (plus the optional wake supply). Never the adapter's 5 V / 3.3 V / VOUT.</text>
+<rect x="400" y="440" width="280" height="80" rx="8" fill="#fef2f2" stroke="#374151" stroke-width="1.5"/>
+<text x="540" y="460" font-weight="bold" fill="#111827" text-anchor="middle">OPTIONAL wake supply</text>
+<text x="540" y="480" fill="#4b5563" text-anchor="middle" font-size="12">current-limited bench PSU or OEM charger</text>
+<text x="540" y="495" fill="#4b5563" text-anchor="middle" font-size="12">~cells x 3.7 V, limit ~100 mA</text>
+<circle cx="680" cy="485" r="4" fill="#111827"/>
+<text x="671" y="489" text-anchor="end" fill="#111827">+</text>
+<circle cx="680" cy="505" r="4" fill="#111827"/>
+<text x="671" y="509" text-anchor="end" fill="#111827">−</text>
+<path d="M680 485 L700 485 L700 315 L720 315" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M680 505 L710 505 L710 340 L720 340" fill="none" stroke="#111827" stroke-width="3" stroke-dasharray="7 5"/>
+<text x="20" y="545" fill="#7f1d1d" font-size="12.5">Power / wake (optional): flat or replaced cells, or a sleeping gauge, may stop the pack answering on SMBus.</text>
+<text x="20" y="562" fill="#7f1d1d" font-size="12.5">Feed PACK+ / PACK− from a current-limited supply (or the OEM charger); share ONE ground with the adapter.</text>
+<text x="20" y="579" fill="#7f1d1d" font-size="12.5">In the app: Charge / Discharge → Wake (same limits). Never exceed the pack rating; never push current into ~0 V,</text>
+<text x="20" y="596" fill="#7f1d1d" font-size="12.5">swollen or damaged cells; stop on heat or swelling. Adapter 5 V / 3.3 V / VOUT never go to the pack.</text>
 </svg>

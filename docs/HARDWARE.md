@@ -14,8 +14,9 @@ Recommended for laptop packs (TI bq30 / bq40): **CP2112** — no flashing, 3.3 V
 
 ## Rules that apply to every adapter
 
-1. **Connect only SDA, SCL and GND to the pack.** Never connect the adapter's 5 V / 3.3 V / VOUT pin to the pack's `+`
-   terminal or power the pack's gauge from the adapter. The gauge is powered by the pack's own cells.
+1. **Connect only SDA, SCL and GND to the pack** (plus, optionally, a separate wake supply — next section). Never
+   connect the adapter's 5 V / 3.3 V / VOUT pin to the pack's `+` terminal or power the pack from the adapter.
+   The gauge is normally powered by the pack's own cells.
 2. **Common ground is mandatory.** Without GND shared, nothing works (and levels are undefined).
 3. **3.3 V logic.** Packs' SMBus lines are 3.3 V-class. A 5 V adapter (Uno/Nano) needs a level shifter. Check your
    gauge datasheet if in doubt.
@@ -27,6 +28,35 @@ Recommended for laptop packs (TI bq30 / bq40): **CP2112** — no flashing, 3.3 V
    probe on a connected pack — a short across cells is a fire risk. Use a multimeter on the *disconnected* connector,
    or the maker's service manual. Never use a swollen, hot or visibly damaged pack.
 6. Use only on packs you own or are authorised to service.
+
+## Power / wake (optional): when the pack does not answer
+
+The gauge is powered from the pack's own cells. If the cells are **flat or have just been replaced**, the gauge is
+**asleep**, or a protection has latched the pack's FETs off, the pack may not answer on SMBus at all. All four
+diagrams above show an optional **wake supply** (dashed red/black wires):
+
+1. **Which terminals.** The main power terminals **PACK+** and **PACK−** (the same ones the charger uses — not the
+   SMBus pins). PACK− is the same net as the SMBus GND pin.
+2. **What supplies it.** Either the pack's own **OEM charger**, or a **current-limited bench supply**. For the bench
+   supply: set the voltage to about **cells × 3.7 V** (e.g. 4S ≈ 14.8 V, never above cells × 4.2 V or the pack's
+   rated maximum), and the **current limit low — about 100 mA to start**. If the maker documents a pre-charge /
+   wake current for that pack, use it (the app caps this helper at 500 mA; use the OEM charger beyond that).
+3. **One common ground.** The adapter's GND, the supply's − and the pack's PACK− must be the same ground. No other
+   adapter pin (5 V / 3.3 V / VOUT) goes to the pack.
+4. **Do it from the app.** *Charge / Discharge → Wake a sleeping pack* drives the same SCPI supply with those
+   limits: it applies the low voltage and current, watches for the gauge to answer over your SMBus adapter, then
+   switches the supply **off** (or holds it, still limited, if you tick *keep on*). It stops on a timeout, if the pack
+   just soaks up the full current limit without waking, or on over-temperature. Connect the SMBus adapter first.
+   Without a SCPI supply, use a manual bench supply with the current limit set the same way, or the OEM charger.
+
+**Warnings.**
+* Never connect the adapter's 5 V, 3.3 V or VOUT pin to the pack.
+* Never exceed the pack's rating, and do not push current into **deeply discharged (~0 V per cell), swollen, hot or
+  damaged cells**: that is a fire risk. Replace those cells instead.
+* Do not exceed the maker's documented wake/pre-charge current. Our 100 mA starting point is a conservative
+  guideline of ours, not a maker figure.
+* Watch the pack the whole time; **stop on heat or swelling**. Disconnect the supply when finished.
+* Waking a gauge is not a repair: after it answers, read the pack (Read / Health) and hardware-test it before use.
 
 ## CP2112 (Windows + Linux)
 

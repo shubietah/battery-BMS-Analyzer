@@ -2,7 +2,7 @@
 """Generate the wiring diagrams (docs/img/*.svg). Plain SVG, no dependencies. Run: python3 docs/make_diagrams.py"""
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "img")
-W, H = 940, 400
+W, H = 940, 620
 COL = {"SDA": "#2563eb", "SCL": "#16a34a", "GND": "#111827", "PWR": "#dc2626", "NC": "#9ca3af"}
 
 
@@ -49,16 +49,32 @@ class Svg:
 
 
 def pack(s, x, y, extra=()):
-    s.box(x, y, 190, 190, "Battery pack", ["SMBus / SBS gauge", "(7-bit address 0x0B)"] + list(extra), fill="#ecfdf5")
+    s.box(x, y, 190, 250, "Battery pack", ["SMBus / SBS gauge", "(7-bit address 0x0B)"] + list(extra), fill="#ecfdf5")
     ys = {"SDA": y + 90, "SCL": y + 120, "GND": y + 150}
+    s.pin(x, y + 215, "PACK+ (power)", "l")
+    s.pin(x, y + 240, "PACK− (= GND)", "l")
     for k, v in ys.items():
         s.pin(x, v, {"SDA": "SDA (SMD / D)", "SCL": "SCL (SMC / C)", "GND": "GND (−)"}[k], "l")
         s.e[-1] = s.e[-1].replace('text-anchor="start"', 'text-anchor="start"')
     return ys
 
 
-def common_notes(s, y=370):
-    s.note(20, y, "Connect ONLY SDA, SCL and GND to the pack. Never connect the adapter's 5 V / 3.3 V / VOUT pin to the pack's + terminal.")
+def wake(s, py):
+    """Optional wake supply: current-limited bench PSU (or the pack's OEM charger) on PACK+ / PACK-."""
+    s.box(400, 440, 280, 80, "OPTIONAL wake supply", ["current-limited bench PSU or OEM charger", "~cells x 3.7 V, limit ~100 mA"], fill="#fef2f2")
+    s.pin(680, 485, "+", "r"); s.pin(680, 505, "−", "r")
+    s.wire([(680, 485), (700, 485), (700, 315), (720, 315)], "PWR", None, dashed=True)      # + to PACK+
+    s.wire([(680, 505), (710, 505), (710, 340), (720, 340)], "GND", None, dashed=True)      # − to PACK− (same net as GND)
+    y = 545
+    for t in ("Power / wake (optional): flat or replaced cells, or a sleeping gauge, may stop the pack answering on SMBus.",
+              "Feed PACK+ / PACK− from a current-limited supply (or the OEM charger); share ONE ground with the adapter.",
+              "In the app: Charge / Discharge → Wake (same limits). Never exceed the pack rating; never push current into ~0 V,",
+              "swollen or damaged cells; stop on heat or swelling. Adapter 5 V / 3.3 V / VOUT never go to the pack."):
+        s.note(20, y, t, "#7f1d1d"); y += 17
+
+
+def common_notes(s, y=410):
+    s.note(20, y, "Connect ONLY SDA, SCL, GND to the pack (plus the optional wake supply). Never the adapter's 5 V / 3.3 V / VOUT.")
 
 
 # 1. CP2112 ------------------------------------------------------------------------------------------
@@ -71,8 +87,9 @@ for i, k in enumerate(("SDA", "SCL", "GND")):
     yy = 160 + 40 * i + 0
     s.pin(460, yy, k, "r")
     s.wire([(460, yy), (720, py[k])], k)
-s.note(20, 330, "If the breakout has NO pull-ups, add 4.7 kΩ from SDA and from SCL to the board's 3.3 V pin (that 3.3 V only feeds the pull-ups).", "#374151")
+s.note(20, 372, "No pull-ups on the breakout? Add 4.7 kΩ from SDA and SCL to its 3.3 V pin (feeds only the pull-ups).", "#374151")
 common_notes(s)
+wake(s, py)
 s.save("wiring_cp2112.svg")
 
 # 2. Arduino Uno + level shifter ---------------------------------------------------------------------
@@ -87,9 +104,10 @@ for i, k in enumerate(("SDA", "SCL", "GND")):
     yy = 190 + 30 * i
     s.wire([(390, yy), (450, yy)], k)
     s.wire([(640, yy), (730, py[k])], k)
-s.note(20, 335, "Uno firmware keeps the ATmega's internal pull-ups OFF. Pull-ups come from the shifter module (usually 10 kΩ each side);", "#374151")
-s.note(20, 352, "if edges look slow add 4.7 kΩ from each LV line to 3.3 V. The Uno's 3V3 pin powers only the shifter's LV reference.", "#374151")
-common_notes(s, 385)
+s.note(20, 372, "Uno firmware keeps the ATmega's internal pull-ups OFF; pull-ups come from the shifter (usually 10 kΩ).", "#374151")
+s.note(20, 389, "Slow edges: add 4.7 kΩ from each LV line to 3.3 V. The Uno's 3V3 pin feeds only the shifter's LV side.", "#374151")
+common_notes(s)
+wake(s, py)
 s.save("wiring_uno.svg")
 
 # 3. ESP32-C3 ---------------------------------------------------------------------------------------
@@ -102,8 +120,9 @@ for i, k in enumerate(("SDA", "SCL", "GND")):
     yy = 170 + 40 * i
     s.pin(460, yy, {"SDA": "GPIO8 SDA", "SCL": "GPIO9 SCL", "GND": "GND"}[k], "r")
     s.wire([(460, yy), (720, py[k])], k)
-s.note(20, 330, "Add 4.7 kΩ pull-ups from SDA and from SCL to the board's 3V3 pin (it only feeds the pull-ups). Pin choices are in firmware/esp32c3.", "#374151")
+s.note(20, 372, "Add 4.7 kΩ pull-ups from SDA and SCL to the board's 3V3 pin. Pins are set in firmware/esp32c3.", "#374151")
 common_notes(s)
+wake(s, py)
 s.save("wiring_esp32c3.svg")
 
 # 4. EV2300 / EV2400 --------------------------------------------------------------------------------
@@ -115,7 +134,8 @@ py = pack(s, 720, 100)
 for yy, k, lab in ((180, "SDA", "1.3 SDA"), (210, "SCL", "1.2 SCL"), (240, "GND", "1.1 VSS")):
     s.pin(480, yy, lab, "r")
     s.wire([(480, yy), (720, py[k])], k)
-s.note(20, 330, "EV2400 pinout from TI's EV2400 user guide (SLUU446). No firmware flashing needed. Leave VOUT pins and the 5 V port unconnected.", "#374151")
+s.note(20, 372, "EV2400 pins per TI's EV2400 user guide (SLUU446). No flashing. Leave VOUT pins and the 5 V port open.", "#374151")
 common_notes(s)
+wake(s, py)
 s.save("wiring_ev2400.svg")
 print("wrote", sorted(os.listdir(OUT)))
