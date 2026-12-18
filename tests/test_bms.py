@@ -509,6 +509,30 @@ ev = _th.Event(); ev.set()
 ok(runs("pack.read('Voltage')", stop_event=ev).startswith("ERR stopped"), "Stop ends a script")
 ok(runs("pack.stop_requested = 1").startswith("ERR"), "pack object is read-only")
 
+# ---- live graph + stop conditions ----------------------------------------------------------------
+import bms_live as lv
+L_ = lv.Live()
+for i, (v, c) in enumerate([(15000, [3700] * 4), (15200, [3800, 3790, 3800, 3810]), (15100, [3750] * 4)]):
+    L_.add_sample(i, {"voltage_mv": v, "current_ma": -1000, "cells_mv": c})
+ro = {r[0]: r for r in L_.readout()}
+ok(ro["Battery voltage"][1:4] == ("15.000", "15.100", "15.200"), "readout shows min / current / max")
+L_.reset_minmax(); ok(L_.readout()[0][1] == L_.readout()[0][3] == "15.100", "reset min/max restarts from current")
+L_.paused = True; L_.add_sample(9, {"voltage_mv": 1}); ok(L_.series[0].cur == 15.1, "paused graph ignores new samples")
+L_.paused = False; L_.clear(); ok(L_.series[0].pts == [] and L_.readout()[0][2] == "-", "clear empties the curves")
+st = lv.parse_stops({"soc": "90", "cmax": "4250", "tsec": ""})
+ok(st == {"soc": 90.0, "cmax": 4250.0}, "blank stop fields are off")
+for bad in ({"soc": "abc"}, {"imax": "-5"}):
+    try:
+        lv.parse_stops(bad); ok(False, "bad stop value refused")
+    except ValueError:
+        ok(True, "bad stop value refused")
+ok(lv.stop_alerts({"rsoc": 90}, "charge", {"soc": 90}, 0) and not lv.stop_alerts({"rsoc": 89}, "charge", {"soc": 90}, 0), "charge stops at target SoC")
+ok(lv.stop_alerts({"rsoc": 20}, "discharge", {"soc": 20}, 0), "discharge stops at target SoC")
+ok(lv.stop_alerts({}, "charge", {"tsec": 1}, 61) and not lv.stop_alerts({}, "charge", {"tsec": 1}, 59), "max time stop")
+ok(lv.stop_alerts({"cells_mv": [4000, 4260]}, "charge", {"cmax": 4250}, 0) and lv.stop_alerts({"cells_mv": [3000, 3300]}, "discharge", {"cmin": 3000}, 0), "cell min/max stops")
+ok(lv.stop_alerts({"temp_c": 46}, "charge", {"tmax": 45}, 0) and lv.stop_alerts({"current_ma": -2500}, "discharge", {"imax": 2000}, 0), "temperature and current stops")
+ok(not lv.stop_alerts({"rsoc": 50, "temp_c": 20, "cells_mv": [3700]}, "charge", {}, 5), "no stops configured = no alerts")
+
 # ---- provenance guardrails ------------------------------------------------------------------
 for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py", "bms_sbs.py", "bms_pinout.py", "bms_tools.py"):
     src = open(os.path.join(SRC, mod)).read()

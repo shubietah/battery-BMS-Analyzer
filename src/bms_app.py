@@ -27,6 +27,7 @@ import bms_sbs as sbs
 import bms_pinout as pinout
 import bms_tools as tools
 import bms_script as scr
+import bms_live as live
 import hw_firmware as hwfw
 from bms_keystore import KeyStore, default_path
 import bms_keysfile as keysfile
@@ -444,11 +445,30 @@ class App:
                   "first and press Connect so the app can see the gauge answer. Never use on swollen, hot or ~0 V cells.",
                   wraplength=780, foreground="#92400e").grid(row=2, column=0, columnspan=8, sticky="w")
         ttk.Button(wf, text="Start wake", command=self.start_wake).grid(row=3, column=0, pady=3, sticky="w")
+        sf = ttk.LabelFrame(f, text="Stop conditions (blank = off; any one turns the output OFF)", padding=6)
+        sf.pack(fill="x", pady=4)
+        self.stop_f = {}
+        for i, (k, label, dv) in enumerate(live.STOP_FIELDS):
+            ttk.Label(sf, text=label).grid(row=i // 3, column=(i % 3) * 2, sticky="w")
+            e = ttk.Entry(sf, width=7)
+            e.insert(0, dv)
+            e.grid(row=i // 3, column=(i % 3) * 2 + 1, padx=4, pady=2)
+            self.stop_f[k] = e
         row = ttk.Frame(f)
         row.pack(fill="x", pady=4)
         ttk.Button(row, text="Start test", command=self.start_scpi).pack(side="left", padx=2)
         ttk.Button(row, text="Stop (output off)", command=self.stop_scpi).pack(side="left", padx=2)
-        self.scpi_txt = tk.Text(f, wrap="word", height=12)
+        self.live = live.Live()
+        self.live_pause = tk.BooleanVar(value=False)
+        ttk.Checkbutton(row, variable=self.live_pause, text="Pause graph", command=self._live_pause).pack(side="left", padx=10)
+        ttk.Button(row, text="Clear graph", command=self._live_clear).pack(side="left", padx=2)
+        ttk.Button(row, text="Reset min/max", command=self._live_reset).pack(side="left", padx=2)
+        self.chart = tk.Canvas(f, height=190, bg="white", highlightthickness=1, highlightbackground="#d1d5db")
+        self.chart.pack(fill="x", pady=4)
+        self.readout_f = ttk.Frame(f)
+        self.readout_f.pack(fill="x")
+        self._draw_live()
+        self.scpi_txt = tk.Text(f, wrap="word", height=8)
         self.scpi_txt.pack(fill="both", expand=True, pady=6)
         self.scpi_test = None
 
@@ -465,11 +485,28 @@ class App:
             messagebox.showerror(APP, "Could not open the instrument:\n%s" % e)
             return
         limits = {"vmax_mv": int(fld["vmax"]), "tmax_c": fld["tmax"]}
+        try:
+            self.stops = live.parse_stops({k: e.get() for k, e in self.stop_f.items()})
+        except ValueError as e:
+            messagebox.showerror(APP, str(e))
+            return
+        self.scpi_t0 = time.time()
+        self._live_clear()
         read_pack = None
         if self.adapter:
-            read_pack = lambda: {"voltage_mv": self.adapter.read_word(0x09),
-                                 "current_ma": core.interpret(0x0A, self.adapter.read_word(0x0A))["value"],
-                                 "temp_c": core.interpret(0x08, self.adapter.read_word(0x08))["value"]}
+            def read_pack():
+                d = {"voltage_mv": self.adapter.read_word(0x09),
+                     "current_ma": core.interpret(0x0A, self.adapter.read_word(0x0A))["value"],
+                     "temp_c": core.interpret(0x08, self.adapter.read_word(0x08))["value"]}
+                try:
+                    d["rsoc"] = self.adapter.read_word(0x0D)
+                except Exception:  # noqa: BLE001
+                    pass
+                try:
+                    d["cells_mv"] = list(adapters.read_cells(self.adapter))
+                except Exception:  # noqa: BLE001
+                    d["cells_mv"] = []
+                return d
         if self.scpi_mode.get() == "charge":
             inst = scpi.Psu(tr, v_ceiling=fld["v_ceil"], i_ceiling=fld["i_ceil"])
         else:
@@ -488,6 +525,10 @@ class App:
         while test and test.running:
             try:
                 sample, alerts = test.step(core.check_limits)
+                extra = live.stop_alerts(sample, test.mode, getattr(self, "stops", {}), time.time() - getattr(self, "scpi_t0", time.time()))
+                if extra:
+                    test.stop()
+                    alerts = list(alerts) + extra
                 self._post(lambda s=sample, a=alerts: self._scpi_line(s, a))
                 if alerts:
                     self._post(lambda a=alerts: messagebox.showwarning(APP, "Stopped — limit reached:\n" + "\n".join(a)))
@@ -498,7 +539,44 @@ class App:
                 break
             time.sleep(max(1, interval))
 
+    def _live_pause(self):
+        self.live.paused = self.live_pause.get()
+
+    def _live_clear(self):
+        self.live.clear()
+        self._draw_live()
+
+    def _live_reset(self):
+        self.live.reset_minmax()
+        self._draw_live()
+
+    def _draw_live(self):
+        c = self.chart
+        c.delete("all")
+        w = max(c.winfo_width(), 600)
+        h = int(c.cget("height"))
+        for i in range(1, 4):
+            c.create_line(0, h * i / 4, w, h * i / 4, fill="#f3f4f6")
+        for ser in self.live.series:
+            pts = ser.pts
+            if len(pts) < 2:
+                continue
+            t0, t1 = pts[0][0], pts[-1][0]
+            lo, hi = min(p[1] for p in pts), max(p[1] for p in pts)
+            span = (hi - lo) or 1.0       # each curve is scaled to its own range so all stay visible together
+            xy = []
+            for t, v in pts:
+                xy += [8 + (w - 16) * (t - t0) / ((t1 - t0) or 1), h - 8 - (h - 16) * (v - lo) / span]
+            c.create_line(*xy, fill=ser.color, width=2)
+        for wd in self.readout_f.winfo_children():
+            wd.destroy()
+        for n, (name, mn, cur, mx, unit) in enumerate(self.live.readout()):
+            tk.Label(self.readout_f, text="%s  min %s / now %s / max %s %s" % (name, mn, cur, mx, unit),
+                     fg=self.live.series[n].color, font=("TkDefaultFont", 8)).grid(row=n // 2, column=n % 2, sticky="w", padx=8)
+
     def _scpi_line(self, s, alerts):
+        self.live.add_sample(time.time() - getattr(self, "scpi_t0", time.time()), s)
+        self._draw_live()
         self.scpi_txt.insert("end", "%s  inst %.3f V / %.3f A   pack %s mV  %s\n" %
                              (s.get("t", ""), s.get("inst_volts", 0), s.get("inst_amps", 0),
                               s.get("voltage_mv", "?"), " / ".join(alerts)))
