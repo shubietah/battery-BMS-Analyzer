@@ -5,6 +5,9 @@ on:
     tags: ["v*"]
   pull_request:
 
+permissions:
+  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -44,6 +47,9 @@ jobs:
           tar czf battery-BMS-Analyzer-linux-x86_64.tar.gz -C dist battery-BMS-Analyzer
       - uses: softprops/action-gh-release@v2
         with:
+          body_path: RELEASE_NOTES.md      # the full README, rewritten with absolute links
+          prerelease: true
           files: |
             dist/battery-BMS-Analyzer.exe
             battery-BMS-Analyzer-linux-x86_64.tar.gz
+            firmware/dist/bridge_uno.hex
