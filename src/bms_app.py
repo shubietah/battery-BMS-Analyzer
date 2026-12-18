@@ -1571,7 +1571,6 @@ def main():
         import hid
         import serial
         import statistics
-        from pathlib import Path
         if getattr(sys,"frozen",False) and os.name=="nt":
             import win32com.client
             import esptool
@@ -1601,4 +1600,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--self-test"]:
+        try:
+            main()
+        except Exception:
+            import traceback
+            with open("startup-error.log","w",encoding="utf-8") as log:
+                traceback.print_exc(file=log)
+            raise SystemExit(1)
+    else:
+        main()

@@ -14,5 +14,10 @@ with tempfile.TemporaryDirectory(prefix="Shubietah smoke ") as folder:
         env.pop(k,None)
     if win:
         env["PATH"]=os.environ["SystemRoot"]+"\\System32"
-    subprocess.run([str(exe),"--self-test"],env=env,cwd=folder,timeout=100,check=True)
+    result=subprocess.run([str(exe),"--self-test"],env=env,cwd=folder,timeout=100)
+    if result.returncode:
+        trace=Path(folder)/"startup-error.log"
+        if trace.exists():
+            print(trace.read_text(encoding="utf-8"))
+        result.check_returncode()
     print("Single file startup passed",source,source.stat().st_size)
