@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Segoe UI,Arial,sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="30" font-size="17" font-weight="bold" fill="#111827">Section 3 — pack port: two-way switch, short-circuit trip, measurement, fuse</text>
+<text x="20" y="50" fill="#6b7280">TPS48110-Q1 drives Q3/Q4 back-to-back (common source). OFF = both body diodes face each other = no current either way.</text>
+<g transform="translate(50,0)">
+<circle cx="50" cy="150" r="4.5" fill="#fff" stroke="#dc2626" stroke-width="1.8"/>
+<text x="41" y="154" text-anchor="end" font-size="12" fill="#dc2626">CHG node</text>
+<path d="M50 150 L80 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M80 150 L90 150 L94 144 L102 156 L110 144 L119 156 L127 144 L135 156 L140 150 L150 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="115" y="123" text-anchor="middle" font-size="12" fill="#111827">RS1 5 mΩ</text>
+<text x="115" y="138" text-anchor="middle" font-size="12" fill="#111827">(TPS48110 CS)</text>
+<circle cx="80" cy="150" r="3.5" fill="#111827"/>
+<circle cx="150" cy="150" r="3.5" fill="#111827"/>
+<path d="M190 150 L210 150 L210 162" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M250 162 L250 150 L270 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M203 162 L217 162" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M223 162 L237 162" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M243 162 L257 162" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M212 170 L248 170" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M230 170 L230 186" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="230" y="146" text-anchor="middle" font-size="11" fill="#6b7280">▸</text>
+<text x="230" y="134" text-anchor="middle" font-size="11" fill="#111827">Q3</text>
+<path d="M150 150 L190 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="290" cy="150" r="3.5" fill="#111827"/>
+<path d="M290 150 L310 150 L310 162" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M350 162 L350 150 L370 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M303 162 L317 162" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M323 162 L337 162" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M343 162 L357 162" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M312 170 L348 170" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M330 170 L330 186" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="330" y="146" text-anchor="middle" font-size="11" fill="#6b7280">◂</text>
+<text x="330" y="134" text-anchor="middle" font-size="11" fill="#111827">Q4</text>
+<path d="M270 150 L290 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="290" y="106" text-anchor="middle" font-size="10.5" fill="#111827">Q3/Q4 = IPB026N06N</text>
+<text x="290" y="119" text-anchor="middle" font-size="10.5" fill="#111827">(60 V, 2.6 mΩ) TBD</text>
+<path d="M370 150 L450 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="450" cy="150" r="3.5" fill="#111827"/>
+<text x="450" y="126" text-anchor="middle" font-size="11" fill="#111827" font-weight="bold">SW node</text>
+<path d="M450 150 L450 95" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="450" cy="95" r="4.5" fill="#fff" stroke="#dc2626" stroke-width="1.8"/>
+<text x="459" y="99" text-anchor="start" font-size="12" fill="#dc2626">→ e-load drains (Section 4)</text>
+<path d="M480 150 L490 150 L494 144 L502 156 L510 144 L519 156 L527 144 L535 156 L540 150 L550 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="515" y="123" text-anchor="middle" font-size="12" fill="#111827">RSH 10 mΩ</text>
+<text x="515" y="138" text-anchor="middle" font-size="12" fill="#111827">(INA228 shunt)</text>
+<path d="M450 150 L480 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M570 150 L585 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M615 150 L630 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="585" y="144" width="30" height="12" fill="#fff" stroke="#111827" stroke-width="1.6"/>
+<path d="M585 150 L615 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="600" y="121" text-anchor="middle" font-size="12" fill="#111827">F1 4 A fast</text>
+<text x="600" y="136" text-anchor="middle" font-size="12" fill="#111827">0451004.MRL</text>
+<path d="M550 150 L570 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M630 150 L720 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="720" cy="150" r="3.5" fill="#111827"/>
+<path d="M720 150 L830 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="830" cy="150" r="4.5" fill="#fff" stroke="#047857" stroke-width="1.8"/>
+<text x="839" y="154" text-anchor="start" font-size="12" fill="#047857">PACK+</text>
+<path d="M720 210 L720 188" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M720 172 L720 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M729 188 L711 188 L720 172 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M729 168 L729 172 L711 172 L711 176" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M720 150 L720 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="735" y="184" text-anchor="start" font-size="10.5" fill="#111827">D3 SMBJ28A</text>
+<path d="M720 210 L720 220" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M710 220 L730 220" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M714 224 L726 224" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M718 228 L722 228" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="830" cy="300" r="4.5" fill="#fff" stroke="#047857" stroke-width="1.8"/>
+<text x="839" y="304" text-anchor="start" font-size="12" fill="#047857">PACK− (= board GND, star point)</text>
+<path d="M800 300 L830 300" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M800 300 L800 310" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M790 310 L810 310" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M794 314 L806 314" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M798 318 L802 318" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="60" y="330" width="470" height="110" rx="4" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+<text x="295" y="385" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">U8 TPS48110-Q1  smart high-side driver</text>
+<path d="M83 330 L83 312" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="83" y="344" text-anchor="middle" font-size="10.5" fill="#111827">CS+</text>
+<path d="M154 330 L154 312" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="154" y="344" text-anchor="middle" font-size="10.5" fill="#111827">CS−</text>
+<path d="M295 330 L295 312" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="295" y="344" text-anchor="middle" font-size="10.5" fill="#111827">G (PU/PD)</text>
+<path d="M412 330 L412 312" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="412" y="344" text-anchor="middle" font-size="10.5" fill="#111827">SRC</text>
+<path d="M88 440 L88 458" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="88" y="434" text-anchor="middle" font-size="10.5" fill="#111827">EN/UVLO</text>
+<path d="M163 440 L163 458" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="163" y="434" text-anchor="middle" font-size="10.5" fill="#111827">OV</text>
+<path d="M238 440 L238 458" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="238" y="434" text-anchor="middle" font-size="10.5" fill="#111827">ISCP</text>
+<path d="M304 440 L304 458" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="304" y="434" text-anchor="middle" font-size="10.5" fill="#111827">IWRN</text>
+<path d="M370 440 L370 458" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="370" y="434" text-anchor="middle" font-size="10.5" fill="#111827">TMR</text>
+<path d="M436 440 L436 458" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="436" y="434" text-anchor="middle" font-size="10.5" fill="#111827">FLT_I</text>
+<path d="M501 440 L501 458" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="501" y="434" text-anchor="middle" font-size="10.5" fill="#111827">FLT_T</text>
+<path d="M83 312 L83 200 L80 200 L80 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M154 312 L154 210 L150 210 L150 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M295 312 L295 260 L230 260 L230 186" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M230 260 L330 260 L330 186" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M412 312 L412 230 L290 230 L290 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M88 458 L88 468" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="88" y="484" text-anchor="middle" font-size="10.5" fill="#111827">PORT_EN</text>
+<path d="M163 458 L163 468" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="163" y="484" text-anchor="middle" font-size="10.5" fill="#111827">≈26.5 V</text>
+<path d="M238 458 L238 468" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="238" y="484" text-anchor="middle" font-size="10.5" fill="#111827">≈6 A</text>
+<path d="M304 458 L304 468" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="304" y="484" text-anchor="middle" font-size="10.5" fill="#111827">≈3.6 A</text>
+<path d="M370 458 L370 468" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="370" y="484" text-anchor="middle" font-size="10.5" fill="#111827">C_TMR</text>
+<path d="M436 458 L436 468" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="436" y="484" text-anchor="middle" font-size="10.5" fill="#111827">→ latch</text>
+<path d="M501 458 L501 468" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="501" y="484" text-anchor="middle" font-size="10.5" fill="#111827">→ latch</text>
+<rect x="600" y="290" width="190" height="110" rx="4" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+<text x="695" y="339" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">U9 INA228</text>
+<text x="695" y="354" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">85 V 20-bit V/I/P</text>
+<path d="M628 290 L628 272" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="628" y="304" text-anchor="middle" font-size="10.5" fill="#111827">IN+</text>
+<path d="M676 290 L676 272" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="676" y="304" text-anchor="middle" font-size="10.5" fill="#111827">IN−</text>
+<path d="M733 290 L733 272" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="733" y="304" text-anchor="middle" font-size="10.5" fill="#111827">VBUS</text>
+<path d="M790 328 L808 328" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="785" y="332" text-anchor="end" font-size="10.5" fill="#111827">ALERT</text>
+<path d="M790 367 L808 367" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="785" y="371" text-anchor="end" font-size="10.5" fill="#111827">SDA/SCL</text>
+<path d="M628 272 L628 190 L480 190 L480 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="480" cy="150" r="3.5" fill="#111827"/>
+<path d="M676 272 L676 200 L550 200 L550 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="550" cy="150" r="3.5" fill="#111827"/>
+<path d="M733 272 L733 230 L770 230 L770 150" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="770" cy="150" r="3.5" fill="#111827"/>
+<text x="814" y="332" text-anchor="start" font-size="10.5" fill="#111827">→ fault latch (over-current, over-voltage)</text>
+<text x="814" y="371" text-anchor="start" font-size="10.5" fill="#111827">I²C0 (local bus)</text>
+<text x="-20" y="520" text-anchor="start" font-size="11.5" fill="#92400e">• INA228 measures on the PACK side of the switch: the pack voltage is known before anything connects (pre-checks, plausibility).</text>
+<text x="-20" y="534" text-anchor="start" font-size="11.5" fill="#92400e">• Short on PACK+/PACK−: TPS48110 ISCP trips in ≈4 µs and latches; F1 is the last-resort backstop; INA228 ALERT latches the board.</text>
+<text x="-20" y="549" text-anchor="start" font-size="11.5" fill="#92400e">• Pack reversed: both FETs off (body diodes opposed), the polarity comparator (ADC divider with 1.65 V offset) latches FAULT.</text>
+<text x="-20" y="563" text-anchor="start" font-size="11.5" fill="#92400e">• Final ISCP/IWRN/TMR resistor values come from the TPS4811x-Q1 datasheet equations in the design review (values here are targets).</text>
+</g></svg>

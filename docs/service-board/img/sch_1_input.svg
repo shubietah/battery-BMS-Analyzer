@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="Segoe UI,Arial,sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="30" font-size="17" font-weight="bold" fill="#111827">Section 1 — DC input protection + aux rails</text>
+<text x="20" y="50" fill="#6b7280">Simplified: soft-start, compensation and feedback parts omitted; TBD values are set in the design review.</text>
+<g transform="translate(0,0)">
+<circle cx="70" cy="160" r="4.5" fill="#fff" stroke="#dc2626" stroke-width="1.8"/>
+<text x="61" y="164" text-anchor="end" font-size="12" fill="#dc2626">DC IN +</text>
+<text x="61" y="179" text-anchor="end" font-size="12" fill="#dc2626">12–24 V</text>
+<path d="M70 160 L150 160" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="150" cy="160" r="3.5" fill="#111827"/>
+<path d="M150 160 L150 138" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M150 122 L150 100" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M159 138 L141 138 L150 122 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M159 118 L159 122 L141 122 L141 126" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M150 160 L150 182" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M150 198 L150 220" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M141 182 L159 182 L150 198 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M141 202 L141 198 L159 198 L159 194" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="166" y="194" text-anchor="start" font-size="12" fill="#111827">D1 SMBJ28CA</text>
+<text x="166" y="209" text-anchor="start" font-size="12" fill="#111827">(TVS, bidirectional)</text>
+<path d="M150 220 L150 230" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M140 230 L160 230" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M144 234 L156 234" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M148 238 L152 238" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M150 160 L230 160" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M230 160 L250 160 L250 172" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M290 172 L290 160 L310 160" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M243 172 L257 172" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M263 172 L277 172" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M283 172 L297 172" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M252 180 L288 180" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M270 180 L270 196" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="270" y="156" text-anchor="middle" font-size="11" fill="#6b7280">▸</text>
+<text x="270" y="129" text-anchor="middle" font-size="11" fill="#111827">Q1 B-FET</text>
+<text x="270" y="143" text-anchor="middle" font-size="11" fill="#111827">BSC093N04LS 40 V</text>
+<rect x="390" y="120" width="200" height="140" rx="4" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+<text x="490" y="184" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">U1 TPS26630</text>
+<text x="490" y="199" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">60 V 6 A eFuse</text>
+<path d="M390 160 L372 160" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="395" y="164" text-anchor="start" font-size="10.5" fill="#111827">IN</text>
+<path d="M390 197 L372 197" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="395" y="201" text-anchor="start" font-size="10.5" fill="#111827">B_GATE</text>
+<path d="M390 232 L372 232" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="395" y="236" text-anchor="start" font-size="10.5" fill="#111827">UVLO</text>
+<path d="M590 160 L608 160" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="585" y="164" text-anchor="end" font-size="10.5" fill="#111827">OUT</text>
+<path d="M590 197 L608 197" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="585" y="201" text-anchor="end" font-size="10.5" fill="#111827">PGOOD</text>
+<path d="M590 232 L608 232" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="585" y="236" text-anchor="end" font-size="10.5" fill="#111827">IMON</text>
+<path d="M420 260 L420 278" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="420" y="254" text-anchor="middle" font-size="10.5" fill="#111827">ILIM</text>
+<path d="M490 260 L490 278" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="490" y="254" text-anchor="middle" font-size="10.5" fill="#111827">OVP</text>
+<path d="M560 260 L560 278" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="560" y="254" text-anchor="middle" font-size="10.5" fill="#111827">MODE</text>
+<path d="M310 160 L372 160" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M270 196 L270 237 L350 237 L350 197 L372 197" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M372 232 L360 232" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="352" y="236" text-anchor="end" font-size="10.5" fill="#111827">≈10 V</text>
+<path d="M420 278 L420 288 L426 289 L414 293 L426 296 L414 299 L426 303 L414 306 L420 308 L420 318" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M420 318 L420 328" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M410 328 L430 328" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M414 332 L426 332" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M418 336 L422 336" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="408" y="304" text-anchor="end" font-size="10.5" fill="#111827">R_ILIM 3.5 A</text>
+<text x="490" y="296" text-anchor="middle" font-size="10.5" fill="#111827">OVP ≈26 V</text>
+<text x="566" y="296" text-anchor="middle" font-size="10.5" fill="#111827">latch-off</text>
+<path d="M608 197 L650 197" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="654" y="201" text-anchor="start" font-size="10.5" fill="#111827">→ fault latch</text>
+<path d="M608 232 L650 232" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="654" y="236" text-anchor="start" font-size="10.5" fill="#111827">→ ADC (input current)</text>
+<path d="M608 160 L880 160" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="700" cy="160" r="3.5" fill="#111827"/>
+<circle cx="880" cy="160" r="4.5" fill="#fff" stroke="#dc2626" stroke-width="1.8"/>
+<text x="889" y="164" text-anchor="start" font-size="12" fill="#dc2626">VIN_PROT → LM51772 (Section 2)</text>
+<circle cx="820" cy="160" r="3.5" fill="#111827"/>
+<path d="M820 160 L820 176" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M820 184 L820 200" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M808 176 L832 176" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M808 184 L832 184" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="836" y="184" text-anchor="start" font-size="12" fill="#111827">C_IN 4× 10 µF 50 V</text>
+<text x="836" y="199" text-anchor="start" font-size="12" fill="#111827">+ 100 µF 35 V</text>
+<path d="M820 200 L820 210" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M810 210 L830 210" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M814 214 L826 214" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M818 218 L822 218" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M700 160 L700 360" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="720" y="330" width="150" height="70" rx="4" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+<text x="795" y="359" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">U2 TPS54202</text>
+<text x="795" y="374" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">buck → 12 V</text>
+<path d="M720 360 L702 360" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="725" y="364" text-anchor="start" font-size="10.5" fill="#111827">VIN</text>
+<path d="M870 360 L888 360" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="865" y="364" text-anchor="end" font-size="10.5" fill="#111827">12V</text>
+<path d="M700 360 L702 360" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="898" cy="360" r="4.5" fill="#fff" stroke="#dc2626" stroke-width="1.8"/>
+<text x="907" y="364" text-anchor="start" font-size="12" fill="#dc2626">+12 V (fan, OPA2192, gate drive)</text>
+<path d="M888 360 L898 360" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M700 360 L700 450" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="720" y="420" width="150" height="70" rx="4" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+<text x="795" y="449" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">U3 TPS54202</text>
+<text x="795" y="464" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">buck → 5 V</text>
+<path d="M720 450 L702 450" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="725" y="454" text-anchor="start" font-size="10.5" fill="#111827">VIN</text>
+<path d="M870 450 L888 450" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="865" y="454" text-anchor="end" font-size="10.5" fill="#111827">5V</text>
+<path d="M700 450 L702 450" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M888 450 L930 450" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="930" y="420" width="120" height="70" rx="4" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+<text x="990" y="449" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">U4 TLV75533</text>
+<text x="990" y="464" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">LDO 3.3 V</text>
+<path d="M930 450 L912 450" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="935" y="454" text-anchor="start" font-size="10.5" fill="#111827">IN</text>
+<path d="M1050 450 L1068 450" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="1045" y="454" text-anchor="end" font-size="10.5" fill="#111827">OUT</text>
+<circle cx="1078" cy="450" r="4.5" fill="#fff" stroke="#dc2626" stroke-width="1.8"/>
+<text x="1087" y="454" text-anchor="start" font-size="12" fill="#dc2626">+3.3 V (MCU, logic)</text>
+<path d="M1068 450 L1078 450" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="30" y="330" text-anchor="start" font-size="11.5" fill="#92400e">What this section protects against:</text>
+<text x="30" y="344" text-anchor="start" font-size="11.5" fill="#92400e">• reversed adapter: Q1 (B-FET) stays off, nothing downstream sees −V</text>
+<text x="30" y="359" text-anchor="start" font-size="11.5" fill="#92400e">• over-voltage adapter (&gt; ≈26 V): TPS26630 OVP cut-off; TVS clamps spikes</text>
+<text x="30" y="373" text-anchor="start" font-size="11.5" fill="#92400e">• over-current / short in the board: TPS26630 fast trip, latch-off (MODE)</text>
+<text x="30" y="388" text-anchor="start" font-size="11.5" fill="#92400e">• too much input power: 3.5 A limit (≈70 W at 20 V) + firmware power cap</text>
+<text x="30" y="402" text-anchor="start" font-size="11.5" fill="#92400e">• PGOOD low → hardware fault latch → everything OFF</text>
+</g></svg>
