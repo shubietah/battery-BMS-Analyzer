@@ -139,40 +139,52 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
         files = nav.group("Files")
         ref = nav.group("Reference")
         self._tab_home(home)
+        # Pages that belong together share one menu entry, with small tabs inside the page.
+        adapter = self._combo(connect, "Adapter & wiring")
+        plugs = self.tool_tabs = self._combo(connect, "Connectors & pinouts")
+        lock = self._combo(ctl, "Lock & keys")
+        charge = self._combo(test, "Charge / discharge")
+        eeprom = self._combo(files, "EEPROM & recover")
+        notes = self._combo(ref, "Notes & about")
         # Pages are built in their original order (some read widgets made by earlier ones), then sorted per group.
         self._tab_read(info)
         self._tab_cellscheck(info)
         self._tab_registers(info)
         self._profile_tab(info)
-        self._tab_monitor(test)
-        self._tab_service(ctl)
+        self._tab_monitor(charge)
+        self._tab_service(lock)
         self._tab_reset(ctl)
-        self._tab_keys(ctl)
-        self._tab_selftest(connect)
-        self._tab_scpi(test)
+        self._tab_keys(lock)
+        self._tab_selftest(adapter)
+        self._tab_scpi(charge)
         self._tab_calibrate(test)
         self._tab_script(files)
-        self.tool_tabs = files
-        self._tab_recover(files)
-        self._tab_eeprom(files)
+        self._tab_recover(eeprom)
+        self._tab_eeprom(eeprom)
         self._tab_measure(files)
         self._tab_dflash(files)
         self._tab_hwfw(connect)
-        self._tab_pinout(connect)
+        self._tab_pinout(plugs)
         self._tab_chips(ref)
-        self._tab_drivers(connect)
-        self._laptop_tab(connect)
-        self._tab_help(ref)
-        self._tab_about(ref)
-        for group, order in ((connect, ("Hardware drivers", "Bus self-test", "Wiring", "Laptop connectors", "Pinout",
-                                        "Hardware firmware")),
+        self._tab_drivers(adapter)
+        self._laptop_tab(plugs)
+        self._tab_help(notes)
+        self._tab_about(notes)
+        for inner, order in ((adapter, (self.driver_page, self.wire_page, self.selftest_page)),
+                             (plugs, (self.laptop_page, self.pinout_page)),
+                             (lock, (self.service_page, self.keys_page)),
+                             (charge, (self.scpi_page, self.monitor_page)),
+                             (eeprom, (self.eeprom_page, self.recover_page))):
+            for pos, page in enumerate(order):
+                inner.insert(pos, page)
+            inner.select(order[0])
+        for group, order in ((connect, ("Adapter & wiring", "Connectors & pinouts", "Hardware firmware")),
                              (info, ("Summary", "Cells", "Registers", "BMS profiles")),
-                             (test, ("Charge / Discharge", "Monitor / Log", "Calibrate")),
-                             (files, ("Data flash files", "EEPROM", "Recover", "Bench", "Custom script")),
-                             (ref, ("Chips", "Service notes", "About / notice"))):
+                             (ctl, ("Lock & keys", "Reset")),
+                             (test, ("Charge / discharge", "Calibrate")),
+                             (files, ("Data flash files", "EEPROM & recover", "Bench", "Custom script")),
+                             (ref, ("Chips", "Notes & about"))):
             nav.reorder(group, order)
-        # Pinout is reached from Connect now; the pinout "Search / add" button still uses tool_tabs.
-        self.tool_tabs = connect
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
             ttk.Button(self.header, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
@@ -180,10 +192,16 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
         home.select(self.home_page)
 
     def go(self, page):
-        """Open any page by its frame (used by Home and the header buttons)."""
-        for group in self.nav.groups:
-            if page in group.pages:
-                return group.select(page)
+        """Open any page by its frame, also one inside a combined page (used by Home and the header buttons)."""
+        self.nav.reveal(page)
+
+    def _combo(self, group, title):
+        """One menu entry holding several pages as small tabs; returns the inner notebook the builders add to."""
+        page = ttk.Frame(group, padding=(0, 4, 0, 0))
+        group.add(page, text=title)
+        inner = ttk.Notebook(page)
+        inner.pack(fill="both", expand=True)
+        return inner
 
 
     def _kind(self):
@@ -419,6 +437,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
     # ---- Monitor (charge/discharge logging, monitor only) ----
     def _tab_monitor(self, nb):
         f = ttk.Frame(nb, padding=8)
+        self.monitor_page = f
         nb.add(f, text="Monitor / Log")
         lim = ttk.LabelFrame(f, text="Stop limits (the monitor logs and alerts — it never drives current)", padding=6)
         lim.pack(fill="x")
@@ -737,6 +756,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
     # ---- Recover ----
     def _tab_recover(self, nb):
         f = ttk.Frame(nb, padding=8)
+        self.recover_page = f
         nb.add(f, text="Recover")
         ttk.Label(f, text="Load 3+ reads (binary dumps) of the SAME chip. Every byte is taken by majority vote; "
                   "bytes with no majority stay uncertain. Loaded files are never changed.",
@@ -907,6 +927,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
     # ---- Keys (keys.ini + optional encrypted store) ----
     def _tab_keys(self, nb):
         f = ttk.Frame(nb, padding=8)
+        self.keys_page = f
         nb.add(f, text="Keys")
         ttk.Label(f, text="Your own keys only — stored on this computer, never uploaded, never shipped with the app. "
                   "Two places: keys.ini (a plain text file you can edit by hand) and an optional encrypted store "
@@ -1452,6 +1473,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
     # ---- Test: bus self-test ----
     def _tab_selftest(self, nb):
         f = ttk.Frame(nb, padding=8)
+        self.selftest_page = f
         nb.add(f, text="Bus self-test")
         ttk.Label(f, text="Reads a few standard registers repeatedly and checks they are stable and plausible. "
                   "Read-only. A flaky wire shows up as read errors or a drifting 'stable' value.",
@@ -1779,7 +1801,7 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 25:
+        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 18:
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)
@@ -1787,8 +1809,15 @@ def main():
                 raise RuntimeError("Menu page did not open: " + group.names[str(page)])
         app.home_charge()
         app.home_service()
-        if app.nav.shown is not app.service_page or "spread" not in app.chips["cells"].cget("text"):
+        if not str(app.service_page).startswith(str(app.nav.shown)) or "spread" not in app.chips["cells"].cget("text"):
             raise RuntimeError("Home shortcuts or status chips failed")
+        for page in (app.laptop_page, app.pinout_page, app.keys_page, app.monitor_page, app.recover_page,
+                     app.wire_page, app.selftest_page, app.eeprom_page):
+            app.go(page)
+            root.update_idletasks()
+            if not page.winfo_ismapped() and not page.winfo_manager():
+                raise RuntimeError("Combined page did not open")
+        app.open_laptop()
         app.go(app.summary_page)
         app.filter_part.set("BK03XL")
         if not any("BK03XL" in row["part"] for row in app.pack_rows):

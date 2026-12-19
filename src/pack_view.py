@@ -125,8 +125,7 @@ class PackView:
         self.show_sample([])
 
     def open_laptop(self):
-        self.main_nb.select(self.help_nb)
-        self.help_nb.select(self.laptop_page)
+        self.go(self.laptop_page)
 
     def toggle_live(self):
         if not self.reg_cont.get() and self.offline_profile():

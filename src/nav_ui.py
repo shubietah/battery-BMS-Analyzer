@@ -14,7 +14,6 @@ HOVER = "#23496a"
 LABELS = {
     "Summary": "Overview",
     "Hardware drivers": "USB drivers",
-    "Hardware firmware": "Adapter firmware",
     "Custom script": "Scripts (advanced)",
     "Chips": "Supported chips",
     "About / notice": "About",
@@ -22,7 +21,7 @@ LABELS = {
     "Monitor / Log": "Monitor & log",
     "Charge / Discharge": "Charge / discharge",
     "Recover": "Recover reads",
-    "Laptop connectors": "Laptop connectors",
+    "Hardware firmware": "Adapter firmware",
 }
 
 
@@ -144,12 +143,26 @@ class SideNav:
         g.select(p)
         return "break"
 
+    def reveal(self, widget):
+        """Show the page that holds ``widget``, selecting any inner ttk.Notebook tab on the way."""
+        w = widget
+        while w is not None:
+            parent = w.master
+            if isinstance(parent, Group):
+                return parent.select(w)
+            if isinstance(parent, ttk.Notebook):
+                parent.select(w)
+            w = parent
+
     # --- the old main-notebook calls ---
-    def select(self, group=None):
-        if group is None:
+    def select(self, target=None):
+        if target is None:
             return self.shown
-        if group.current is not None:
-            group.select(group.current)
+        if isinstance(target, Group):
+            if target.current is not None:
+                target.select(target.current)
+        else:
+            self.reveal(target)
 
     def tabs(self):
         return tuple(g.title or "Home" for g in self.groups)
