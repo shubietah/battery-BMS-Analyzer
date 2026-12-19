@@ -10,9 +10,9 @@ Windows users can run the single executable from [Releases](../../releases) with
 
 **Diagnose → Overview** shows live values, identity, capacity, cell voltage bars, state of charge (SOC) and estimated state of health (SOH). SOH is full-charge capacity divided by design capacity. An empty gauge with a dash indicates missing data.
 
-**Find battery** retries a read-only check on the connected adapter at the standard SBS address 0x0B. Verify the exact pack connector, voltage and reference before attaching the interface. Never move live clips between unknown contacts. A response cannot establish a safe pinout. After two consistent responses the app beeps once and refreshes readings using the interval in Registers. Loss of communication clears the display and restarts detection. Stop reading before changing the wiring or servicing a pack. Beep uses the system sound and can be muted. Makita and offline profiles use their separate readers.
+**Find battery** retries a read-only check on the connected adapter at the standard SBS address 0x0B. Verify the exact pack connector, voltage and reference before attaching the interface. Never move live clips between unknown contacts. A response cannot establish a safe pinout. It keeps trying until the pack answers. After two consistent responses the app beeps once, reads every register, stops and keeps the reading on screen. For live polling tick **Continuous** in Registers. Press Stop reading to cancel the search before changing the wiring or servicing a pack. Beep uses the system sound and can be muted. Makita, Dyson and offline profiles use their own readers in BMS profiles, with the same rule: keep trying until a reading, beep once, stop, show the data.
 
-**Layout.** A menu on the left replaces the two rows of tabs, grouped by job: **Home** (three shortcuts: Diagnose a pack, Service after cell swap, Charge / capacity test), **Connect** (Adapter & wiring = USB drivers, wiring and bus self-test; Connectors & pinouts = laptop connectors and the pinout database; Adapter firmware), **Diagnose** (Diagnosis, Overview, Cells, Registers, BMS profiles), **Service (writes)** (Cell replacement; Lock & keys = Service and Keys; Reset), **Charge & test** (Charge / discharge with the passive monitor & log; Calibrate), **Files** (data flash files, EEPROM & recover, bench measurements, scripts) and **Reference** (supported chips, notes & about). Pages that belong together share one menu entry and show small tabs inside. **Diagnosis** (also Home → Start diagnosis) reads the standard SBS registers once, read-only, and shows a plain verdict (pack OK, warnings, cell problem, permanent failure or protection suspected, gauge not answering), the findings and the next step. Diagnosis and service reports are saved automatically to a job folder per pack (Documents/Shubietah BMS jobs/<maker>-<device>-<serial>), and Home lists the recent jobs; untick "Save reports to the pack's job folder" to turn this off. Ctrl+Tab and Ctrl+Shift+Tab step through the pages. Small status chips next to the controller show the cell count and spread, the lock state and the PF state once read; click one to open its page. Registers holds raw values and CSV export. Makita and offline controllers use BMS profiles.
+**Layout.** A menu on the left replaces the two rows of tabs, grouped by job: **Home** (three shortcuts: Diagnose a pack, Service after cell swap, Charge / capacity test), **Connect** (Adapter & wiring = USB drivers, wiring and bus self-test; Connectors & pinouts = laptop connectors and the pinout database; Adapter firmware), **Diagnose** (Diagnosis, Overview, Cells, Registers, BMS profiles), **Service (writes)** (Cell replacement; Lock & keys = Service and Keys; Reset), **Charge & test** (Charge / discharge with the passive monitor & log; Calibrate), **Files** (data flash files, EEPROM & recover, bench measurements, scripts) and **Reference** (supported chips, notes & about). Pages that belong together share one menu entry and show small tabs inside. **Diagnosis** (also Home → Start diagnosis) reads the standard SBS registers once, read-only, and shows a plain verdict (pack OK, warnings, cell problem, permanent failure or protection suspected, gauge not answering), the findings and the next step. Diagnosis and service reports are saved automatically to a job folder per pack (Documents/Shubietah BMS jobs/<maker>-<device>-<serial>), and Home lists the recent jobs; untick "Save reports to the pack's job folder" to turn this off. Ctrl+Tab and Ctrl+Shift+Tab step through the pages. Small status chips next to the controller show the cell count and spread, the lock state and the PF state once read; click one to open its page. Registers holds raw values and CSV export. Makita, Dyson and offline controllers use BMS profiles.
 
 **USB setup** shows platform instructions and USB inventory. Windows opens Device Manager or Windows Update on request. Linux users may export a CP2112 desktop access rule. Vendor drivers are installed separately.
 
@@ -20,7 +20,7 @@ Windows users can run the single executable from [Releases](../../releases) with
 
 ### New profiles and adapter firmware
 
-See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scope of each profile, Makita LXT, 4S–23S CSV analysis, and hardware updates. The Controller menu above the tabs synchronizes all 34 choices across Battery Info, Device Control and Reset. Open BMS profiles for details. All new hardware paths are experimental.
+See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scope of each profile, Makita LXT, 4S–23S CSV analysis, and hardware updates. Dyson packs are covered in [docs/DYSON.md](docs/DYSON.md). The Controller menu above the tabs synchronizes all 36 choices across Battery Info, Device Control and Reset. Open BMS profiles for details. All new hardware paths are experimental.
 
 ### BQ40Z50-R4 fault reports
 
@@ -102,6 +102,8 @@ Check the [bench guide](docs/PROFILES.md) for model-specific limits and adapter 
 | BQ28Z620-R1, BQ3060 | TRM unclear (security bits) / no PF Data Reset | Reference only |
 | BQ8030/8055/9000, RAJ240, PIC and other OEM firmware | OEM | Standard SBS only where confirmed: no documented reset |
 | Makita LXT | ArduinoOBI | Diagnostics + **Clear errors** after a cell swap (open-battery-information, MIT). F0513 type: read only |
+| Dyson V11 / V15 | 3.3 V USB-serial, RX only | Listen-only data-line read: charge, runtime, charger, trigger. See [docs/DYSON.md](docs/DYSON.md) |
+| Dyson V6 / V7 / V8 | PICkit 3/4 read of the PIC EEPROM | Decodes the read, hex editor, **Clear fault log** (FU-Dyson-BMS) / restore backup as a PICkit file with backup first and read-back check, LED codes, wiring, firmware list |
 | Custom 4S–23S | CSV | Offline cell analysis |
 
 TI sequences (bq40z50 family, written to ManufacturerAccess `0x00`, low byte first, back-to-back within 4 s):
@@ -243,7 +245,7 @@ data/       pinouts.txt (community-sourced, unverified) · chips.txt
 firmware/   common/ (protocol core) · uno/ (bare-metal AVR C + Makefile) · esp32c3/ (sketch) · tests/ · dist/ + manifest.json
 docs/       HARDWARE.md · img/wiring_*.svg · make_diagrams.py
 build/      build_windows.bat · build_linux.sh · installer.iss · *.desktop
-tests/      test_bms.py
+tests/      test_bms.py · test_diagnostics.py · test_profiles.py · test_bench.py · test_service.py · test_dyson.py
 ```
 
 ## Implemented vs needs hardware
@@ -265,6 +267,7 @@ FWSTUDIO_BMS_FAKE=1 python3 -I tests/test_bms.py     # 300+ checks; also compile
 python3 tests/test_bench.py                          # bench view and dashboard (needs Tkinter)
 python3 tests/test_diagnostics.py                    # fault reports (needs Tkinter)
 python3 tests/test_profiles.py                       # controller profiles
+python3 -I tests/test_dyson.py                       # Dyson data line, PIC EEPROM decode and the read-until rule
 python3 tests/portable_check.py                      # only after a portable build exists in dist/
 firmware/build_firmware.sh                           # rebuilds the Uno image and manifest
 ```

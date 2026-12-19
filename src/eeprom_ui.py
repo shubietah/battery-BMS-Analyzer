@@ -33,7 +33,8 @@ class EEPROMUI:
         actions = ttk.Frame(frame)
         actions.pack(fill="x")
         for title, call in (("Read twice • CP2112", self.ee_read), ("Open BIN", self.ee_open),
-                            ("Save BIN as…", self.ee_save), ("Clear", self.ee_clear), ("Program isolated chip…", self.ee_program)):
+                            ("Save BIN as…", self.ee_save), ("Clear", self.ee_clear), ("Program isolated chip…", self.ee_program),
+                            ("Edit hex…", self.ee_edit)):
             b = ttk.Button(actions, text=title, command=call)
             b.pack(side="left", padx=3)
             self.ee_controls.append(b)
@@ -88,6 +89,20 @@ class EEPROMUI:
             self.ee_accept(model, Path(path).read_bytes(), "Imported only • " + Path(path).name)
         except Exception as exc:
             self.ee_display(str(exc))
+
+    def ee_edit(self):
+        """Hex editor on the loaded image. Applying replaces the image in memory only; Save BIN as… or Program
+        isolated chip… (backup first) are still separate steps."""
+        if self.ee_data is None:
+            return messagebox.showinfo("EEPROM", "Read or open a BIN first.")
+        from hex_editor_ui import HexEditor
+        model = self.ee_model.get()
+
+        def apply(edited, buf):
+            self.ee_accept(model, edited, "Imported only • edited in hex editor (%d bytes changed)" % len(buf.changes()))
+        HexEditor(self.root, "EEPROM • " + model, self.ee_data, apply,
+                  "Edits stay here until Apply. Apply changes the image in the app only; save it or program an isolated "
+                  "chip afterwards.")
 
     def ee_save(self):
         if self.ee_data is None:
