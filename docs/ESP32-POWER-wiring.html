@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32 power board wiring</title>
+<meta name="claude:search" content="Wiring diagram for an ESP32-C3 power board that switches a battery charger and a discharge load, with a pin table, power paths and parts list. A circuit diagram and build sheet, like a schematic reference card.">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f3e9e4);--teal:light-dark(#0d7680,#5cc3cc);--claret:light-dark(#990f3d,#ff8fae);--line:light-dark(#e6bfb5,#3d2e28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",Arial,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 10px}
+h2{font-weight:800;font-size:22px;margin:34px 0 8px;color:var(--teal)}
+p{max-width:70ch;margin:0 0 10px}
+.warn{color:var(--claret);font-weight:600}
+.fig{background:#fff;border-radius:6px;overflow-x:auto;margin:18px 0 6px}
+.fig svg{display:block;min-width:900px;width:100%;height:auto}
+.hint{font-size:13px;opacity:.75}
+table{border-collapse:collapse;width:100%}
+td{border-top:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
+td:first-child{font-weight:800;white-space:nowrap;padding-right:18px}
+@media(max-width:600px){td:first-child{white-space:normal}tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}td{border:0;padding:2px 0}}
+</style></head><body><main>
+<h1>ESP32 power board wiring</h1>
+<p>This is the reference circuit from PR #38: a second ESP32-C3 switches your current-limited CC/CV charger through a relay and switches a discharge load, while an INA226 measures pack voltage and current.</p>
+<p class="warn">It is a wiring diagram, not a PCB layout, and nothing has been built or tested on real hardware yet.</p>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 760" role="img" aria-label="ESP32-C3 power board wiring diagram" font-family="Segoe UI,Arial,sans-serif" font-size="13">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="28" font-size="18" font-weight="bold" fill="#111827">ESP32-C3 power board  (charge / discharge switch, image power_esp32c3.bin)</text>
+<rect x="20" y="60" width="140" height="60" rx="8" fill="#f3f4f6" stroke="#374151" stroke-width="1.5"/>
+<text x="90" y="80" font-weight="bold" fill="#111827" text-anchor="middle">PC</text>
+<text x="90" y="100" fill="#4b5563" text-anchor="middle" font-size="12">USB (power + data)</text>
+<rect x="20" y="150" width="200" height="330" rx="8" fill="#eff6ff" stroke="#374151" stroke-width="1.5"/>
+<text x="120" y="170" font-weight="bold" fill="#111827" text-anchor="middle">ESP32-C3 (power image)</text>
+<text x="120" y="190" fill="#4b5563" text-anchor="middle" font-size="12">4 MB flash, native USB</text>
+<text x="120" y="205" fill="#4b5563" text-anchor="middle" font-size="12">a SECOND board: the SMBus</text>
+<text x="120" y="220" fill="#4b5563" text-anchor="middle" font-size="12">adapter stays separate</text>
+<path d="M90 120 L90 150" fill="none" stroke="#9ca3af" stroke-width="3" />
+<circle cx="220" cy="190" r="4" fill="#111827"/>
+<text x="211" y="194" text-anchor="end" fill="#111827">GPIO4 CHG_EN</text>
+<circle cx="220" cy="220" r="4" fill="#111827"/>
+<text x="211" y="224" text-anchor="end" fill="#111827">GPIO5 LOAD_EN</text>
+<circle cx="220" cy="250" r="4" fill="#111827"/>
+<text x="211" y="254" text-anchor="end" fill="#111827">GPIO10 LOAD_SET</text>
+<circle cx="220" cy="300" r="4" fill="#111827"/>
+<text x="211" y="304" text-anchor="end" fill="#111827">GPIO6 SDA</text>
+<circle cx="220" cy="325" r="4" fill="#111827"/>
+<text x="211" y="329" text-anchor="end" fill="#111827">GPIO7 SCL</text>
+<circle cx="220" cy="350" r="4" fill="#111827"/>
+<text x="211" y="354" text-anchor="end" fill="#111827">GPIO3 ALERT</text>
+<circle cx="220" cy="400" r="4" fill="#111827"/>
+<text x="211" y="404" text-anchor="end" fill="#111827">GPIO0 NTC pack</text>
+<circle cx="220" cy="430" r="4" fill="#111827"/>
+<text x="211" y="434" text-anchor="end" fill="#111827">GPIO1 NTC load</text>
+<circle cx="220" cy="460" r="4" fill="#111827"/>
+<text x="211" y="464" text-anchor="end" fill="#111827">GND</text>
+<rect x="300" y="160" width="150" height="100" rx="8" fill="#fef3c7" stroke="#374151" stroke-width="1.5"/>
+<text x="375" y="180" font-weight="bold" fill="#111827" text-anchor="middle">U1 TC4427A</text>
+<text x="375" y="200" fill="#4b5563" text-anchor="middle" font-size="12">dual non-inverting</text>
+<text x="375" y="215" fill="#4b5563" text-anchor="middle" font-size="12">driver, VDD = 5 V</text>
+<rect x="300" y="280" width="150" height="110" rx="8" fill="#fef3c7" stroke="#374151" stroke-width="1.5"/>
+<text x="375" y="300" font-weight="bold" fill="#111827" text-anchor="middle">U2 INA226</text>
+<text x="375" y="320" fill="#4b5563" text-anchor="middle" font-size="12">0x40, 3V3, shunt 10 mΩ</text>
+<text x="375" y="335" fill="#4b5563" text-anchor="middle" font-size="12">bus = pack voltage</text>
+<path d="M220 190 L260 190 L300 190" fill="none" stroke="#7c3aed" stroke-width="3" />
+<text x="260" y="183" fill="#7c3aed" font-size="12" text-anchor="middle">2.2k</text>
+<path d="M220 220 L300 220" fill="none" stroke="#7c3aed" stroke-width="3" />
+<path d="M220 300 L300 300" fill="none" stroke="#2563eb" stroke-width="3" />
+<path d="M220 325 L300 325" fill="none" stroke="#16a34a" stroke-width="3" />
+<path d="M220 350 L300 350" fill="none" stroke="#7c3aed" stroke-width="3" />
+<path d="M285 350 L285 222" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="7 5"/>
+<text x="289" y="276" fill="#7c3aed" font-size="12.5">ALERT → BAT54 ×2 → IN A, IN B</text>
+<rect x="480" y="55" width="170" height="75" rx="8" fill="#fef2f2" stroke="#374151" stroke-width="1.5"/>
+<text x="565" y="75" font-weight="bold" fill="#111827" text-anchor="middle">CC/CV charger</text>
+<text x="565" y="95" fill="#4b5563" text-anchor="middle" font-size="12">current-limited, set by hand</text>
+<text x="565" y="110" fill="#4b5563" text-anchor="middle" font-size="12">(XL4015/XL4016 or lab PSU)</text>
+<rect x="650" y="160" width="100" height="60" rx="8" fill="#fef2f2" stroke="#374151" stroke-width="1.5"/>
+<text x="700" y="180" font-weight="bold" fill="#111827" text-anchor="middle">K1 relay</text>
+<text x="700" y="200" fill="#4b5563" text-anchor="middle" font-size="12">5 V coil, 10 A</text>
+<path d="M650 95 L700 95 L700 160" fill="none" stroke="#dc2626" stroke-width="3" />
+<text x="700" y="88" fill="#dc2626" font-size="12" text-anchor="middle">F2</text>
+<path d="M450 190 L550 190 L650 190" fill="none" stroke="#7c3aed" stroke-width="3" />
+<text x="550" y="183" fill="#7c3aed" font-size="12" text-anchor="middle">OUT A → coil (+1N4148)</text>
+<path d="M700 220 L700 330" fill="none" stroke="#dc2626" stroke-width="3" />
+<text x="708" y="262" fill="#dc2626" font-size="12.5">D1 Schottky</text>
+<text x="708" y="277" fill="#dc2626" font-size="12.5">(no back-feed)</text>
+<rect x="600" y="420" width="180" height="80" rx="8" fill="#fef2f2" stroke="#374151" stroke-width="1.5"/>
+<text x="690" y="440" font-weight="bold" fill="#111827" text-anchor="middle">Load</text>
+<text x="690" y="460" fill="#4b5563" text-anchor="middle" font-size="12">power resistor on heatsink</text>
+<text x="690" y="475" fill="#4b5563" text-anchor="middle" font-size="12">OR constant-current stage</text>
+<text x="690" y="490" fill="#4b5563" text-anchor="middle" font-size="12">(LM358 + IRFP150N, 12 V)</text>
+<rect x="600" y="540" width="180" height="50" rx="8" fill="#fef2f2" stroke="#374151" stroke-width="1.5"/>
+<text x="690" y="560" font-weight="bold" fill="#111827" text-anchor="middle">Q1 IRLZ44N</text>
+<text x="690" y="580" fill="#4b5563" text-anchor="middle" font-size="12">low-side switch</text>
+<path d="M700 330 L700 420" fill="none" stroke="#dc2626" stroke-width="3" />
+<text x="708" y="395" fill="#dc2626" font-size="12.5">F3</text>
+<path d="M700 500 L700 540" fill="none" stroke="#dc2626" stroke-width="3" />
+<path d="M450 220 L560 220 L560 565 L600 565" fill="none" stroke="#7c3aed" stroke-width="3" />
+<text x="560" y="558" fill="#7c3aed" font-size="12" text-anchor="middle">OUT B → gate</text>
+<path d="M220 250 L260 250 L260 405 L585 405 L585 470 L600 470" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="7 5"/>
+<text x="268" y="418" fill="#7c3aed" font-size="12.5">PWM → RC filter → CC reference (CC stage only)</text>
+<rect x="810" y="290" width="120" height="220" rx="8" fill="#ecfdf5" stroke="#374151" stroke-width="1.5"/>
+<text x="870" y="310" font-weight="bold" fill="#111827" text-anchor="middle">Battery pack</text>
+<text x="870" y="330" fill="#4b5563" text-anchor="middle" font-size="12">PACK+ / PACK−</text>
+<text x="870" y="345" fill="#4b5563" text-anchor="middle" font-size="12">its own BMS</text>
+<text x="870" y="360" fill="#4b5563" text-anchor="middle" font-size="12">stays in charge</text>
+<circle cx="810" cy="330" r="4" fill="#111827"/>
+<text x="819" y="334" text-anchor="start" fill="#111827">PACK+</text>
+<circle cx="810" cy="470" r="4" fill="#111827"/>
+<text x="819" y="474" text-anchor="start" fill="#111827">PACK−</text>
+<rect x="737" y="322" width="40" height="16" fill="#fde68a" stroke="#92400e"/>
+<text x="767" y="334" font-size="11" fill="#92400e" text-anchor="start"></text>
+<path d="M700 330 L737 330" fill="none" stroke="#dc2626" stroke-width="3" />
+<path d="M777 330 L810 330" fill="none" stroke="#dc2626" stroke-width="3" />
+<text x="810" y="323" fill="#dc2626" font-size="12" text-anchor="middle">F1</text>
+<text x="737" y="354" fill="#92400e" font-size="12.5">R010</text>
+<path d="M450 300 L727 300 L727 322" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M450 315 L787 315 L787 322" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M700 590 L700 640 L790 640 L790 470 L810 470" fill="none" stroke="#111827" stroke-width="3" />
+<text x="790" y="633" fill="#111827" font-size="12" text-anchor="middle">thick</text>
+<path d="M490 130 L490 145 L475 145 L475 640 L700 640" fill="none" stroke="#111827" stroke-width="3" />
+<path d="M220 460 L240 460 L240 640 L475 640" fill="none" stroke="#111827" stroke-width="3" />
+<path d="M220 400 L250 400 L250 690 L870 690 L870 510" fill="none" stroke="#9ca3af" stroke-width="3" />
+<text x="640" y="685" fill="#4b5563" font-size="12.5">pack NTC 10 kΩ B3950, taped to the cells</text>
+<path d="M220 430 L230 430 L230 675 L620 675 L620 590" fill="none" stroke="#9ca3af" stroke-width="3" />
+<text x="300" y="670" fill="#4b5563" font-size="12.5">load NTC on the heatsink</text>
+<text x="20" y="712" fill="#7f1d1d" font-size="12.5">Every output is OFF by default: 10 kΩ pull-downs on both TC4427A inputs, 2.2 kΩ in series from each GPIO. INA226 ALERT (10 kΩ pull-up)</text>
+<text x="20" y="728" fill="#7f1d1d" font-size="12.5">pulls both inputs low through BAT54 diodes on over-current, without the firmware. NTCs: 3V3 → 10 kΩ → GPIO → NTC → GND.</text>
+<text x="20" y="744" fill="#374151" font-size="12.5">Star ground at PACK−: charger −, load return and the board's GND meet there; heavy current never runs through USB. Full parts list: docs/ESP32-POWER.md.</text>
+</svg></div>
+<p class="hint">On a phone, scroll the diagram sideways or zoom in.</p>
+<h2>ESP32-C3 pins</h2><table><tr><td>GPIO4 CHG_EN</td><td>2.2 kΩ → U1 IN A (10 kΩ to GND). U1 OUT A → relay coil (1N4148 across it) → GND</td></tr><tr><td>GPIO5 LOAD_EN</td><td>2.2 kΩ → U1 IN B (10 kΩ to GND). U1 OUT B → 10 Ω → Q1 gate (100 kΩ gate–source)</td></tr><tr><td>GPIO10 LOAD_SET</td><td>Constant-current stage only: PWM → RC → RC → divider → op-amp +. Leave open with a resistor load</td></tr><tr><td>GPIO6 SDA, GPIO7 SCL</td><td>INA226 SDA, SCL. INA226 VS = 3V3, address 0x40 (A0, A1 to GND)</td></tr><tr><td>GPIO3 ALERT</td><td>INA226 ALERT, 10 kΩ pull-up to 3V3, two BAT54: anodes on U1 IN A and IN B, cathodes on ALERT</td></tr><tr><td>GPIO0, GPIO1</td><td>Pack NTC, load NTC: 3V3 → 10 kΩ → pin → NTC → GND</td></tr><tr><td>5V, GND</td><td>U1 VDD and the relay. GND to the star point at PACK−</td></tr></table>
+<h2>Power paths</h2><table><tr><td>Charge</td><td>Charger + → F2 → K1 contacts → D1 → node J → INA226 shunt → F1 → PACK+</td></tr><tr><td>Discharge, resistor</td><td>Node J → F3 → R_load → Q1 drain. Q1 source → PACK−</td></tr><tr><td>Discharge, constant current</td><td>Node J → F3 → IRFP150N drain. Its source → Q1 drain. Q1 source → 0.1 Ω sense → PACK−</td></tr><tr><td>INA226</td><td>IN+ on the node J side of the shunt, IN− and VBUS on the pack side. Charging reads positive</td></tr><tr><td>Ground</td><td>Charger −, load return and the board&#x27;s GND meet at PACK− with thick wire. Heavy current never runs through USB</td></tr></table>
+<h2>Parts</h2><table><tr><td>ESP32-C3</td><td>Dev board with 4 MB flash and native USB (SuperMini or DevKitM-1)</td></tr><tr><td>U1</td><td>TC4427A dual driver, VDD 5 V, 0.1 µF + 4.7 µF across VDD</td></tr><tr><td>U2</td><td>INA226 module, shunt swapped to R010 (10 mΩ, 2512, 1 W or more)</td></tr><tr><td>K1</td><td>5 V relay, contacts 10 A DC at your highest pack voltage</td></tr><tr><td>D1</td><td>10SQ045 Schottky (10 A, 45 V), anode on the charger side</td></tr><tr><td>Q1</td><td>IRLZ44N on a heatsink, 10 Ω gate resistor, 100 kΩ gate–source</td></tr><tr><td>R_load</td><td>Power resistors on a heatsink: current = V / R, power = V² / R</td></tr><tr><td>F1, F2, F3</td><td>DC blade fuses: PACK+ (1.25 × current ceiling, max 10 A), charger output, load lead</td></tr><tr><td>NTC1, NTC2</td><td>10 kΩ B3950 probes, one taped to the cells, one on the load heatsink</td></tr><tr><td>Wire</td><td>1.5 mm² (16 AWG) or thicker for every power path</td></tr></table>
+<h2>Limits</h2>
+<p>Up to 8S Li-ion (33.6 V) and 8 A. A common SRD-05VDC relay is rated 28 V DC, so it covers up to 6S. Every output is off by default through the 10 kΩ pull-downs, and the INA226 alert turns both off in hardware on over-current.</p>
+</main></body></html>

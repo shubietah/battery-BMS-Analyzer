@@ -13,6 +13,9 @@ serial port.
 
 ![ESP32 power board wiring](img/wiring_esp32_power.svg)
 
+A one-page build sheet with the same diagram, pin table, power paths and parts list, to open on a phone or
+print: [ESP32-POWER-wiring.html](ESP32-POWER-wiring.html).
+
 ## What it never does
 
 * **It never sets or raises a charge current.** The charger's own current knob sets it. The board only connects or
