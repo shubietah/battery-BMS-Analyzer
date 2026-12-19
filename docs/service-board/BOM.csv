@@ -1,0 +1,55 @@
+Ref,Qty,Part number,Maker,Description,Why / notes,Section
+U1,1,TPS26630RGER,Texas Instruments,60 V 6 A eFuse with B-FET driver,"adjustable OVP cut-off ~26 V, ILIM 3.5 A, latch-off (MODE), reverse polarity via Q1. TPS26630 is the variant with adjustable OV cut-off; the power-limit variants only have a fixed 35/39 V clamp",1
+Q1,1,BSC093N04LS G (or any 40-60 V N-FET <10 mOhm),Infineon,N-MOSFET 40 V,input reverse-polarity blocking FET driven by U1,1
+D1,1,SMBJ28CA,Littelfuse,TVS 28 V bidirectional 600 W,input surge clamp,1
+U2,1,TPS54202DDCR,Texas Instruments,4.5-28 V 2 A buck,12 V aux rail (fan + op-amps),1
+U3,1,TPS54202DDCR,Texas Instruments,4.5-28 V 2 A buck,5 V aux rail,1
+U4,1,TLV75533PDBVR,Texas Instruments,500 mA LDO 3.3 V,MCU + logic rail,1
+C_IN,4+1,"10 uF 50 V X7R 1210 + 100 uF 35 V polymer",any,input bulk capacitors,,1
+U5,1,LM51772RHAR,Texas Instruments,55 V 4-switch buck-boost controller with I2C,"charge source 2.3-25.5 V, I2C VOUT + current limit",2
+Q_BB,4,BSC093N04LS G (TBD by the TI quick-start calculator),Infineon,N-MOSFET 40 V,four buck-boost switches,2
+L1,1,XAL1010-472 (4.7 uH ~ TBD by calculator),Coilcraft,shielded power inductor >= 12 A sat,buck-boost inductor,2
+RSNS,1,WSL2512R0200FEA,Vishay,20 mOhm 1 % 1 W 2512,LM51772 average current sense (0.25-3.5 A range),2
+U6,1,LM74700QDBVRQ1,Texas Instruments,ideal diode controller,blocks pack -> charger back-feed; EN = CHG_EN,2
+Q2,1,BSC093N04LS G,Infineon,N-MOSFET 40 V,ideal diode FET for U6,2
+U7,1,LT3092EST#PBF (SOT-223),Analog Devices,200 mA programmable current source 1.2-40 V,wake path 50/100/200 mA,2
+D2,1,SS36,any,Schottky 3 A 60 V,blocks reverse current into U7,2
+Q_WK,3,2N7002K,any,small N-FET 60 V,switch LT3092 R_SET legs (WAKE_SEL0..2),2
+U8,1,TPS48110AQDGXRQ1,Texas Instruments,100 V smart high-side driver (back-to-back FETs),"pack port switch: 4 us short-circuit trip, OCP, OV/UV, FET temperature",3
+Q3-Q4,2,IPB026N06N (TBD in review),Infineon,N-MOSFET 60 V 2.6 mOhm D2PAK,back-to-back pack port switch,3
+RS1,1,WSL2512R0050FEA,Vishay,5 mOhm 1 % 1 W,TPS48110 current sense,3
+RSH,1,WSL2512R0100FEA,Vishay,10 mOhm 1 % 1 W,INA228 shunt (3 A = 30 mV; +/-40.96 mV range),3
+U9,1,INA228AIDGSR,Texas Instruments,85 V 20-bit power/energy/charge monitor,"pack-side V, I, P, charge; ALERT to fault latch",3
+F1,1,0451004.MRL + holder (or 0217004.MXP 5x20 in a panel holder),Littelfuse,4 A fast fuse,last-resort protection on PACK+,3
+D3,1,SMBJ28A,Littelfuse,TVS 28 V unidirectional,pack port ESD/surge clamp,3
+U10-U11,2,OPA2192IDR,Texas Instruments,36 V dual RRIO precision op-amp,constant-current loops (one half per load channel),4
+Q7-Q8,2,IXTH75N10L2,Littelfuse (IXYS),100 V 75 A linear-mode MOSFET TO-247,e-load power devices (<= 30 W each),4
+RS3-RS4,2,"MPC71 0.2 Ohm 5 W 1 % 4-terminal (or Vishay WSR2 0.2 Ohm)",Ohmite / Vishay,current sense 0.2 Ohm,e-load channel sense (1.5 A = 0.3 V),4
+U12,1,MCP4728-E/UN,Microchip,4-channel 12-bit I2C DAC with 2.048 V reference,"ch A/B = load channels, ch C/D spare (cal / OV threshold)",4
+Q_CL,2,2N7002K,any,small N-FET,load clamp: holds op-amp + input at 0 V while LOAD_EN is low,4
+HS1,1,"finned Al heatsink <= 0.58 C/W with fan (e.g. 100x80x40 mm + 60 mm fan, or a >= 65 W TDP tower CPU cooler)",any,heatsink,measure in test T-14,4
+FAN1,1,NF-A6x25 PWM (or any 60 mm 12 V 4-pin PWM fan),Noctua,60 mm PWM fan with tach,forced air over the load heatsink,4
+TH1,1,"Airpax 67L080 / KSD301 80 C normally-closed",Sensata / generic,bimetal thermal cut-out,removes the op-amp 12 V supply if the heatsink passes 80 C,4
+NTC1-NTC3,3,NTCLE100E3103JB0,Vishay,10 k NTC,"2 on the heatsink, 1 board ambient",4
+Q9-Q10,2,2N7002K,any,small N-FET 60 V,SMBus isolating level shift (SDA + SCL),5
+Q11,1,2N7002K,any,small N-FET 60 V,same guard on the pack thermistor (T) line,5
+PTC1-PTC3,3,0ZCJ0005FF2G,Bel Fuse,PTC resettable 50 mA hold,current limit on SDA / SCL / T lines,5
+D4,3,BAT54,any,Schottky,stops pull-ups back-feeding the 5 V rail,5
+D5,3,SMAJ26A,Littelfuse,TVS 26 V,line ESD/surge clamp (standoff above max pack voltage),5
+U13,2,TLV7031DBVR,Texas Instruments,nano-power comparator,"line > 6 V detector, heatsink 85 C trip (one per function; more as needed)",5/6
+U14,1,SN74LVC1G74DCUR,Texas Instruments,D flip-flop,hardware fault latch,6
+U15,1,TPS3431SDRBR,Texas Instruments,programmable watchdog ~1.6 s,MCU hang -> SAFE low,6
+U16,1,SN74LVC1G11DCKR,Texas Instruments,3-input AND,SAFE = E-STOP AND watchdog AND NOT fault,6
+U17,2,SN74LVC2G08 + SN74LVC2G04,Texas Instruments,AND / NOT gates,"PORT_EN, CHG_EN, LOAD_EN mutual-exclusion logic",6
+SW1,1,"latching mushroom E-STOP, NC contact, 22 mm (e.g. Schneider XB7NS8445)",any,emergency stop,cuts SAFE in hardware,6
+U18,1,RP2040,Raspberry Pi,dual-core MCU with USB full speed,control + USB (3 CDC ports),MCU
+U19,1,W25Q16JVSSIQ,Winbond,16 Mbit QSPI flash,RP2040 program + limits/calibration store,MCU
+Y1,1,ABM8-272-T3 12 MHz,Abracon,crystal 12 MHz,RP2040 clock,MCU
+U20,1,ADUM3160BRWZ,Analog Devices,full-speed USB isolator,isolates the PC from the power stage,MCU
+U21,1,B0505S-1WR3 (or ADuM5000 iso DC-DC),Mornsun / ADI,isolated 5 V 1 W,powers the isolator's PC side if VBUS is not used,MCU
+J1,1,5.5x2.5 mm panel DC jack 5 A + XT30PW-M,any,DC input,,1
+J2,2,4 mm binding posts red/black (e.g. Pomona 3760),any,PACK+ / PACK-,,3
+J3,1,"Molex Micro-Fit 3.0 5-pin (43045-0512 header)",Molex,keyed service connector,"PACK+, PACK-, SDA, SCL, T",3/5
+J4,1,USB-B through-hole,any,USB to PC (isolated side),,MCU
+LED1-LED4,4,0805 LEDs green/blue/amber/red,any,status,"power, charge, load, FAULT (FAULT LED driven by the latch, not the MCU)",6
+ENC1,1,"metal enclosure ~220x160x90 mm, vented",any,enclosure,see README section 6,—

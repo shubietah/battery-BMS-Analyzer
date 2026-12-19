@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Segoe UI,Arial,sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="30" font-size="17" font-weight="bold" fill="#111827">Section 6 — hardware safety chain (works with the MCU dead, hung or wrongly programmed)</text>
+<text x="20" y="50" fill="#6b7280">All enables default LOW at power-up (pull-downs). Only this logic drives PORT_EN, CHG_EN and LOAD_EN.</text>
+<g transform="translate(0,0)">
+<text x="240" y="104" text-anchor="end" font-size="11" fill="#111827">INA228 ALERT</text>
+<path d="M248 100 L300 100" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M300 100 L312 100" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 100 L340 100" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M312 109 L312 91 L328 100 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 109 L328 91" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M340 100 L360 100" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="240" y="138" text-anchor="end" font-size="11" fill="#111827">TPS48110 FLT_I</text>
+<path d="M248 134 L300 134" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M300 134 L312 134" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 134 L340 134" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M312 143 L312 125 L328 134 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 143 L328 125" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M340 134 L360 134" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="240" y="172" text-anchor="end" font-size="11" fill="#111827">TPS48110 FLT_T</text>
+<path d="M248 168 L300 168" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M300 168 L312 168" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 168 L340 168" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M312 177 L312 159 L328 168 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 177 L328 159" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M340 168 L360 168" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="240" y="206" text-anchor="end" font-size="11" fill="#111827">LM51772 nFLT</text>
+<path d="M248 202 L300 202" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M300 202 L312 202" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 202 L340 202" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M312 211 L312 193 L328 202 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 211 L328 193" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M340 202 L360 202" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="240" y="240" text-anchor="end" font-size="11" fill="#111827">heatsink NTC &gt; 85 °C</text>
+<path d="M248 236 L300 236" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M300 236 L312 236" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 236 L340 236" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M312 245 L312 227 L328 236 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 245 L328 227" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M340 236 L360 236" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="240" y="274" text-anchor="end" font-size="11" fill="#111827">SDA/SCL/T &gt; 6 V</text>
+<path d="M248 270 L300 270" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M300 270 L312 270" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 270 L340 270" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M312 279 L312 261 L328 270 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 279 L328 261" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M340 270 L360 270" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="240" y="308" text-anchor="end" font-size="11" fill="#111827">pack reversed</text>
+<path d="M248 304 L300 304" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M300 304 L312 304" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 304 L340 304" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M312 313 L312 295 L328 304 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 313 L328 295" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M340 304 L360 304" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="240" y="342" text-anchor="end" font-size="11" fill="#111827">TPS2663 PGOOD low</text>
+<path d="M248 338 L300 338" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M300 338 L312 338" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 338 L340 338" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M312 347 L312 329 L328 338 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M328 347 L328 329" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M340 338 L360 338" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M360 100 L360 338" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="370" y="92" text-anchor="start" font-size="10.5" fill="#111827">diode-OR, high = fault</text>
+<text x="30" y="395" text-anchor="start" font-size="10" fill="#6b7280">(each source is normalised to</text>
+<text x="30" y="408" text-anchor="start" font-size="10" fill="#6b7280">active-high by an inverter or</text>
+<text x="30" y="421" text-anchor="start" font-size="10" fill="#6b7280">comparator; not drawn)</text>
+<path d="M360 230 L412 230" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="430" y="190" width="170" height="100" rx="4" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+<text x="515" y="234" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">U11 74LVC1G74</text>
+<text x="515" y="249" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">fault latch</text>
+<path d="M430 230 L412 230" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="435" y="234" text-anchor="start" font-size="10.5" fill="#111827">SET</text>
+<path d="M515 290 L515 308" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="515" y="284" text-anchor="middle" font-size="10.5" fill="#111827">CLR</text>
+<path d="M600 230 L618 230" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="595" y="234" text-anchor="end" font-size="10.5" fill="#111827">FAULT</text>
+<path d="M515 308 L515 314" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="515" y="330" text-anchor="middle" font-size="10.5" fill="#111827">MCU FAULT_CLR pulse (ignored while any cause is present)</text>
+<rect x="430" y="380" width="170" height="80" rx="4" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+<text x="515" y="414" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">U12 TPS3431</text>
+<text x="515" y="429" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">watchdog 1.6 s</text>
+<path d="M430 420 L412 420" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="435" y="424" text-anchor="start" font-size="10.5" fill="#111827">WDI</text>
+<path d="M600 420 L618 420" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="595" y="424" text-anchor="end" font-size="10.5" fill="#111827">WDO</text>
+<path d="M412 420 L395 420" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="390" y="416" text-anchor="end" font-size="10.5" fill="#111827">core-1 safety loop pulse</text>
+<text x="390" y="431" text-anchor="end" font-size="10.5" fill="#111827">(only when all checks pass)</text>
+<rect x="680" y="190" width="170" height="270" rx="4" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+<text x="765" y="289" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">SAFE =</text>
+<text x="765" y="304" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">E-STOP closed</text>
+<text x="765" y="319" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">AND WDO high</text>
+<text x="765" y="334" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">AND NOT FAULT</text>
+<text x="765" y="349" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold"></text>
+<text x="765" y="364" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">74LVC1G11</text>
+<text x="765" y="379" text-anchor="middle" font-size="12" fill="#111827" font-weight="bold">3-input AND</text>
+<path d="M680 230 L662 230" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="685" y="234" text-anchor="start" font-size="10.5" fill="#111827">NOT FAULT</text>
+<path d="M680 365 L662 365" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="685" y="369" text-anchor="start" font-size="10.5" fill="#111827">WDO</text>
+<path d="M680 438 L662 438" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="685" y="442" text-anchor="start" font-size="10.5" fill="#111827">E-STOP</text>
+<path d="M850 325 L868 325" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="845" y="329" text-anchor="end" font-size="10.5" fill="#111827">SAFE</text>
+<path d="M618 230 L640 230 L640 230 L662 230" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="624" y="224" text-anchor="start" font-size="10" fill="#111827">(inverted)</text>
+<path d="M618 420 L640 420 L640 365 L662 365" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="420" y="505" text-anchor="end" font-size="11" fill="#111827">E-STOP (latching mushroom, NC contact)</text>
+<path d="M426 501 L650 501 L650 438 L662 438" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M868 325 L890 325" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="890" cy="325" r="3.5" fill="#111827"/>
+<path d="M890 325 L890 250 L905 250" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="910" y="248" text-anchor="start" font-size="11" fill="#111827" font-weight="bold">PORT_EN = SAFE AND (CHG_REQ OR LOAD_REQ)</text>
+<text x="910" y="264" text-anchor="start" font-size="10.5" fill="#111827">→ TPS48110 EN</text>
+<path d="M890 325 L890 310 L905 310" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="910" y="308" text-anchor="start" font-size="11" fill="#111827" font-weight="bold">CHG_EN = SAFE AND CHG_REQ AND NOT LOAD_REQ</text>
+<text x="910" y="324" text-anchor="start" font-size="10.5" fill="#111827">→ LM51772 EN, LM74700 EN, LT3092 SET legs</text>
+<path d="M890 325 L890 370 L905 370" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="910" y="368" text-anchor="start" font-size="11" fill="#111827" font-weight="bold">LOAD_EN = SAFE AND LOAD_REQ AND NOT CHG_REQ</text>
+<text x="910" y="384" text-anchor="start" font-size="10.5" fill="#111827">→ releases the load clamp FETs (Section 4)</text>
+<text x="30" y="560" text-anchor="start" font-size="11.5" fill="#92400e">• CHG_REQ / LOAD_REQ are plain MCU GPIOs; the AND/NOT gates make 'charge and load at once' impossible in hardware.</text>
+<text x="30" y="574" text-anchor="start" font-size="11.5" fill="#92400e">• A hung firmware stops the watchdog pulse → SAFE low within 1.6 s. Core 1 pulses WDI only when its own 1 kHz checks pass and core 0</text>
+<text x="30" y="589" text-anchor="start" font-size="11.5" fill="#92400e">   reported in within 100 ms. A brown-out resets the MCU with every GPIO low = everything OFF.</text>
+<text x="30" y="603" text-anchor="start" font-size="11.5" fill="#92400e">• The latch can't clear itself: the operator presses Clear in the app, the cause must be gone, and the app re-runs its pre-checks.</text>
+</g></svg>
