@@ -8,11 +8,11 @@ Windows users can run the single executable from [Releases](../../releases) with
 
 ## EV Workshop
 
-Select **EV BMS Analyzer** in the top bar to switch to **Identify → Analyze → Advanced diagnostics → Repair & verify**. The existing **BMS Analyzer** opens by default. Stop and disconnect any pack session first. This feature is in source and requires a build containing the change.
+Select **EV BMS Analyzer** in the top bar to switch to the [22-tool main menu](docs/EV-Workshop/README.md#main-menu). The existing **BMS Analyzer** opens by default. Stop and disconnect any pack session first. This feature is in source and requires a build containing the change.
 
 [Workshop manual and screenshots](docs/EV-Workshop/README.md) · [Interfaces and captures](docs/EV-Workshop/INTERFACES.md) · [Repair decision guide](docs/EV-Workshop/REPAIR.md) · [Supplementary engineering requirements](docs/EV-Workshop/REQUIREMENTS.md) · [Sources and coverage](docs/EV-Workshop/SOURCES.md)
 
-Start with **Identify → Demo**. The EV workspace supports offline comparisons and experimental voltage reads on specific compatible smart packs. The vehicle list helps identify models. J2534 currently inventories installed Windows drivers only. No EV coding, reset or vehicle safety release is performed.
+Start with **01 Vehicle Identification → Demo**. The EV workspace supports offline comparisons and experimental voltage reads on specific compatible smart packs. The vehicle list helps identify models. J2534 currently inventories installed Windows drivers only. No EV coding, reset or vehicle safety release is performed.
 
 ### Desktop overview
 

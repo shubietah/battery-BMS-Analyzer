@@ -9,6 +9,7 @@ from pathlib import Path
 from tkinter import ttk, filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 
+from ev_menu import MENU, FILES, FORMS, inspect_file
 import ev_data as ev
 import ev_links as links
 
@@ -76,30 +77,168 @@ class Workshop(tk.Frame):
         self.status.pack(side="left", padx=15)
         button(top, "Export report", self.export).pack(side="right")
         button(top, "New job", self.clear).pack(side="right", padx=6)
-        nav = box(self, BG)
-        nav.pack(fill="x", pady=9)
-        self.pages, self.tabs = [], []
-        for i, text in enumerate(("Identify", "Analyze", "Advanced diagnostics", "Repair & verify")):
-            tab = button(nav, f"0{i+1}    {text}", lambda n=i: self.show(n))
-            tab.pack(side="left", fill="x", expand=True, padx=1)
-            self.tabs.append(tab)
-            self.pages.append(box(self, BG))
+        self.files = {}
+        self.forms = {n: [tk.StringVar() for _ in names] for n, (_, names) in FORMS.items()}
+        self.pages = [box(self, BG) for _ in range(23)]
+        self.menu_bar = box(self, BG)
+        self.menu_bar.pack(fill="x", pady=8)
+        button(self.menu_bar, "☰   Main menu", lambda: self.show(0), True).pack(side="left")
+        self.heading = label(self.menu_bar, "", WHITE, 12)
+        self.heading.pack(side="left", padx=14)
+        button(self.menu_bar, "Next  ›", lambda: self.show(self.index % 22 + 1)).pack(side="right")
+        button(self.menu_bar, "‹  Back", lambda: self.show(max(0, self.index-1))).pack(side="right", padx=4)
+        menu = self.pages[0]
+        self.tabs = []
+        for col in (0,1):
+            menu.columnconfigure(col, weight=1, uniform="menu")
+        for i, (title, mode) in enumerate(MENU):
+            row, col = i % 11, i // 11
+            menu.rowconfigure(row, weight=1, uniform="entry")
+            tile = box(menu)
+            tile.grid(row=row, column=col, sticky="nsew", padx=4, pady=2)
+            action = lambda n=i+1: self.show(n)
+            badge = label(tile, mode, GOLD if mode in ("OEM record","Rules only","Draft only") else MINT, 9)
+            badge.pack(side="right", padx=12)
+            btn = button(tile, f"{i+1:02}     {title}", action)
+            btn.configure(anchor="w", bg=PANEL, pady=2, font=("TkDefaultFont", 10, "bold"),
+                          activebackground=LINE, activeforeground=MINT, highlightthickness=1,
+                          highlightbackground=PANEL, highlightcolor=MINT)
+            btn.pack(side="left", fill="both", expand=True)
+            btn.bind("<Return>", lambda event, fn=action: fn())
+            badge.configure(cursor="hand2")
+            badge.bind("<Button-1>", lambda event, fn=action: fn())
+            btn.bind("<Enter>", lambda event: event.widget.configure(bg=LINE))
+            btn.bind("<Leave>", lambda event: event.widget.configure(bg=PANEL))
+            self.tabs.append(btn)
         self.identify()
         self.repair()
         self.show(0)
 
     def show(self, index):
         self.index = index
-        for i, (page, tab) in enumerate(zip(self.pages, self.tabs)):
+        for page in self.pages:
             page.pack_forget()
-            tab.configure(bg=MINT if i == index else LINE, fg=BG if i == index else WHITE)
-        self.pages[index].pack(fill="both", expand=True)
+        page = self.pages[index]
+        page.pack(fill="both", expand=True)
+        self.heading.config(text=f"{index:02}    {MENU[index-1][0]}" if index else "Choose a workshop tool")
         self.status.configure(text=self.source + "   /   No BMS writes")
-        if index in (1, 2):
+        if index in (4, 5):
             self.analyze(index)
+        elif index not in (0, 1, 7):
+            for widget in page.winfo_children():
+                widget.destroy()
+            self.tool(index, page)
+
+    def tool(self, n, page):
+        body = box(page, padx=18, pady=12)
+        body.pack(fill="both", expand=True)
+        def tip(text):
+            label(body, text, MUTED, 11, wraplength=870, justify="left").pack(fill="x", pady=(0,12))
+        def go(title, action):
+            button(body, title, action, True).pack(anchor="w", pady=(0,8))
+        def display(text):
+            view = ScrolledText(body, wrap="word", bg=BG, fg=WHITE, padx=12, pady=10, height=6)
+            view.pack(fill="both", expand=True)
+            view.insert("1.0", text)
+            view.config(state="disabled")
+        if n in FORMS:
+            intro, names = FORMS[n]
+            tip(intro + "   •   Included in the job report.")
+            for title, var in zip(names, self.forms[n]):
+                label(body, title, MINT).pack(fill="x", pady=(9,3))
+                ttk.Entry(body, textvariable=var).pack(fill="x")
+        elif n in FILES:
+            tip(FILES[n])
+            go("Open local file", lambda: self.import_tool(n))
+            display(self.files.get(n, "No file loaded for this job."))
+        elif n == 3:
+            tip("Single snapshots only. Use Vehicle Identification to select a verified pack interface. No continuous stream or J2534 vehicle polling.")
+            go("Select measurement source", lambda: self.show(1))
+            if self.rows or self.volts:
+                go("Inspect captured voltages", lambda: self.show(4))
+                display(self.source + "\n" +
+                        "\n".join(f"{r.module} / {r.group}   {r.load:g} mV" for r in self.rows) +
+                        "\n".join(f"Group {i}   {v} mV" for i,v in enumerate(self.volts,1)))
+        elif n == 8:
+            tip("Relative voltage spread only. Compare the same conditions and consult manufacturer limits. No balancing command is sent.")
+            if self.volts or self.rows:
+                go("Inspect group chart", lambda: self.show(4))
+                sets = [("Snapshot",self.volts)] if self.volts else [
+                    ("Rest",[r.rest for r in self.rows]), ("Loaded",[r.load for r in self.rows])]
+                if self.after_rows:
+                    sets.extend([("After at rest",[r.rest for r in self.after_rows]),
+                                 ("After under load",[r.load for r in self.after_rows])])
+                if self.sample_after:
+                    sets.append(("After snapshot",self.sample_after))
+                display("\n\n".join(f"{name}     {min(v):g} – {max(v):g} mV     Spread {max(v)-min(v):g} mV"
+                                    for name,v in sets))
+            else:
+                go("Load readings", lambda: self.show(1))
+        elif n in (11,19):
+            tip("Local rule-based review. No AI model is connected. Validate findings with the OEM procedure." if n == 19
+                else "Review captured evidence and record the final diagnosis under Cell & Module Replacement.")
+            go("Troubleshooting guide", self.guide)
+            go("Open repair record", lambda: self.show(7))
+            result = "No measurements. Choose Vehicle Identification to add evidence."
+            if self.rows:
+                r = ev.rank(self.rows)[0]
+                delta = r.sag - statistics.median(x.sag for x in self.rows)
+                result = (f"Largest absolute sag deviation   {r.module} / {r.group}   {delta:+g} mV\n"
+                          "Compare sample timing, temperature, connections and sense channels before attributing the result to a cell.")
+            elif self.volts:
+                result = f"Voltage spread {max(self.volts)-min(self.volts)} mV. A single snapshot cannot establish resistance or capacity."
+            display(result + "\n\n" + self.files.get(2, "No external fault scan imported."))
+        elif n == 14:
+            tip("Temperature observations from paired CSV data, ordered from highest to lowest. Confirm sensor placement.")
+            if not self.rows:
+                go("Import paired measurements", lambda: self.show(1))
+            else:
+                mid = statistics.median(r.temp for r in self.rows)
+                display(f"Median {mid:g} °C\n\n" + "\n".join(
+                    f"{r.module} / {r.group}    {r.temp:g} °C    {r.temp-mid:+g} °C vs median"
+                    for r in sorted(self.rows, key=lambda r: -r.temp)))
+        elif n == 20:
+            tip("Draft technician report only. No certification, SOH guarantee or return-to-service approval.")
+            go("Export technician report", self.export)
+            display(self.report())
+        elif n == 21:
+            tip("Open an earlier exported report for review. The current job remains unchanged.")
+            go("Open saved report", lambda: self.import_tool(21))
+            display(getattr(self, "previous_report", "No prior report selected."))
+        elif n == 22:
+            tip("Model-year entries identify candidates only. Confirm BMS hardware and firmware independently.")
+            go("Use Vehicle Identification to select a model", lambda: self.show(1))
+            query = tk.StringVar()
+            ttk.Entry(body, textvariable=query).pack(fill="x", pady=6)
+            t = table(body, ("Make","Model","Year","Type","Source"), (130,290,80,145,100))
+            def update(*_):
+                words = query.get().casefold().split()
+                t.delete(*t.get_children())
+                for model in self.models:
+                    if all(w in " ".join(model).casefold() for w in words):
+                        t.insert("", "end", values=model)
+            query.trace_add("write", update)
+            update()
+
+    def import_tool(self, n):
+        path = filedialog.askopenfilename(parent=self)
+        if not path:
+            return
+        try:
+            if n == 21:
+                with Path(path).open("rb") as stream:
+                    text = stream.read(1048577)
+                if len(text) > 1048576 or not text.startswith(b"EV Workshop |"):
+                    raise ValueError("Choose an exported EV Workshop report up to 1 MiB.")
+                self.previous_report = text.decode("utf-8")
+            else:
+                self.files[n] = Path(path).name + "\n" + inspect_file(n, path)
+            self.show(n)
+        except (ValueError, OSError, csv.Error) as error:
+            messagebox.showerror("Import rejected", str(error), parent=self)
 
     def identify(self):
-        page = self.pages[0]
+        page = self.pages[1]
         left = box(page, padx=14, pady=10)
         left.pack(side="left", fill="both", expand=True, padx=(0, 9))
         right = box(page, padx=14, pady=10)
@@ -256,7 +395,7 @@ class Workshop(tk.Frame):
         else:
             self.rows = value
             self.source = ("DEMO • " if value[0].pack.startswith("DEMO-") else "") + source
-        self.show(1)
+        self.show(4)
 
     def demo(self):
         if not self.clear():
@@ -294,12 +433,18 @@ class Workshop(tk.Frame):
         if self.worker:
             self.cancel()
             return False
-        if (self.rows or self.volts or self.notes.get("1.0","end").strip() or any(v.get() for v in self.checks)
+        if (self.files or any(v.get() for group in self.forms.values() for v in group) or
+                self.rows or self.volts or self.notes.get("1.0","end").strip() or any(v.get() for v in self.checks)
                 or any(v.get() for v in self.record)) and not messagebox.askyesno(
                     "New job", "Discard the current measurements and repair record?", parent=self):
             return False
         self.rows, self.after_rows, self.volts = [], [], ()
         self.source = "No capture"
+        self.files.clear()
+        self.previous_report = "No prior report selected."
+        for group in self.forms.values():
+            for var in group:
+                var.set("")
         self.read_config = self.identity = None
         self.sample_after = ()
         self.after_btn.config(text="Import after CSV")
@@ -313,7 +458,7 @@ class Workshop(tk.Frame):
         self.notes.delete("1.0", "end")
         self.result.config(text="No comparison yet")
         self.notice.config(text="")
-        self.show(0)
+        self.show(1)
         return True
 
     def analyze(self, index):
@@ -321,10 +466,10 @@ class Workshop(tk.Frame):
         for widget in page.winfo_children():
             widget.destroy()
         if not self.rows and not self.volts:
-            label(page, "No measurements yet. Choose a source in Identify.", MUTED, 13).pack(pady=30)
-            button(page, "Open Identify", lambda: self.show(0), True).pack()
+            label(page, "No measurements yet. Choose a source in Vehicle Identification.", MUTED, 13).pack(pady=30)
+            button(page, "Vehicle Identification", lambda: self.show(1), True).pack()
             return
-        advanced = index == 2
+        advanced = index == 5
         rows = ev.rank(self.rows) if advanced and self.rows else self.rows
         volts = self.volts or [r.load for r in rows]
         center = statistics.median(volts)
@@ -412,7 +557,7 @@ class Workshop(tk.Frame):
             "high-voltage service. Do not clear protections to test.", parent=self)
 
     def repair(self):
-        page = self.pages[3]
+        page = self.pages[7]
         left = box(page, padx=14, pady=10)
         left.pack(side="left", fill="both", expand=True, padx=(0, 9))
         right = box(page, padx=14, pady=10)
@@ -448,7 +593,7 @@ class Workshop(tk.Frame):
 
     def demo_after(self):
         if self.rows != ev.parse(ev.demo()):
-            return messagebox.showinfo("Training only", "Use Identify → Demo first.", parent=self)
+            return messagebox.showinfo("Training only", "Use Vehicle Identification → Demo first.", parent=self)
         self.after_rows = ev.parse(ev.demo(True))
         self.result.config(text=self.summary())
 
@@ -485,6 +630,12 @@ class Workshop(tk.Frame):
                     for r in ev.rank(data):
                         ir = "unavailable" if r.resistance is None else f"{r.resistance:.3f}"
                         lines.append(f"{r.pack}, {r.module}, {r.group}, {r.rest}, {r.load}, {r.step}, {r.temp}, {r.soc}, {r.sag}, {ir}")
+        for n, fields in self.forms.items():
+            for name, var in zip(FORMS[n][1], fields):
+                if var.get():
+                    lines.append(f"{MENU[n-1][0]} / {name}: {var.get()}")
+        for n, text in sorted(self.files.items()):
+            lines.extend((MENU[n-1][0], text))
         return "\n".join(lines)
 
     def export(self):

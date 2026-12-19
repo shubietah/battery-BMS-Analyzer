@@ -5,7 +5,7 @@
 ## Current architecture
 
 - The two top buttons in `src/bms_app.py` switch between the original workbench and an independent `Workshop` frame. Preserve the legacy seven navigation groups and twenty entries. No legacy write controls or controller selection in EV mode. Do not share the active pack adapter.
-- `src/ev_workshop.py` owns the four pages, job record, locally exported report, serial/TCP worker and queue. Keep Tk changes on its main thread. The app starts in the original workspace. The EV page loads on demand.
+- `src/ev_workshop.py` owns the 22 numbered tools and main menu, job record, locally exported report, serial/TCP worker and queue. Keep Tk changes on its main thread. The menu order and offline file analysis live in `src/ev_menu.py`. The app starts in the original workspace. The EV page loads on demand.
 - `src/ev_data.py` parses paired snapshots, inventories Windows pass-through registrations and computes ranks and comparisons. `src/ev_links.py` implements fixed voltage queries. `data/ev_models.csv` is included through the existing portable data directory.
 - No OEM programming, remote telemetry, live vehicle scan, raw command editor or high-voltage control is implemented. Keep support badges specific to operation, hardware revision and evidence.
 

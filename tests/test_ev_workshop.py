@@ -6,10 +6,37 @@ import socket
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import ev_data as ev
+import ev_menu
+import tempfile
 import ev_links as links
 
 
 class WorkshopTests(unittest.TestCase):
+    def test_menu(self):
+        self.assertEqual(len(ev_menu.MENU), 22)
+        self.assertEqual(ev_menu.MENU[6][0], "Cell & Module Replacement")
+        self.assertEqual(ev_menu.MENU[21][0], "Vehicle & BMS Database")
+
+    def test_offline_tools(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample"
+            for number, data, expected in (
+                (2, b"ecu,dtc,status\nBMS,P0001,past", "P0001"),
+                (6, b"seconds,volts,amps\n0,100,60\n60,100,60", "1.000 Ah   •   100.00 Wh"),
+                (16, bytes([0,255,255]), "FF bytes  2"),
+                (17, b"id,data\n7E8,00 11\n0x7e8,AA", "0x7E8     2")):
+                path.write_bytes(data)
+                self.assertIn(expected, ev_menu.inspect_file(number, path))
+
+    def test_bad_logs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "invalid"
+            for number, data in ((2, "ecu,dtc,status\nX,,Z"), (6, "seconds,volts,amps\n0,1,1\n61,1,1"),
+                                 (6, "seconds,volts,amps\n0,nan,1"), (17, "id,data\n22,xyz")):
+                path.write_text(data)
+                with self.assertRaises(ValueError):
+                    ev_menu.inspect_file(number, path)
+
     def test_demo(self):
         before, after = [ev.parse(ev.demo(flag)) for flag in (False, True)]
         self.assertEqual(ev.rank(before)[0].key, ("M06", "G042"))

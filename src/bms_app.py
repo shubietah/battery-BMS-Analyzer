@@ -1828,8 +1828,13 @@ def main():
             obi.image(board)
         app.switch_mode(1)
         app.ev.demo()
-        app.ev.show(2)
-        app.ev.show(3)
+        if len(app.ev.tabs) != 22:
+            raise RuntimeError("Missing EV menu options")
+        for number in range(1, 23):
+            app.ev.show(number)
+            if not app.ev.pages[number].winfo_manager():
+                raise RuntimeError(f"EV page {number} did not open")
+        app.ev.show(7)
         app.ev.demo_after()
         if "G042" not in app.ev.summary() or not app.ev.models:
             raise RuntimeError("EV Workshop comparison failed")
