@@ -203,7 +203,7 @@ instrument lets you rehearse).
 ## Build installers
 
 ```
-Windows:  py -m pip install pyinstaller pyserial hidapi pywin32 esptool==4.8.1
+Windows:  py -m pip install pyinstaller pyserial hidapi pywin32 --only-binary=cryptography esptool==4.8.1
           build\build_windows.bat          -> dist\battery-BMS-Analyzer.exe
           iscc build\installer.iss         -> battery-BMS-Analyzer-Setup.exe  (Inno Setup)
 Linux:    python3 -m pip install pyinstaller pyserial hidapi
