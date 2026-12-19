@@ -28,7 +28,7 @@ CP2112 supports the word and fixed manufacturer-block paths. Variable-length Dev
 
 1. Disconnect all batteries, close serial tools and disconnect the top adapter in the application. Use a dedicated [OBI-compatible fixture](https://github.com/mnh-jansson/open-battery-information/tree/main/ArduinoOBI) with the correct level and enable circuitry. Never connect pack power to a computer interface.
 2. In **Tools → Hardware firmware**, choose **Makita OBI** or **SMBus bridge**. These replace one another. Press **Detect**, then check the exact board, bootloader and port. USB IDs are hints only. Uno means a 16 MHz ATmega328P Uno or compatible Nano, never Uno R4. Legacy Nano selects 57600 baud. Use only the supported ESP32-C3 target for the merged ESP image.
-3. Ensure avrdude for AVR or esptool for ESP32-C3 is installed on PATH. The firmware images are bundled. The external flashing utilities are separate. Flashing replaces the adapter firmware. The app checks the pinned SHA-256, runs the flasher and probes for a response. For OBI this reports protocol availability and the responding version. The web release tag is independent of that firmware version. A failure requires inspection before any pack is connected.
+3. Ensure avrdude for AVR or esptool for ESP32-C3 is installed on PATH. The firmware images are bundled. The portable Windows release includes both flashing tools. Linux and source builds require them separately. Flashing replaces the adapter firmware. The app checks the pinned SHA-256, runs the flasher and probes for a response. For OBI this reports protocol availability and the responding version. The web release tag is independent of that firmware version. A failure requires inspection before any pack is connected.
 4. For OBI use **Battery Info → BMS profiles → Makita LXT** and select the OBI serial port. Read standard LXT telemetry at 9600 baud. The charge count is an estimate. F0513, XGT, lock changes, LED control and error reset are outside this reader. For SMBus choose **diy** at the top and connect at the prompted port. The bundled SMBus image is for Uno/Nano only. CP2112 and TI adapters are outside this updater.
 
 OBI images are byte-identical copies of [web v1.1.0](https://github.com/OpenBatteryInformation/openbatteryinformation.github.io/tree/v1.1.0/firmware) uno.hex and esp32.bin. See [firmware notice](../firmware/dist/OBI-LICENSE.txt). No web application code is included.
@@ -56,3 +56,25 @@ python -I tests/test_bms.py
 python -I tests/test_diagnostics.py
 python -I tests/test_profiles.py
 ```
+
+## Desktop 1.1.0 additions
+
+**Connection help** — Help → Hardware drivers opens vendor pages only on request. The CP2112 uses standard HID. A Windows TI session requires compatible BQ80xRW components. No vendor driver is installed by this app.
+
+**Access and PF** — BQ40Z80, BQ4050, BQ78350-R1 and the four legacy BQ20Z profiles can query security state. Resealing requires an already open authorized session, a successful exact DeviceName match, and read-back. Only block-capable adapters can check names. Use manufacturer authentication for new profiles. BQ30Z554-R1 displays raw SEC. The added BQ2083/84/85, BQ208X, BQ20869, BQ80201, M37512, MAX1781, R2J240 and SN8030 labels only offer basic SBS reads when documented for the pack. No credentials ship with those labels. A missing or inaccessible register is unknown. Live PF clearing is not available.
+
+**Isolated memory** — Tools → EEPROM opens a dedicated CP2112 after the battery session closes. Follow the exact chip data sheet. Confirm the supply, ground, address pins, logic levels, pull-ups, pointer width and hardware write protection before reads. A wrong pointer width can corrupt unprotected memory. The supported standard 24C layouts are 01 and 02 with one pointer byte, 04/08/16 with bank bits in the slave address, and 32/64/128/256/512 with two pointer bytes. Nonstandard variants are not covered. Each read uses 32-byte chunks and must match across two passes. Blank and mirrored data are flagged. An exact-size file from an external programmer can be opened for the other parts. Only write a detached compatible chip on a dedicated fixture. Programming requires an imported raw BIN, a new backup filename and explicit confirmation. A verified backup precedes any changes. An interrupted write may leave partial data. There is no automatic retry or rollback.
+
+**Data and calibration** — Tools → Bench reads only three documented design fields on BQ4050 and BQ78350-R1 via CP2112 in an existing authorized session. The editor takes the verified file offset of those same six little-endian bytes. It saves a new draft without recalculating proprietary checksums. No data-flash programming. Raw DFI images have no universal chip signature. Verify the export layout and keep the original. Board offset is the measured current with zero external load. Calibration comparisons use signed mA and mV. No coefficients are written.
+
+**SMB text** — UTF-8 files can contain up to 64 lines such as `READ_WORD 0x09` with optional # comments. Only SBS read commands 0x08–0x1C are accepted. The entire list is parsed before any communication. This is a local format. No claim of compatibility with arbitrary proprietary scripts.
+
+**Reference only** — The chemistry lookup contains 20 TI examples. Some model names have multiple IDs. Do not program a match based on the name. USB-to-GPIO enumerates possible HID devices only. For transactions use the vendor tool.
+
+### Technical references
+
+* [Silicon Labs AN495, CP2112 HID specification](https://www.silabs.com/documents/public/application-notes/an495-cp2112-interface-specification.pdf)
+* [Microchip 24LC04B example](https://ww1.microchip.com/downloads/en/DeviceDoc/21708c.pdf)
+* [TI DFI and ROM formats, SLUA355B](https://www.ti.com/lit/an/slua355b/slua355b.pdf)
+* [TI bqStudio chemistry examples](https://www.ti.com/content/dam/videos/external-videos/en-us/7/3816841626001/6203069508001.mp4/subassets/introduction_to_bqstudio_and_ti_tool_chain_for_gauge_evaluation_final.pdf)
+* [Arduino AVRDUDE source](https://github.com/arduino/avrdude) and [esptool source](https://github.com/espressif/esptool/tree/v4.8.1)

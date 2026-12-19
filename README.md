@@ -2,6 +2,10 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
+### Portable desktop 1.1.0
+
+Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Help → Hardware drivers**. Start with the simulator. See [release notes](RELEASE_NOTES.md).
+
 ### New profiles and adapter firmware
 
 See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scope of each profile, Makita LXT, 4S–23S CSV analysis, and hardware updates. Use Battery Info → BMS profiles. All new hardware paths are experimental.
@@ -62,15 +66,13 @@ The tabs follow the familiar battery-tool layout (layout idea only; no vendor lo
 disconnected connector. Add your own in the app (stored in `pinouts.user.txt` next to the app, never uploaded); a pull request with a named
 source or measurement is welcome.
 
-**Data flash.** The app does *not* read or write a gauge's data flash itself: the exact TI access sequence is not verified here, so reading,
-restoring and writing data flash is handed to TI bqStudio. Program ROM is never touched. Saved files can be analysed, compared and voted.
+**Data flash.** Tools → Bench supports limited design-field reads on BQ4050 and BQ78350-R1. Editing creates an offline draft. Full programming stays with the manufacturer tool.
 
 Priority path: **laptop packs (TI bq30 / bq40 family) over a CP2112**.
 
 ## Supported chips — documented vs hand-off
 
-Only the first two rows execute anything. Everything else is listed so you know where to go; **no command bytes are
-guessed** for them.
+Check the [bench guide](docs/PROFILES.md) for model-specific limits and adapter requirements.
 
 | Family | Key kind | Status here |
 |---|---|---|
@@ -201,7 +203,7 @@ instrument lets you rehearse).
 ## Build installers
 
 ```
-Windows:  py -m pip install pyinstaller pyserial hidapi pywin32
+Windows:  py -m pip install pyinstaller pyserial hidapi pywin32 --only-binary=cryptography esptool==4.8.1
           build\build_windows.bat          -> dist\battery-BMS-Analyzer.exe
           iscc build\installer.iss         -> battery-BMS-Analyzer-Setup.exe  (Inno Setup)
 Linux:    python3 -m pip install pyinstaller pyserial hidapi
@@ -236,7 +238,7 @@ tests/      test_bms.py
   on a real pack; running the Uno image on a real Uno; the OperationStatus security-bit layout on your gauge; per-cell
   reads (cells at `0x3C–0x3F` are manufacturer-specific; DIY v3+ and experimental EV2400 support general block reads. CP2112 supports fixed status blocks only); exact SCPI strings for your PSU/load.
 * **Not built here:** the SMBus ESP32-C3 firmware image (source included; no ESP32 toolchain in the build environment),
-  and signed Windows/Linux installers (built by CI on a tag).
+  and signed installers. The release packages are unsigned.
 
 ## Tests
 

@@ -21,6 +21,8 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bms_core as core
 from profile_ui import ProfileUI
+from eeprom_ui import EEPROMUI
+from workbench_ui import Workbench
 import bms_obi as obi
 import bms_profiles as profiles
 import bms_diagnostics as diagnostics
@@ -40,7 +42,7 @@ import bms_keysfile as keysfile
 APP = "battery-BMS-Analyzer"
 
 
-class App(ProfileUI):
+class App(ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -103,12 +105,15 @@ class App(ProfileUI):
         self._tab_reset(nb)
         tl = self._nested(nb, "Tools")
         self._tab_recover(tl)
+        self._tab_eeprom(tl)
+        self._tab_measure(tl)
         self._tab_dflash(tl)
         self._tab_hwfw(tl)
         self._tab_pinout(tl)
         self._tab_chips(tl)
         hp = self._nested(nb, "Help")
         self._tab_about(hp)
+        self._tab_drivers(hp)
         self._tab_help(hp)
 
     def _nested(self, nb, title):
@@ -717,7 +722,8 @@ class App(ProfileUI):
         row2.pack(fill="x", pady=6)
         ttk.Button(row2, text="Read installed version", command=self.fw_read).pack(side="left", padx=2)
         ttk.Button(row2, text="Flash bundled firmware…", command=self.fw_flash).pack(side="left", padx=2)
-        ttk.Button(row2, text="Fetch esptool (pip)", command=self.fw_fetch_esptool).pack(side="left", padx=2)
+        if not (getattr(sys,"frozen",False) and os.name=="nt"):
+            ttk.Button(row2, text="Fetch esptool (pip)", command=self.fw_fetch_esptool).pack(side="left", padx=2)
         self.fw_txt = tk.Text(f, wrap="word", height=14)
         self.fw_txt.pack(fill="both", expand=True, pady=4)
         self._fw_ports = []
@@ -1454,11 +1460,8 @@ class App(ProfileUI):
     def _tab_dflash(self, nb):
         f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Data flash files")
-        ttk.Label(f, text=("Analyse or compare data-flash / configuration files saved from the maker's tool (for TI: bqStudio "
-                  "exports). This app does NOT read or write a gauge's data flash itself: the exact TI access sequence "
-                  "(ManufacturerBlockAccess 0x44, range 0x4000-0x5FFF, after unseal/full access) is not verified here, so "
-                  "reading, restoring and writing data flash is handed to bqStudio. Program ROM is never touched. For repair, "
-                  "save 3+ reads and vote them in Tools > Recover."), wraplength=820, foreground="#6b7280").pack(anchor="w")
+        ttk.Label(f,text="Analyse or compare saved DFI and BIN files. For supported design fields see Tools → Bench. "
+                  "Use the OEM tool for full data flash access. Program ROM is never written.",wraplength=750).pack(anchor="w")
         bar = ttk.Frame(f)
         bar.pack(fill="x", pady=6)
         ttk.Button(bar, text="Analyse a file…", command=self.do_df_analyse).pack(side="left", padx=2)
@@ -1555,10 +1558,55 @@ class App(ProfileUI):
 
 
 def main():
+    if getattr(sys,"frozen",False) and os.name=="nt" and sys.argv[1:2]==["--internal-esptool"]:
+        import io
+        import esptool
+        if sys.stdout is None:
+            sys.stdout=sys.stderr=io.StringIO()
+        esptool.main(sys.argv[2:])
+        return
     root = tk.Tk()
-    App(root)
+    app = App(root)
+    if sys.argv[1:] == ["--self-test"]:
+        import hid
+        import serial
+        import statistics
+        if getattr(sys,"frozen",False) and os.name=="nt":
+            import win32com.client
+            import esptool
+            if not hwfw.find_tool("avrdude"):
+                raise RuntimeError("Missing AVR tool")
+        root.withdraw()
+        root.update()
+        if not pinout.load_pinouts() or not app.fw_man:
+            raise RuntimeError("Missing bundled data")
+        hwfw.verify_image(app.fw_man, "uno")
+        for board in obi.IMAGES:
+            obi.image(board)
+        app.connect()
+        if not isinstance(app.adapter, adapters.SimAdapter):
+            raise RuntimeError("Simulator unavailable")
+        for name in profiles.CHOICES:
+            app.profile.set(name)
+            app.profile_changed()
+            if name in profiles.PFS:
+                app.demo_profile()
+            if name == profiles.MAKITA:
+                app.obi_demo()
+        app.disconnect()
+        root.destroy()
+        return
     root.mainloop()
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--self-test"]:
+        try:
+            main()
+        except Exception:
+            import traceback
+            with open("startup-error.log","w",encoding="utf-8") as log:
+                traceback.print_exc(file=log)
+            raise SystemExit(1)
+    else:
+        main()
