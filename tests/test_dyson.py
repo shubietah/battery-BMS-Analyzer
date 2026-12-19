@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Dyson support and the shared read rule (read until a reading, then stop).
+Run: python3 -I tests/test_dyson.py   (no GUI, no hardware)"""
+import itertools
+import os
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+
+import bms_dyson as d
+import bms_obi as obi
+import bms_profiles as p
+from read_until import Cancelled, Retry, until_found
+
+# One pack data reply recorded on a stock V11 pack fitted to its vacuum (published bus capture in the
+# V11_Dyson_BMS project, doc/capture_original_handshake_running.txt). Used as a known-answer vector.
+RECORDED = bytes.fromhex(
+    "12 38 00 C1 01 C0 02 01 37 01 10 00 81 01 00 00 01 10 01 21 01 00 00 01 10 0D 25 02 00 7E 23 01 10 02 22 "
+    "04 00 00 00 00 00 01 10 05 81 02 00 C8 0D 01 10 06 81 01 00 01 BA 3B 2C 2F 12")
+
+
+def tlv(key, value):
+    return bytes([1]) + bytes(key) + len(value).to_bytes(2, "little") + bytes(value)
+
+
+def pack_reply(soc_x100, runtime=0, charger=0, trigger=0, counter=0x42):
+    body = (bytes([0x38, 0x00, d.PACK_DATA, 0x01, 0xC0, 0x02, 0x01, counter])
+            + tlv((0x10, 0x00, 0x81), [trigger]) + tlv((0x10, 0x01, 0x21), [charger])
+            + tlv((0x10, 0x0D, 0x25), soc_x100.to_bytes(2, "little"))
+            + tlv((0x10, 0x02, 0x22), runtime.to_bytes(4, "little"))
+            + tlv((0x10, 0x05, 0x81), soc_x100.to_bytes(2, "little")) + tlv((0x10, 0x06, 0x81), [1]))
+    frame = bytes([d.DELIM]) + body + d.crc32_dyson(body).to_bytes(4, "little") + bytes([d.DELIM])
+    assert frame[1] + 5 == len(frame)
+    return frame
+
+
+class FakeSerial:
+    def __init__(self, chunks):
+        self.chunks = list(chunks)
+        self.closed = False
+
+    def read(self, size=1):
+        return self.chunks.pop(0) if self.chunks else b""
+
+    def write(self, data):
+        raise AssertionError("must never write")
+
+    def close(self):
+        self.closed = True
+
+
+def ticking():
+    counter = itertools.count()
+    return lambda: next(counter) * 0.3
+
+
+class Frames(unittest.TestCase):
+    def test_recorded_frame(self):
+        frame = d.unstuff(RECORDED)
+        self.assertTrue(d.frame_ok(frame))
+        rec = d.decode_pack_data(frame)
+        self.assertEqual(rec["fields"]["State of charge"][1], 0x237E)      # 90.86 %
+        self.assertEqual(rec["fields"]["Trigger"][1], 0)
+        self.assertIn("90.86 %", d.render_line(rec, "COM5", (1, 1, 0, 0)))
+
+    def test_built_frame_and_stuffing(self):
+        frame = pack_reply(0x1213, runtime=0x01DB, charger=1, trigger=1)    # both stuffed bytes appear
+        wire = d.stuff(frame)
+        self.assertIn(bytes((d.ESC, d.ESC_DELIM)), wire)
+        self.assertIn(bytes((d.ESC, d.ESC_ESC)), wire)
+        self.assertEqual(d.unstuff(wire), frame)
+        splitter = d.FrameSplitter()
+        out = splitter.feed(b"\x00\xff" + wire[:20]) + splitter.feed(wire[20:])
+        self.assertEqual(out, [frame])
+        rec = d.decode_pack_data(out[0])
+        text = d.render_line(rec, "COM7", (1, 1, 0, 0))
+        for token in ("46.27 %", "7 min 55 s", "Charger connected", "yes"):
+            self.assertIn(token, text)
+
+    def test_corrupt_frames_rejected(self):
+        frame = bytearray(pack_reply(5000))
+        frame[30] ^= 1
+        self.assertFalse(d.frame_ok(bytes(frame)))
+        self.assertIsNone(d.decode_pack_data(bytes(frame)))
+        self.assertFalse(d.frame_ok(pack_reply(5000)[:-6] + b"\x12"))
+        self.assertIsNone(d.decode_pack_data(pack_reply(10001)))
+
+    def test_vacuum_request_crc(self):
+        body = bytes([0x21, 0x00, d.VACUUM_DATA, 0x01, 0xC0, 0x01, 0x02, 0x07]) + bytes(24) + b"\xAA\xBB"
+        frame = bytes([d.DELIM]) + body + d.crc16_dyson(body).to_bytes(2, "little") + bytes([d.DELIM])
+        self.assertTrue(d.frame_ok(frame))
+        self.assertIsNone(d.decode_pack_data(frame))
+
+
+class Listener(unittest.TestCase):
+    def test_listens_until_pack_reply_and_never_writes(self):
+        wire = d.stuff(pack_reply(7550, counter=9))
+        port = FakeSerial([b"", b"", b"", b"", b"\x12\x05garbage\x12", wire[:11], wire[11:]])
+        waits = []
+        text = d.listen_until("COM3", lambda: False, lambda n, why: waits.append(why),
+                              opener=lambda: port, clock=ticking())
+        self.assertIn("75.50 %", text)
+        self.assertIn("listen only", text)
+        self.assertTrue(waits and "silent" in waits[0])
+        self.assertTrue(port.closed)
+
+    def test_stop(self):
+        port = FakeSerial([])
+        stop = iter([False, False, False, True, True, True, True])
+        with self.assertRaises(Cancelled):
+            d.listen_until("COM3", lambda: next(stop), opener=lambda: port, clock=ticking())
+        self.assertTrue(port.closed)
+
+    def test_listen_only_wrapper(self):
+        with self.assertRaises(PermissionError):
+            d.ListenOnly(FakeSerial([])).write(b"\x12")
+        with self.assertRaises(ValueError):
+            d.listen_until("", lambda: False)
+
+
+class ReadRule(unittest.TestCase):
+    def test_until_found(self):
+        calls = []
+
+        def attempt():
+            calls.append(1)
+            if len(calls) < 3:
+                raise Retry("not yet")
+            return "data"
+        waits = []
+        self.assertEqual(until_found(attempt, lambda: False, lambda n, w: waits.append(n), 0.2, lambda s: None),
+                         ("data", 3))
+        self.assertEqual(waits, [1, 2])
+        with self.assertRaises(Cancelled):
+            until_found(attempt, lambda: True)
+        with self.assertRaises(KeyError):
+            until_found(Mock(side_effect=KeyError("fatal")), lambda: False)
+
+    def test_makita_retries_until_pack_answers(self):
+        msg = bytearray(40)
+        msg[35] = 0x21
+        data = bytearray(29)
+        data[0:12] = (19500).to_bytes(2, "little") + (3900).to_bytes(2, "little") * 5
+        link = Mock()
+        link.write.side_effect = len
+        link.read.side_effect = [bytes([1, 3, 0, 2, 5]),
+                                 bytes([51, 40]) + b"\xff" * 40,              # no pack yet: blank
+                                 bytes([51, 40]) + msg, bytes([204, 16]) + b"BL1850B".ljust(16, b"\0"),
+                                 bytes([204, 29]) + data]
+        waits = []
+        text, tries = obi.read_until("COM4", lambda: False, lambda n, w: waits.append(w), opener=lambda: link,
+                                     settle=0, interval=0)
+        self.assertEqual(tries, 2)
+        self.assertIn("BL1850B", text)
+        self.assertIn("Blank", waits[0])
+        link.close.assert_called_once()
+
+    def test_makita_adapter_missing_is_not_retried(self):
+        link = Mock()
+        link.write.side_effect = len
+        link.read.return_value = b""
+        with self.assertRaises(IOError):
+            obi.read_until("COM4", lambda: False, opener=lambda: link, settle=0)
+        link.close.assert_called_once()
+
+
+def fu_eeprom(faults, ticks=12125):
+    data = bytearray(b"\xff" * 256)
+    data[0:24] = b"Tinfever FU-Dyson-BMS V1".ljust(24, b"\0")
+    data[24:28] = bytes(4)
+    data[28:32] = ticks.to_bytes(4, "big")
+    for i, (code, t) in enumerate(faults):
+        data[32 + 6 * i:38 + 6 * i] = code.to_bytes(2, "big") + t.to_bytes(4, "big")
+    return bytes(data)
+
+
+def to_hex(eeprom):
+    lines = [":020000040001F9"]
+    words = b"".join(bytes((b, 0)) for b in eeprom)
+    for off in range(0, len(words), 16):
+        chunk = words[off:off + 16]
+        addr = 0xE000 + off
+        rec = bytes([len(chunk), addr >> 8, addr & 0xFF, 0]) + chunk
+        lines.append(":" + (rec + bytes([(-sum(rec)) & 0xFF])).hex().upper())
+    return "\n".join(lines + [":00000001FF"]) + "\n"
+
+
+class Eeprom(unittest.TestCase):
+    def setUp(self):
+        # trigger + DISCHARGE_OC_SHUNT_PICREAD at 53.728 s; charger + CHARGE_OC_FLAG at 64.608 s
+        self.image = fu_eeprom([(0x0081, 1679), (0x0402, 2019)])
+
+    def check(self, data):
+        text = d.decode_eeprom(data)
+        for token in ("FU-Dyson-BMS", "388.0 s", "Logged faults  2", "53.7 s  trigger  DISCHARGE_OC_SHUNT_PICREAD",
+                      "64.6 s  charger  CHARGE_OC_FLAG", "Nothing was written"):
+            self.assertIn(token, text)
+
+    def test_formats(self):
+        rows = [self.image[i:i + 16] for i in range(0, 256, 16)]
+        variants = {
+            "read.hex": to_hex(self.image).encode(),
+            "pickit.txt": "".join("%02X\t%s\n" % (i * 16, "\t".join("%02X" % b for b in r))
+                                  for i, r in enumerate(rows)).encode(),
+            "mplabx.txt": "".join("  ".join("%02X" % b for b in r) + "\n\n" for r in rows).encode(),
+            "zeros.txt": "".join("".join("%02X00" % b for b in r[:8]) + "\n" +
+                                 "".join("%02X00" % b for b in r[8:]) + "\n" for r in rows).encode(),
+            "dysEEP.BIN": self.image,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, content in variants.items():
+                with self.subTest(name=name):
+                    path = os.path.join(tmp, name)
+                    with open(path, "wb") as f:
+                        f.write(content)
+                    data = d.load_eeprom(path)
+                    self.assertEqual(data, self.image)
+                    self.check(data)
+
+    def test_hex_errors(self):
+        bad = to_hex(self.image).replace(":10E000", ":10E001", 1)
+        with self.assertRaises(ValueError):
+            d.eeprom_from_hex(bad)
+        with self.assertRaises(ValueError):
+            d.eeprom_from_hex(":00000001FF\n")
+        with self.assertRaises(ValueError):
+            d.eeprom_from_text("0x1234 ABCD")
+
+    def test_stock_and_protected(self):
+        self.assertIn("read-protected", d.decode_eeprom(bytes(256)))
+        self.assertIn("blank", d.decode_eeprom(b"\xff" * 256))
+        self.assertIn("not public", d.decode_eeprom(bytes(range(256))))
+
+    def test_profiles_and_guides(self):
+        self.assertIn(p.DYSON_LINE, p.CHOICES)
+        self.assertIn(p.DYSON_PIC, p.CHOICES)
+        self.assertTrue(set(p.DYSON) <= set(p.NO_SBS))
+        self.assertIn("32 red blinks", d.LED_GUIDE)
+        self.assertIn("Leave adapter TX unconnected", d.SERVICE_NOTES)
+
+
+if __name__ == "__main__":
+    unittest.main()

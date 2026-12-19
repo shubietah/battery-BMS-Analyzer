@@ -10,8 +10,10 @@ import bms_adapters as adapters
 import bms_diagnostics as diag
 import bms_profiles as p
 import bms_obi as obi
+import bms_dyson as dyson
 import bms_service as svc
 import hw_firmware as hw
+from read_until import Cancelled
 
 # Profiles that can run the documented TI cell-replacement service, and the service-table chip they use.
 SERVICE_CHIP = {p.DEFAULT: "bq40z50", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
@@ -60,6 +62,9 @@ class ProfileUI:
 
     def profile_changed(self):
         model = self.profile.get()
+        running = getattr(self, "searching", None)
+        if running:
+            running[1].set()
         self.reset_txt.config(state="normal")
         self.fw_target.set("Makita OBI" if model == p.MAKITA else "SMBus bridge")
         self.clear_faults()
@@ -69,7 +74,7 @@ class ProfileUI:
         for entry in (self.e_unseal, self.e_full, self.e_packid):
             entry.delete(0, "end")
         self.reset_sample()
-        self.identify_btn.config(state="disabled" if model in (p.CUSTOM, p.MAKITA, *p.OFFLINE) else "normal")
+        self.identify_btn.config(state="disabled" if model in (*p.NO_SBS, *p.OFFLINE) else "normal")
         self.legacy_service.pack_forget()
         self.alt_service.pack_forget()
         panel = self.legacy_service if model == p.DEFAULT else self.alt_service
@@ -80,7 +85,9 @@ class ProfileUI:
             child.destroy()
 
         def button(text, call):
-            ttk.Button(bar, text=text, command=call).pack(side="left", padx=2)
+            widget = ttk.Button(bar, text=text, command=call)
+            widget.pack(side="left", padx=2)
+            return widget
 
         if model == p.DEFAULT:
             note = "Use Device Control for existing BQ40Z50 credentials and Reset for the R4 decoder. For other packs select the exact controller here first."
@@ -90,10 +97,26 @@ class ProfileUI:
             self.obi_port = ttk.Combobox(bar, width=18)
             self.obi_port.pack(side="left")
             button("Ports", self.scan_obi)
-            button("Read LXT", self.run_obi)
+            self.obi_btn = button("Read LXT", self.run_obi)
             button("Clear errors after cell swap…", self.makita_clear)
             button("Demo", self.obi_demo)
             self.scan_obi()
+        elif model == p.DYSON_LINE:
+            note = ("Dyson V11 and V15. Wire a 3.3 V USB-serial adapter's RX pin (through 1 kΩ) to the pack's "
+                    "data pin and its GND to pack negative. Leave TX unconnected: the app only listens. Fit the pack "
+                    "to the vacuum, press Read Dyson, then pull the trigger or dock the vacuum. The read keeps "
+                    "listening until the pack answers, beeps once and stops. See Help → Service notes and docs/DYSON.md.")
+            self.dyson_port = ttk.Combobox(bar, width=18)
+            self.dyson_port.pack(side="left")
+            button("Ports", lambda: self.scan_ports(self.dyson_port))
+            self.dyson_btn = button("Read Dyson", self.run_dyson)
+            self.scan_ports(self.dyson_port)
+        elif model == p.DYSON_PIC:
+            note = ("Dyson V6, V7 and V8 have no data line. Read the PIC16LF1847 with a PICkit 3 or 4, powered from "
+                    "the pack's own cells (not from the PICkit), with EEPROM selected. Save the read as a HEX file, "
+                    "or copy the EEPROM bytes as text, then open it here. Nothing is written to the pack.")
+            button("Open PICkit EEPROM read…", self.dyson_eeprom)
+            button("LED codes", self.dyson_leds)
         elif model == p.CUSTOM:
             note = "Offline only. Export cell groups as UTF-8 CSV. First line cell,mV then one row per group, e.g. 1,3710. Use integers and consecutive group numbers."
             button("Import CSV", self.import_cells)
@@ -130,6 +153,10 @@ class ProfileUI:
                 scope = "Verify R4 before reading faults. Cell replacement service is on the Service tab."
             elif model == p.MAKITA:
                 scope = "OBI telemetry, plus Clear errors after a cell swap in BMS profiles."
+            elif model == p.DYSON_LINE:
+                scope = "Listen-only data line read: charge, runtime, charger and trigger. No writes or reset."
+            elif model == p.DYSON_PIC:
+                scope = "Decodes a PICkit read of the PIC EEPROM, plus LED codes. No writes or firmware flashing."
             elif model == p.CUSTOM:
                 scope = "Offline cell analysis only. No hardware or reset."
             elif model in p.OFFLINE:
@@ -166,6 +193,11 @@ class ProfileUI:
             if model == p.MAKITA:
                 add("OBI port and read…", self.show_profiles)
                 add("Demo", self.obi_demo)
+            elif model == p.DYSON_LINE:
+                add("Port and read…", self.show_profiles)
+            elif model == p.DYSON_PIC:
+                add("Open EEPROM read…", self.dyson_eeprom)
+                add("LED codes", self.dyson_leds)
             elif model == p.CUSTOM:
                 add("Import CSV", self.import_cells)
             elif model not in p.OFFLINE:
@@ -222,33 +254,97 @@ class ProfileUI:
             except OSError as exc:
                 messagebox.showerror("Report", str(exc))
 
-    def scan_obi(self):
+    def scan_ports(self, combo):
         ports, why = hw.list_ports()
-        self.obi_port["values"] = [item["port"] for item in ports]
+        combo["values"] = [item["port"] for item in ports]
         if why:
             self.profile_output(why)
 
+    def scan_obi(self):
+        self.scan_ports(self.obi_port)
+
+    def _until_found(self, source, button, label, work):
+        """Battery read rule: keep trying until a reading, then beep once, stop and show the data.
+        work(cancelled, on_wait) returns the report text. Pressing the button again stops the search."""
+        stop = threading.Event()
+        self.searching = (source, stop)
+        self.board_busy = True
+        button.config(text="Stop")
+        model = self.profile.get()
+        self.profile_output("Searching… Press Stop to cancel.")
+
+        def waiting(tries, why):
+            def show():
+                if self.searching and self.searching[1] is stop and self.profile.get() == model:
+                    self.profile_output("Searching • attempt %d\n%s\nPress Stop to cancel." % (tries, why))
+            self._post(show)
+
+        def worker():
+            found = False
+            try:
+                result = work(stop.is_set, waiting)
+                found = True
+            except Cancelled:
+                result = "Stopped. No reading was taken."
+            except Exception as exc:
+                result = "No reading. " + str(exc)
+
+            def finish():
+                self.board_busy = False
+                self.searching = None
+                try:
+                    button.config(text=label)
+                except tk.TclError:
+                    pass
+                if self.profile.get() == model:
+                    if found:
+                        self._notify_found()
+                    self.profile_output(result, source if found else None)
+            self._post(finish)
+        threading.Thread(target=worker, daemon=True).start()
+
     def run_obi(self):
+        if getattr(self, "searching", None):
+            return self.searching[1].set()
         port = self.obi_port.get().strip()
         if self.adapter or self.board_busy or not port:
             return messagebox.showinfo("Makita", "Disconnect the top adapter and select an idle OBI port.")
-        if not messagebox.askyesno("Makita", "Confirm a dedicated ArduinoOBI LXT fixture on " + port + "?"):
+        if not messagebox.askyesno("Makita", "Confirm a dedicated ArduinoOBI LXT fixture on " + port + "?\n\n"
+                                   "The read keeps asking until the pack answers, then beeps once, stops and "
+                                   "shows the data. Press Stop to cancel."):
             return
-        self.board_busy = True
-        self.profile_output("Reading LXT…")
-        def worker():
-            try:
-                result = port + "\n" + obi.read(port)
-                source = "obi:" + port
-            except Exception as exc:
-                source = None
-                result = "No valid LXT result. " + str(exc)
-            def finish():
-                self.board_busy = False
-                if self.profile.get() == p.MAKITA:
-                    self.profile_output(result, source)
-            self._post(finish)
-        threading.Thread(target=worker, daemon=True).start()
+        self._until_found("obi:" + port, self.obi_btn, "Read LXT",
+                          lambda cancelled, waiting: port + "\n" + obi.read_until(port, cancelled, waiting)[0])
+
+    def run_dyson(self):
+        if getattr(self, "searching", None):
+            return self.searching[1].set()
+        port = self.dyson_port.get().strip()
+        if self.adapter or self.board_busy or not port:
+            return messagebox.showinfo("Dyson", "Disconnect the top adapter and select the USB-serial port wired "
+                                       "to the pack's data line.")
+        if not messagebox.askyesno("Dyson", "Listen on %s at 115200 baud?\n\nOnly the adapter's RX (through 1 kΩ) "
+                                   "and GND go to the pack. The app never transmits. Fit the pack to the vacuum, then "
+                                   "pull the trigger or dock the vacuum. The read keeps listening until the pack "
+                                   "answers, then beeps once, stops and shows the data." % port):
+            return
+        self._until_found("dyson:" + port, self.dyson_btn, "Read Dyson",
+                          lambda cancelled, waiting: dyson.listen_until(port, cancelled, waiting))
+
+    def dyson_eeprom(self):
+        path = filedialog.askopenfilename(title="PICkit EEPROM read", filetypes=[
+            ("PICkit read", "*.hex *.HEX *.txt *.csv *.tsv *.bin *.BIN"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            data = dyson.load_eeprom(path)
+            self.profile_output("EEPROM read • " + os.path.basename(path) + "\n" + dyson.decode_eeprom(data),
+                                "eeprom")
+        except Exception as exc:
+            self.profile_output("Cannot read this file. " + str(exc))
+
+    def dyson_leds(self):
+        self.profile_output(dyson.LED_GUIDE)
 
     def makita_clear(self):
         port = self.obi_port.get().strip()
@@ -372,7 +468,7 @@ class ProfileUI:
         return True
 
     def identify_profile(self):
-        if self.profile.get() in (p.MAKITA, p.CUSTOM, *p.OFFLINE):
+        if self.profile.get() in (*p.NO_SBS, *p.OFFLINE):
             return messagebox.showinfo("Identification", "This profile does not use the SBS reader.")
         if not self.profile_ready() or not messagebox.askyesno("SBS", "Read DeviceName on a confirmed SBS 0x0B pack?"):
             return

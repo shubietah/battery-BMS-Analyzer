@@ -26,6 +26,7 @@ from profile_ui import ProfileUI
 from eeprom_ui import EEPROMUI
 from workbench_ui import Workbench
 import bms_obi as obi
+import bms_dyson as dyson
 import bms_profiles as profiles
 import bms_diagnostics as diagnostics
 import bms_service as svc
@@ -1069,9 +1070,10 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         ttk.Button(bar, text="Read all once", command=self.reg_once).pack(side="left", padx=2)
         self.reg_cont = tk.BooleanVar(value=False)
         self.reg_generation = 0
+        self.find_once = False   # Find battery: stop after the first full reading
         self.reg_cont.trace_add("write", self._reader_controls)
         self.presence = sbs_search.Presence()
-        ttk.Checkbutton(bar, variable=self.reg_cont, text="Continuous (every", command=self.reg_toggle).pack(side="left", padx=2)
+        ttk.Checkbutton(bar, variable=self.reg_cont, text="Continuous (every", command=self.reg_continuous).pack(side="left", padx=2)
         self.reg_every = ttk.Entry(bar, width=4)
         self.reg_every.insert(0, "3")
         self.reg_every.pack(side="left")
@@ -1113,6 +1115,11 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         if self.reg_cont.get() or not self.profile_ready():
             return
         self._reg_draw(sbs.read_all(self.adapter))
+
+    def reg_continuous(self):
+        """Registers → Continuous: live polling until stopped."""
+        self.find_once = False
+        self.reg_toggle()
 
     def reg_toggle(self):
         self.reg_generation += 1
@@ -1170,6 +1177,14 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
             if not current():
                 return release()
             self._reg_draw(sorted(rows,key=lambda row: row["cmd"]))
+            if self.find_once:
+                # Read rule: a full reading arrived, so stop and keep it on screen.
+                release()
+                self.reg_generation += 1
+                self.reg_cont.set(False)
+                self.sample.config(text=("SIMULATED" if isinstance(adapter,adapters.SimAdapter) else "Battery found")
+                                   + "  •  Read complete  •  " + time.strftime("%H:%M:%S"),foreground="#00756a")
+                return
             try:
                 delay = min(3600, max(1, float(self.reg_every.get())))
             except ValueError:
@@ -1705,7 +1720,8 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Service notes")
         t = tk.Text(f, wrap="word")
-        t.insert("1.0", pinout.CONNECTOR_HELP + "\n\n" + "-" * 60 + "\n\n" + svc.UNSEAL_HELP)
+        t.insert("1.0", pinout.CONNECTOR_HELP + "\n\n" + "-" * 60 + "\n\n" + svc.UNSEAL_HELP
+                 + "\n\n" + "-" * 60 + "\n\n" + dyson.SERVICE_NOTES)
         t.config(state="disabled")
         t.pack(fill="both", expand=True)
 
@@ -1788,6 +1804,12 @@ def main():
                 app.demo_profile()
                 if "Previous" not in app.reset_txt.get("1.0", "end"):
                     raise RuntimeError("Missing comparison for " + name)
+            if name == profiles.DYSON_PIC:
+                app.dyson_leds()
+                if "32 red blinks" not in app.profile_text.get("1.0", "end"):
+                    raise RuntimeError("Missing Dyson LED guide")
+            if name == profiles.DYSON_LINE and not hasattr(app, "dyson_port"):
+                raise RuntimeError("Missing Dyson port selector")
         app.profile.set(profiles.DEFAULT)
         notifications = []
         app._notify_found = lambda: notifications.append(True)
@@ -1811,8 +1833,9 @@ def main():
         root.after(60,done)
         root.mainloop()
         if (len(attempts) < 3 or notifications != [True] or app.adapter.writes or
-                len(app.reg_rows) != len(sbs.REGS) or app.fields["health"].cget("text") != "100.0 %"):
-            raise RuntimeError(f"Battery search failed: probes={len(attempts)}, alerts={len(notifications)}, rows={len(app.reg_rows)}, busy={app.reg_busy}")
+                len(app.reg_rows) != len(sbs.REGS) or app.fields["health"].cget("text") != "100.0 %"
+                or app.reg_cont.get() or "Read complete" not in app.sample.cget("text")):
+            raise RuntimeError(f"Battery search failed: probes={len(attempts)}, alerts={len(notifications)}, rows={len(app.reg_rows)}, busy={app.reg_busy}, live={app.reg_cont.get()}")
         app.disconnect()
         root.destroy()
         return
