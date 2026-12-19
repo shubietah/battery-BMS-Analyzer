@@ -102,6 +102,12 @@ diagrams above show an optional **wake supply** (dashed red/black wires):
   the `esp32:esp32` core) and verify on your hardware. The app only offers to flash images that exist in
   `firmware/dist/`.
 
+## ESP32-C3 power board (charge / discharge switching, separate image)
+
+A second ESP32-C3 can switch a CC/CV charger and a discharge load for **Charge & test → Charge / discharge**, as a
+low-cost alternative to SCPI instruments. It is its own firmware image (`power_esp32c3.bin`), not the SMBus bridge.
+Parts, wiring and safe first tests: [ESP32-POWER.md](ESP32-POWER.md).
+
 ## TI EV2400 / EV2300 (Windows only)
 
 ![EV2400 wiring](img/wiring_ev2400.svg)

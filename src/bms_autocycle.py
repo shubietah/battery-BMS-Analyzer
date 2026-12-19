@@ -13,7 +13,7 @@ PHASES = ["charge", "rest", "discharge", "rest", "charge"]
 
 class Autocycle:
     def __init__(self, psu, load, read_pack, cycles=1, charge_a=1.0, discharge_a=1.0, vmax_mv=16800, vmin_mv=12000,
-                 tmax_c=45.0, rest_s=7200, phase_max_s=6 * 3600, taper_ma=150, clock=None, read_fcc=None):
+                 tmax_c=45.0, rest_s=7200, phase_max_s=6 * 3600, taper_ma=150, clock=None, read_fcc=None, inst_fault=None):
         if not (1 <= int(cycles) <= 10):
             raise ValueError("cycles must be 1..10")
         if charge_a <= 0 or discharge_a <= 0:
@@ -25,6 +25,7 @@ class Autocycle:
         import time
         self.clock = clock or time.monotonic
         self.read_fcc = read_fcc
+        self.inst_fault = inst_fault   # optional callable -> text when the charge/discharge hardware has tripped
         self.seq = [p for _ in range(self.cycles) for p in PHASES]
         self.idx = -1
         self.state = "idle"            # idle | running | done | aborted
@@ -85,8 +86,13 @@ class Autocycle:
         if self.state != "running":
             return []
         now = self.clock()
-        pk = self.read_pack() or {}
         ev = []
+        if self.inst_fault and self.phase() != "rest":
+            why = self.inst_fault()
+            if why:
+                ev.append(self.stop("SAFETY STOP: power board tripped: %s" % why))
+                return ev
+        pk = self.read_pack() or {}
         alerts = core.check_limits(pk, {"vmax_mv": self.vmax_mv + 50, "tmax_c": self.tmax_c})
         if alerts:
             ev.append(self.stop("SAFETY STOP: " + "; ".join(alerts)))

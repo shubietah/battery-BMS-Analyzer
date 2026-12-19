@@ -38,6 +38,7 @@ import bms_diagnostics as diagnostics
 import bms_service as svc
 import bms_adapters as adapters
 import bms_scpi as scpi
+import bms_power as power
 import bms_sbs as sbs
 import sbs_search
 import bms_pinout as pinout
@@ -565,8 +566,8 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         self.scpi_kind = tk.StringVar(value="fake")
         ttk.Label(g, text="Transport:").grid(row=0, column=0, sticky="w")
         ttk.Combobox(g, textvariable=self.scpi_kind, width=10, state="readonly",
-                     values=["fake", "tcp", "serial"]).grid(row=0, column=1, padx=4)
-        ttk.Label(g, text="Target (host:port or port:baud):").grid(row=0, column=2, sticky="w")
+                     values=["fake", "tcp", "serial", "esp32"]).grid(row=0, column=1, padx=4)
+        ttk.Label(g, text="Target (host:port, port:baud, or the esp32 board's port):").grid(row=0, column=2, sticky="w")
         self.scpi_target = ttk.Entry(g, width=18)
         self.scpi_target.insert(0, "192.168.0.10:5025")
         self.scpi_target.grid(row=0, column=3, padx=4)
@@ -586,6 +587,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
             e.insert(0, dv)
             e.grid(row=i // 3, column=(i % 3) * 2 + 1, padx=4, pady=2)
             self.scpi_fields[k] = e
+        self._power_frame(f)
         wf = ttk.LabelFrame(f, text="Wake a sleeping pack (optional) — current-limited, uses the instrument above", padding=6)
         wf.pack(fill="x", pady=4)
         self.wk = {}
@@ -641,9 +643,10 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
             return
         if self.scpi_test and self.scpi_test.running:
             return
+        esp = self.scpi_kind.get() == "esp32"
         try:
             fld = {k: float(e.get()) for k, e in self.scpi_fields.items()}
-            tr = scpi.open_transport(self.scpi_kind.get(), self.scpi_target.get().strip())
+            tr = None if esp else scpi.open_transport(self.scpi_kind.get(), self.scpi_target.get().strip())
         except Exception as e:  # noqa: BLE001
             messagebox.showerror(APP, "Could not open the instrument:\n%s" % e)
             return
@@ -670,7 +673,14 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
                 except Exception:  # noqa: BLE001
                     d["cells_mv"] = []
                 return d
-        if self.scpi_mode.get() == "charge":
+        if esp:
+            if not self._power_confirm(self.scpi_mode.get(), fld):
+                return
+            try:
+                inst = self._esp_instrument(self.scpi_mode.get(), fld)
+            except Exception as e:  # noqa: BLE001
+                return messagebox.showerror(APP, "Power board not ready:\n%s" % e)
+        elif self.scpi_mode.get() == "charge":
             inst = scpi.Psu(tr, v_ceiling=fld["v_ceil"], i_ceiling=fld["i_ceil"])
         else:
             inst = scpi.Load(tr, i_ceiling=fld["i_ceil"])
@@ -746,6 +756,9 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         self.scpi_txt.see("end")
 
     def start_wake(self):
+        if self.scpi_kind.get() == "esp32":
+            return messagebox.showinfo(APP, "Wake needs a SCPI supply whose current the app can limit. The ESP32 power board only "
+                                       "switches a charger, so use a current-limited bench supply or the pack's OEM charger to wake a pack.")
         if self._reader_active():
             return messagebox.showinfo(APP,"Stop the battery reader first.")
         if not self.accepted.get():
@@ -786,6 +799,95 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         if self.scpi_test:
             self.scpi_test.stop()
         self.scpi_txt.insert("end", "stopped (output off)\n")
+
+    # ---- ESP32 power board (Transport = esp32): relay to a CC/CV charger + switched / constant-current load ----
+    def _power_frame(self, f):
+        pf = ttk.LabelFrame(f, text="ESP32 power board (Transport = esp32, Target = its serial port)", padding=6)
+        pf.pack(fill="x", pady=4)
+        self.pw_f = {}
+        for i, (k, label, dv) in enumerate([("vmin", "Pack minimum (mV)", "12000"), ("wd", "Board watchdog (s)", "2")]):
+            ttk.Label(pf, text=label).grid(row=0, column=i * 2, sticky="w")
+            e = ttk.Entry(pf, width=8)
+            e.insert(0, dv)
+            e.grid(row=0, column=i * 2 + 1, padx=4)
+            self.pw_f[k] = e
+        self.pw_load = tk.StringVar(value="resistor")
+        ttk.Label(pf, text="Load:").grid(row=0, column=4, sticky="w")
+        ttk.Combobox(pf, textvariable=self.pw_load, width=16, state="readonly",
+                     values=["resistor", "constant current"]).grid(row=0, column=5, padx=4)
+        ttk.Button(pf, text="Check board", command=self.power_check).grid(row=0, column=6, padx=2)
+        ttk.Button(pf, text="Clear trip", command=self.power_clear).grid(row=0, column=7, padx=2)
+        ttk.Label(pf, text="The board connects your current-limited CC/CV charger through a relay and switches a discharge load. "
+                  "Set the charger's current and voltage on the charger itself, at or below the ceilings above; the board "
+                  "cannot raise a current. It trips on its own (current, voltage, temperature, lost link) and stays off until "
+                  "Clear trip. The voltage ceiling is the board's maximum and the pack minimum is its discharge floor. "
+                  "Wiring and safe first tests: docs/ESP32-POWER.md.", wraplength=780, foreground="#92400e"
+                  ).grid(row=1, column=0, columnspan=8, sticky="w")
+        self.pboard = None
+        self.pboard_port = None
+
+    def _power_board(self):
+        port = self.scpi_target.get().strip()
+        if self.pboard and self.pboard_port == port:
+            return self.pboard
+        if self.pboard:
+            self.pboard.close()
+            self.pboard = None
+        self.pboard = power.open_board(port)
+        self.pboard_port = port
+        return self.pboard
+
+    def _esp_instrument(self, mode, fld):
+        pw = {k: float(e.get()) for k, e in self.pw_f.items()}
+        board = self._power_board()
+        wd = int(round(pw["wd"] * 1000))
+        if mode == "charge":
+            return power.EspCharger(board, fld["v_ceil"], fld["i_ceil"], int(pw["vmin"]), tmax_c=fld["tmax"], wd_ms=wd)
+        return power.EspLoad(board, fld["i_ceil"], int(pw["vmin"]), int(round(fld["v_ceil"] * 1000)), tmax_c=fld["tmax"],
+                             wd_ms=wd, cc=self.pw_load.get() == "constant current",
+                             load_fs_ma=board.info().get("load_fs", 5000))
+
+    def _power_confirm(self, mode, fld):
+        if mode == "charge":
+            what = ("Your CC/CV charger is set on its own knobs to at most %.2f A and a CV voltage at or below %.2f V, "
+                    "measured at its output" % (fld["set_a"], fld["v_ceil"]))
+        elif self.pw_load.get() == "constant current":
+            what = "The constant-current stage is fitted, with its heatsink and fan"
+        else:
+            what = ("The load resistor is sized so that pack voltage / resistance stays below %.2f A, on a heatsink"
+                    % fld["i_ceil"])
+        return messagebox.askyesno(APP, "%s through the ESP32 power board?\n\n- %s.\n- Fuses are fitted in PACK+, the charger "
+                                   "lead and the load lead.\n- The pack NTC is taped to the cells and the load NTC is on the heatsink.\n"
+                                   "- You stay with the pack and stop on heat or swelling.\n\nContinue?" % (mode.capitalize(), what))
+
+    def power_check(self):
+        if self.scpi_kind.get() != "esp32":
+            return messagebox.showinfo(APP, "Set Transport to esp32 and Target to the power board's serial port first.")
+        try:
+            b = self._power_board()
+            v, info, st = b.identify(), b.info(), b.status()
+        except Exception as e:  # noqa: BLE001
+            return messagebox.showerror(APP, "Power board not answering:\n%s" % e)
+        t = lambda x: "n/a" if x is None else "%.1f C" % x
+        n = lambda x: "n/a" if x is None else x
+        self.scpi_txt.insert("end", "power board %s v%d: shunt %d mOhm, max %d mV / %d mA, CC full scale %d mA\n"
+                             % (v["board"], v["version"], info.get("shunt_mohm", 0), info.get("vmax_abs", 0),
+                                info.get("imax_abs", 0), info.get("load_fs", 0)))
+        self.scpi_txt.insert("end", "  state %s, pack %s mV, %s mA, pack NTC %s, load NTC %s%s\n"
+                             % (st["state"], n(st["mv"]), n(st["ma"]), t(st["t_pack_c"]), t(st["t_load_c"]),
+                                (", tripped: " + power.trip_text(st["reason"])) if st["reason"] else ""))
+        self.scpi_txt.see("end")
+
+    def power_clear(self):
+        if self.scpi_test and self.scpi_test.running:
+            return messagebox.showinfo(APP, "Stop the running test first.")
+        if not self.pboard:
+            return messagebox.showinfo(APP, "Press Check board first.")
+        try:
+            self.pboard.clear()
+            self.scpi_txt.insert("end", "power board trip cleared (outputs stay off until the next start)\n")
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, str(e))
 
     # ---- Recover ----
     def _tab_recover(self, nb):
@@ -829,7 +931,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         options.pack(fill="x", pady=2)
         self.fw_target = tk.StringVar(value="SMBus bridge")
         ttk.Combobox(options, textvariable=self.fw_target, state="readonly", width=26,
-                     values=["SMBus bridge", "Makita OBI"]).pack(side="left")
+                     values=["SMBus bridge", "Makita OBI", "ESP32 power board"]).pack(side="left")
         self.old_nano = tk.BooleanVar(value=False)
         ttk.Checkbutton(options, text="Legacy Nano bootloader (57600)", variable=self.old_nano).pack(side="left")
         self.fw_board = tk.StringVar(value="uno")
@@ -838,7 +940,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         row.pack(fill="x", pady=6)
         ttk.Label(row, text="Board:").pack(side="left")
         ttk.Combobox(row, textvariable=self.fw_board, width=10, state="readonly",
-                     values=list(hwfw.BOARD_NAMES)).pack(side="left", padx=4)
+                     values=list(hwfw.ADAPTER_BOARDS)).pack(side="left", padx=4)
         ttk.Label(row, text="Port:").pack(side="left")
         self.fw_port_cb = ttk.Combobox(row, textvariable=self.fw_port, width=34)
         self.fw_port_cb.pack(side="left", padx=4)
@@ -901,7 +1003,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
             return self._fw_log("No bridge response. Check port, firmware selection and board.")
         bundled = (self.fw_man or {}).get("boards", {}).get(v["board"] or self.fw_board.get(), {}).get("version")
         st = hwfw.update_state(v["version"], bundled) if bundled else "unknown"
-        self._fw_log("Installed: bridge firmware v%d (%s). %s" % (v["version"], v["board"] or "board not reported",
+        self._fw_log("Installed: %s firmware v%d (%s). %s" % (v.get("firmware", "bridge"), v["version"], v["board"] or "board not reported",
                      {"update": "A newer bundled version (v%s) is available — flash to update." % bundled,
                       "up_to_date": "Up to date.", "newer": "Newer than this app's bundled firmware.",
                       "unknown": ""}[st]))
@@ -909,17 +1011,24 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
     def fw_flash(self):
         board, port = self.fw_board.get(), self._fw_port_name()
         target = self.fw_target.get()
+        if target == "ESP32 power board":
+            board = "esp32c3_power"           # its own image; the board is an ESP32-C3
         if self.adapter or self.board_busy or self.sc_running:
             return messagebox.showinfo(APP, "Stop scripts and disconnect the top adapter first.")
         ports, reason = hwfw.list_ports()
         if not port or not any(item["port"] == port for item in ports):
             return messagebox.showwarning(APP, reason or "Detect and select a connected serial port.")
         if target != "Makita OBI" and board not in (self.fw_man or {}).get("boards", {}):
-            return messagebox.showwarning(APP, "No SMBus bridge image for this board in this build.")
+            return messagebox.showwarning(APP, "No %s image for this board in this build." % target)
         if board == "esp32c3" and target == "SMBus bridge":
             if not messagebox.askyesno(APP, "Experimental ESP32-C3 bridge for 4 MB flash and native USB CDC. "
                                        "Confirm the exact chip, flash size and native USB port. "
                                        "The merged image replaces the bootloader and partition table. Continue?"):
+                return
+        if board == "esp32c3_power":
+            if not messagebox.askyesno(APP, "Power board image for an ESP32-C3 with 4 MB flash and native USB. Disconnect the "
+                                       "charger, the load and the pack from the board first. The merged image replaces the "
+                                       "bootloader and partition table. Continue?"):
                 return
         baud = 57600 if board == "uno" and self.old_nano.get() else None
         if (self.profile.get() == profiles.MAKITA) != (target == "Makita OBI"):
@@ -940,8 +1049,8 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
                     msg = obi.update(board, port, True, on_line=output, baud=baud)
                 else:
                     result = hwfw.flash_and_verify(self.fw_man, board, port, True, on_line=output, baud=baud)
-                    msg = ("Bridge verified v%d" % result["want"] if result["verified"] else
-                           "Bridge update unverified. Check the log and re-read the installed version.")
+                    msg = ("Firmware verified v%d" % result["want"] if result["verified"] else
+                           "Firmware update unverified. Check the log and re-read the installed version.")
             except Exception as exc:
                 msg = "Update incomplete or unverified. " + str(exc)
             def finish():
@@ -1438,8 +1547,13 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         try:
             v = {k: float(e.get()) for k, e in self.ac_f.items()}
             fld = {k: float(e.get()) for k, e in self.scpi_fields.items()}
-            psu = scpi.Psu(scpi.open_transport(self.scpi_kind.get(), self.scpi_target.get().strip()), v_ceiling=fld["v_ceil"], i_ceiling=fld["i_ceil"])
-            load = scpi.Load(scpi.open_transport(self.ac_kind.get(), self.ac_target.get().strip()), i_ceiling=fld["i_ceil"])
+            inst_fault = None
+            if self.scpi_kind.get() == "esp32":       # one ESP32 power board does both the charge and the discharge
+                psu, load = self._esp_instrument("charge", fld), self._esp_instrument("discharge", fld)
+                inst_fault = psu.fault
+            else:
+                psu = scpi.Psu(scpi.open_transport(self.scpi_kind.get(), self.scpi_target.get().strip()), v_ceiling=fld["v_ceil"], i_ceiling=fld["i_ceil"])
+                load = scpi.Load(scpi.open_transport(self.ac_kind.get(), self.ac_target.get().strip()), i_ceiling=fld["i_ceil"])
             ad = self.adapter
             def read_pack():
                 d = {"voltage_mv": ad.read_word(0x09), "current_ma": core.interpret(0x0A, ad.read_word(0x0A))["value"],
@@ -1451,7 +1565,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
                 return d
             self.ac = autocyc.Autocycle(psu, load, read_pack, cycles=int(v["cycles"]), charge_a=v["ca"], discharge_a=v["da"],
                                         vmax_mv=int(v["vmax"]), vmin_mv=int(v["vmin"]), tmax_c=fld["tmax"], rest_s=v["rest"] * 60,
-                                        read_fcc=lambda: ad.read_word(0x10))
+                                        read_fcc=lambda: ad.read_word(0x10), inst_fault=inst_fault)
             if not messagebox.askyesno(APP, "Start %d autocycle(s)? This can run for many hours and will charge and discharge the pack "
                                        "through your instruments within the limits shown. Stay with it." % self.ac.cycles):
                 return
@@ -1842,6 +1956,10 @@ def main():
         hwfw.verify_image(app.fw_man, "uno")
         if getattr(sys, "frozen", False) or "esp32c3" in app.fw_man["boards"]:
             hwfw.verify_image(app.fw_man, "esp32c3")
+        if getattr(sys, "frozen", False) or "esp32c3_power" in app.fw_man["boards"]:
+            hwfw.verify_image(app.fw_man, "esp32c3_power")
+        if not app.pw_f or app.scpi_kind.get() == "esp32":
+            raise RuntimeError("Power board controls missing")
         for board in obi.IMAGES:
             obi.image(board)
         app.switch_mode(1)

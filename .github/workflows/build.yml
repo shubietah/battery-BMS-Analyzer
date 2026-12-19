@@ -40,11 +40,14 @@ jobs:
           arduino-cli core install esp32:esp32@3.2.1 --additional-urls "$url"
           firmware/build_firmware.sh
           test -s firmware/dist/bridge_esp32c3.bin
+          test -s firmware/dist/power_esp32c3.bin
           python -I tests/test_bms.py
       - uses: actions/upload-artifact@v4
         with:
           name: bridge-images
-          path: firmware/dist/bridge_esp32c3.bin
+          path: |
+            firmware/dist/bridge_esp32c3.bin
+            firmware/dist/power_esp32c3.bin
           if-no-files-found: error
 
   binaries:
