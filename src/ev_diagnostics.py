@@ -64,7 +64,7 @@ class DeterministicSimulator:
         payload = struct.pack(">4H", *groups)
         body = bytes([4, 0, len(payload)]) + payload
         checksum = (-sum(body)) & 0xffff
-        frame = b"\\xdd" + body + struct.pack(">H", checksum) + b"\\x77"
+        frame = bytes([0xdd]) + body + struct.pack(">H", checksum) + bytes([0x77])
         decoded = ev_links.decode(ev_links.JBD, frame, 4)
         return Sample(self.job, self.profile, 1700000000.0+t, decoded, -8.0-t%2,
                       62.0, (24.0+t%3, 25.0), 0 if self.repaired else 2,
