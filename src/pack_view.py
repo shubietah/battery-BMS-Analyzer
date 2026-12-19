@@ -17,8 +17,10 @@ GROUPS = [
         ("DesignVoltage","Rated voltage"),("CycleCount","Cycles")]),
     ("Cell readings",[(f"Cell{i}Voltage",f"Cell {i}") for i in range(1,5)]+[("spread","Spread")])
 ]
-METRICS = [("Voltage","Voltage",BLUE), ("Current","Current",INK), ("Temperature","Temperature","#974814"),
-           ("RelativeStateOfCharge","Charge",TEAL), ("health","Health est.",BLUE)]
+LIVE = [("Voltage","Voltage"),("Current","Current"),("AverageCurrent","Avg. current"),
+        ("Temperature","Temp."),("AbsoluteStateOfCharge","Absolute SOC")]
+CHARGE = [("ChargingVoltage","Requested V"),("ChargingCurrent","Requested I"),
+          ("RunTimeToEmpty","Runtime"),("AverageTimeToFull","Time to full"),("MaxError","Max error")]
 
 
 def values(rows):
@@ -34,7 +36,11 @@ def values(rows):
             continue
         if name == "RelativeStateOfCharge" and not 0 <= v <= 100:
             continue
+        if name == "AbsoluteStateOfCharge" and v > 100:
+            continue
         unit = row["unit"]
+        if unit == "minutes":
+            unit = "min"
         if unit == "mAh":
             unit = "raw" if mode is None else ("×10 mWh" if mode & 0x8000 else "mAh")
         if unit in ("number","count","d-m-y"):
@@ -63,29 +69,16 @@ class PackView:
         nb.add(page,text="Summary")
         tools = ttk.Frame(page)
         tools.pack(fill="x",pady=(0,4))
-        ttk.Button(tools,text="Read once",style="Accent.TButton",command=self.do_read).pack(side="left")
-        self.live_btn = ttk.Button(tools,text="Start reading",command=self.toggle_live)
-        self.live_btn.pack(side="left",padx=4)
-        ttk.Button(tools,text="Registers",command=lambda:nb.select(self.register_page)).pack(side="left")
+        self.live_btn = ttk.Button(tools,text="Find battery",style="Accent.TButton",command=self.toggle_live)
+        self.live_btn.pack(side="left")
+        self.single_btn = ttk.Button(tools,text="Read once",command=self.do_read)
+        self.single_btn.pack(side="left",padx=4)
+        self.sound = tk.BooleanVar(value=True)
+        ttk.Checkbutton(tools,text="Beep",variable=self.sound).pack(side="left",padx=5)
         ttk.Button(tools,text="Laptop pinout",command=self.open_laptop).pack(side="left",padx=4)
         self.sample = ttk.Label(tools,foreground=SLATE)
         self.sample.pack(side="right",padx=4)
         self.fields,self.bars = {},{}
-        grid = ttk.Frame(page)
-        grid.pack(fill="x")
-        for i,(key,title,color) in enumerate(METRICS):
-            grid.columnconfigure(i,weight=1,uniform="metric")
-            card = tk.Frame(grid,bg="white",padx=10,pady=6)
-            card.grid(row=0,column=i,sticky="nsew",padx=3,pady=3)
-            tk.Label(card,text=title,bg="white",fg=SLATE).pack(anchor="w")
-            field = tk.Label(card,bg="white",fg=color,font=("TkDefaultFont",15,"bold"))
-            field.pack(anchor="w")
-            self.fields[key] = field
-            if key in ("health","RelativeStateOfCharge"):
-                bar = tk.Canvas(card,bg="#e6edf4",height=6,width=40,highlightthickness=0)
-                bar.pack(fill="x",pady=(3,0))
-                self.bars[key] = bar
-                bar.bind("<Configure>",lambda e:self.draw_bars())
         bottom = tk.Frame(page,bg="#dceaf2",padx=9,pady=5)
         bottom.pack(side="bottom",fill="x",padx=3,pady=(3,0))
         tk.Label(bottom,text="SBS status",bg="#dceaf2",fg=INK,font=("TkDefaultFont",10,"bold")).pack(side="left")
@@ -93,20 +86,42 @@ class PackView:
         self.fields["flags"].pack(side="left",padx=9)
         blocks = ttk.Frame(page)
         blocks.pack(fill="both",expand=True)
-        blocks.rowconfigure(0,weight=1)
-        for i,(title,items) in enumerate(GROUPS):
-            blocks.columnconfigure(i,weight=1,uniform="group")
-            panel = tk.Frame(blocks,bg="white",padx=10,pady=5)
-            panel.grid(row=0,column=i,sticky="nsew",padx=3,pady=3)
+        blocks.rowconfigure((0,1),weight=1,uniform="pair")
+        for col,weight in enumerate((10,10,10,7)):
+            blocks.columnconfigure(col,weight=weight,uniform="group")
+
+        def group(column,row,title,items,span=1):
+            panel = tk.Frame(blocks,bg="white",padx=6,pady=3)
+            panel.grid(row=row,column=column,rowspan=span,sticky="nsew",padx=2,pady=2)
             panel.columnconfigure(1,weight=1)
-            tk.Label(panel,text=title,bg="white",fg=TEAL,font=("TkDefaultFont",11,"bold")).grid(row=0,column=0,columnspan=2,sticky="w",pady=3)
+            tk.Label(panel,text=title,bg="white",fg=TEAL,font=("TkDefaultFont",10,"bold")).grid(row=0,column=0,columnspan=2,sticky="w",pady=2)
             for j,(key,label) in enumerate(items,1):
                 panel.rowconfigure(j,weight=1)
-                shade = "#f1f6fa" if j%2 else "white"
-                tk.Label(panel,text=label,anchor="w",bg=shade,fg=SLATE,padx=5).grid(row=j,column=0,sticky="nsew")
-                field = tk.Label(panel,bg=shade,fg=INK,anchor="e",width=1,padx=5,font=("TkDefaultFont",10,"bold"))
+                shade = "#eff5f9" if j%2 else "white"
+                tk.Label(panel,text=label,anchor="w",bg=shade,fg=SLATE,padx=3).grid(row=j,column=0,sticky="nsew")
+                field = tk.Label(panel,bg=shade,fg=INK,anchor="e",width=1,padx=3,font=("TkDefaultFont",10,"bold"))
                 field.grid(row=j,column=1,sticky="nsew")
                 self.fields[key] = field
+        group(0,0,"Live data",LIVE)
+        group(0,1,"Charge & runtime",CHARGE)
+        group(1,0,*GROUPS[0])
+        group(1,1,*GROUPS[1])
+        group(2,0,*GROUPS[2])
+        self.cells_chart = tk.Canvas(blocks,bg="white",height=95,width=100,highlightthickness=0)
+        self.cells_chart.grid(row=1,column=2,sticky="nsew",padx=2,pady=2)
+        self.cells_chart.bind("<Configure>",lambda _:self.draw_bars())
+        rail = tk.Frame(blocks,bg="white")
+        rail.grid(row=0,column=3,rowspan=2,sticky="nsew",padx=2,pady=2)
+        rail.rowconfigure(2,weight=1)
+        for i,(key,title,color,desc) in enumerate((("RelativeStateOfCharge","SOC",TEAL,"Charge"),("health","SOH",BLUE,"Estimate"))):
+            rail.columnconfigure(i,weight=1,uniform="bar")
+            tk.Label(rail,text=title,bg="white",fg=INK,font=("TkDefaultFont",11,"bold")).grid(row=0,column=i,pady=(9,0))
+            self.fields[key] = tk.Label(rail,bg="white",fg=color,font=("TkDefaultFont",11,"bold"))
+            self.fields[key].grid(row=1,column=i)
+            bar = self.bars[key] = tk.Canvas(rail,bg="white",width=45,height=90,highlightthickness=0)
+            bar.grid(row=2,column=i,sticky="nsew",pady=4)
+            bar.bind("<Configure>",lambda _:self.draw_bars())
+            tk.Label(rail,text=desc,bg="white",fg=SLATE,font=("TkDefaultFont",9)).grid(row=3,column=i,pady=(0,8))
         self.show_sample([])
 
     def open_laptop(self):
@@ -125,16 +140,37 @@ class PackView:
     def do_read(self):
         if self.offline_profile():
             return self.show_profiles()
-        if not self.reg_cont.get() and self.profile_ready():
+        if not self.reg_cont.get():
             self.reg_once()
 
     def draw_bars(self):
         for key,bar in self.bars.items():
             bar.delete("all")
             text = self.fields[key].cget("text")
-            if text.endswith("%"):
-                length = min(100,float(text.split()[0])) * bar.winfo_width()/100
-                bar.create_rectangle(0,0,length,6,fill=TEAL if key!="health" else BLUE,outline="")
+            pct = min(100,float(text.split()[0])) if text.endswith("%") else 0
+            mid = bar.winfo_width()/2
+            w = min(21,mid-6)
+            step = max(1,(bar.winfo_height()-8)/20)
+            color = TEAL if key!="health" else BLUE
+            for i in range(20):
+                y = 4+(19-i)*step
+                bar.create_rectangle(mid-w,y,mid+w,y+step-1,fill="#e3ecf2",outline="")
+                fill = min(1,max(0,pct/5-i))
+                if fill:
+                    bar.create_rectangle(mid-w,y+(step-1)*(1-fill),mid+w,y+step-1,fill=color,outline="")
+        chart = self.cells_chart
+        chart.delete("all")
+        w,h = chart.winfo_width(),chart.winfo_height()
+        chart.create_text(9,15,text="Cell voltage  /  mV",anchor="w",fill=TEAL,font=("TkDefaultFont",10,"bold"))
+        readings = [self.fields[f"Cell{i}Voltage"].cget("text") for i in range(1,5)]
+        levels = [int(r.split()[0]) if r.endswith("mV") else 0 for r in readings]
+        scale = max(4500,*levels)
+        for i,mv in enumerate(levels):
+            y = 28+(h-28)*(i+.5)/4
+            chart.create_text(9,y,text=f"C{i+1}",anchor="w",fill=SLATE)
+            chart.create_rectangle(35,y-4,w-12,y+4,fill="#e3ecf2",outline="")
+            if mv:
+                chart.create_rectangle(35,y-4,35+(w-47)*mv/scale,y+4,fill="#3685ab",outline="")
 
     def show_sample(self,rows):
         result = values(rows)
@@ -148,14 +184,20 @@ class PackView:
         else:
             source = "SIMULATED" if isinstance(self.adapter,SimAdapter) else "SBS"
             msg = source+"  •  "+time.strftime("%H:%M:%S")+("  •  No data" if not result else "")
-        self.sample.config(text=msg)
+        if rows and self.reg_cont.get():
+            msg = ("SIMULATED" if isinstance(self.adapter,SimAdapter) else "Battery found") + "  •  Live  •  " + time.strftime("%H:%M:%S")
+        self.sample.config(text=msg,foreground=TEAL if rows and self.reg_cont.get() else SLATE)
 
     def _laptop_tab(self,nb):
         f = self.laptop_page = ttk.Frame(nb,padding=10)
         nb.add(f,text="Laptop connectors")
         bar = ttk.Frame(f)
         bar.pack(fill="x")
-        self.pack_pick = ttk.Combobox(bar,width=38,state="readonly")
+        self.filter_part = tk.StringVar()
+        ttk.Label(bar,text="Filter").pack(side="left")
+        ttk.Entry(bar,textvariable=self.filter_part,width=14).pack(side="left",padx=4)
+        self.filter_part.trace_add("write",lambda *_:self.reload_packs())
+        self.pack_pick = ttk.Combobox(bar,width=32,state="readonly")
         self.pack_pick.pack(side="left")
         self.pack_pick.bind("<<ComboboxSelected>>",self.draw_connector)
         self.reverse = tk.BooleanVar()
@@ -171,8 +213,10 @@ class PackView:
         self.reload_packs()
 
     def reload_packs(self):
-        self.pack_rows = pins.load_pinouts()
-        self.pack_pick["values"] = ["Select an exact pack • no universal pinout"] + [
+        needle = pins._norm(self.filter_part.get())
+        self.pack_rows = [r for r in pins.load_pinouts() if needle in pins._norm(r["brand"]+r["part"]+r["note"])]
+        self.pack_rows.sort(key=lambda r:(r["brand"].casefold(), r["part"].casefold()))
+        self.pack_pick["values"] = [f"Select pack   •   {len(self.pack_rows)} records"] + [
             f"{r['brand']}   {r['part']}   ({r['pins']} pin)   {r['source']}" for r in self.pack_rows]
         self.pack_pick.current(0)
         self.draw_connector()
@@ -214,6 +258,8 @@ class PackView:
                     c.create_text(x,84,text=sym,fill="white",font=("TkDefaultFont",13,"bold"))
                 c.create_text(w/2,129,text="− Ground     + Pack voltage     D Data     C Clock     T Temperature     E Enable     X Gap     ? Unknown",fill=INK)
                 info.insert("end",r["note"]+"\n")
+                if "TC030" in r["part"]:
+                    info.insert("end","Conflicting 8 and 9 contact reports for Dell TC030. Do not use without exact revision confirmation.\n","warning")
                 if "9T119" in r["part"]:
                     info.insert("end","Conflicting records for Dell 9T119. Confirm the revision before use.\n","warning")
                 info.insert("end","\n".join(p["warnings"] or [pins.hookup(p)]))

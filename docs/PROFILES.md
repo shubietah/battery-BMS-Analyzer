@@ -86,3 +86,13 @@ python -I tests/test_profiles.py
 * [USB-ISS](https://www.robot-electronics.co.uk/files/usb-iss-documentation.pdf) and [CP2112](https://www.silabs.com/documents/public/data-sheets/cp2112-datasheet.pdf)
 * [OBI hardware and circuit](https://openbatteryinformation.github.io/setup.html) and [ESP32-C3 native USB](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-guides/usb-serial-jtag-console.html)
 * Laptop database sources are recorded in data/pinouts.txt. Entries are unverified. Dell 9T119 has conflicting community records.
+
+### Laptop connector sources added in 1.1.3
+
+Use Help → Laptop connectors and filter by brand, part or model. These are partial reference maps. Symbols describe signals in source numbering order. They do not establish viewing direction or compatibility. Unlisted positions remain unknown. Control contacts in the Creeson table were omitted because its notation differs from this app. Conflicting PA3534U mappings were excluded. Review Dell 9T119 and TC030 against the exact pack revision.
+
+* [Creeson connector reference](https://www.laptopu.ro/wp-content/uploads/wpforo/default_attachments/1612006850-laptopS-PINOUT.pdf)
+* [PackProbe contributor reports](https://powercartel.com/projects/packprobe/battery-connection/)
+* [HP BK03XL correction](https://www.laptopu.ro/community/pinouts-for-hp-batteries/hp-laptop-battery-bk03xl-battery-pack-hstnn-ub7g-916811-855-battery-pinout-correction/)
+* [Clevo P650BAT-4](https://www.laptopu.ro/community/laptop-battery-chip-reset-and-repair/clevo-battery-p650bat-4-pinout-needed-to-connect-to-nlba/)
+* [Apple A1493](https://www.laptopu.ro/community/pinouts-for-apple-batteries/pinout-request-for-a1493-battery/)

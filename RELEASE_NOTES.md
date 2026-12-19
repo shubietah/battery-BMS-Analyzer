@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.1.2
+# Shubietah Battery BMS Analyzer 1.1.3
 
 Experimental desktop release. Physical adapters and battery packs have not been validated.
 
@@ -12,6 +12,12 @@ Experimental desktop release. Physical adapters and battery packs have not been 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
 
 ## What changed
+
+* In Battery Info → Summary, choose Find battery after connecting a verified SBS fixture. Two consistent replies start live readings with a single optional beep. A lost response clears readings and resumes searching. This feature cannot identify safe connector pins.
+* Bench view adds vertical SOC and estimated SOH bars and a cell voltage comparison. Five main tabs group related tools. Find Reset under Device Control.
+* Filter 81 community laptop connector records, including 60 additions. Review the source notes before use. See docs/PROFILES.md for references.
+
+## Earlier features
 
 * Versioned desktop with a new SBS dashboard, single or continuous reads, pack identity, cell spread and health estimate.
 * USB setup for Windows and Linux with inventory, vendor links, platform instructions and an optional Linux CP2112 access rule. Vendor driver installation is separate.

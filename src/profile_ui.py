@@ -24,7 +24,6 @@ class ProfileUI:
         self.controller.pack(side="left", padx=6)
         self.identify_btn = ttk.Button(top, text="Identify SBS device", command=self.identify_profile)
         self.identify_btn.pack(side="left")
-        ttk.Button(top, text="BMS profiles", command=self.show_profiles).pack(side="left", padx=4)
 
     def show_profiles(self):
         self.main_nb.select(self.info_nb)
@@ -251,7 +250,7 @@ class ProfileUI:
                 self.profile_output("No cell result. " + str(exc))
 
     def profile_ready(self, polling=False):
-        if not self._need_adapter():
+        if not self._need_adapter(polling=polling):
             return False
         if (self.sc_running or self.monitoring or (self.reg_cont.get() and not polling) or self.board_busy
                 or getattr(self.scpi_test, "running", False) or getattr(self.ac, "state", "") == "running"

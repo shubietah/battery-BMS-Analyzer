@@ -31,3 +31,67 @@ HP ; SR04XL (HP OMEN) ; 8 ; +1,C3,D4,-8 ; laptopu.ro community, unverified - onl
 Dell ; 9T119 ; 8 ; -1,T3,T4,D6,C7,+8 ; laptopu.ro community, unverified - differs from the PackProbe row; pins 3 and 4 were posted as a group
 Asus ; A32-F82 ; 9 ; -1,T3,D4,C5,E6,E7,+9 ; laptopu.ro community, unverified - posted correction: 6 and 7 are CONT1/CONT2 system-present lines (to ground), 3 is a thermistor
 Acer ; AS09C71 ; 8 ; -1,D3,C4,T6,+8 ; laptopu.ro community, unverified
+# Additional references. Signal numbers only. No unlisted pins or control contacts inferred.
+# Creeson: https://www.laptopu.ro/wp-content/uploads/wpforo/default_attachments/1612006850-laptopS-PINOUT.pdf
+# PackProbe comments: https://powercartel.com/projects/packprobe/battery-connection/
+# NLBA: source links in docs/PROFILES.md
+Acer ; AS07B42 ; 7 ; +1,C4,D5,-7 ; Creeson, unverified.
+Acer ; AS07B31 ; 7 ; +1,C4,D5,-7 ; Creeson, unverified.
+Acer ; BTP-82M ; 8 ; +1,D4,C5,X7,-8 ; Creeson, unverified.
+Asus ; A42-A4 ; 8 ; -1,C4,D5,+8 ; Creeson, unverified.
+Asus ; A42-G73SW ; 9 ; +1,C5,D6,-9 ; Creeson, unverified.
+Asus ; A32-U8 ; 9 ; -1,D4,C5,+9 ; Creeson, unverified.
+Asus ; A32-U80 ; 9 ; -1,D4,C5,+9 ; Creeson, unverified.
+Asus ; A42-K52 ; 9 ; -1,D4,C5,+9 ; Creeson, unverified.
+Asus ; A42-G75 ; 9 ; -1,D4,C5,+9 ; Creeson, unverified.
+Asus ; A41-A3 ; 9 ; -1,X2,C5,D6,+9 ; Creeson, unverified.
+Asus ; A42-A3 ; 9 ; -1,X2,C5,D6,+9 ; Creeson, unverified.
+Asus ; A42-A6 ; 9 ; -1,X2,C5,D6,+9 ; Creeson, unverified.
+Asus ; A32-W7 ; 7 ; +1,C3,D4,X6,-7 ; Creeson, unverified.
+Asus ; A32-S5 ; 7 ; -1,X2,D4,C5,+7 ; Creeson, unverified.
+HP ; HSTNN-CB1Q ; 6 ; -1,C4,D5,+6 ; Creeson, unverified.
+Lenovo ; 42T4504 ; 8 ; +1,X3,C4,D5,-8 ; Creeson, unverified.
+Lenovo ; L10S6F01 ; 8 ; +1,C4,D5,-8 ; Creeson, unverified.
+Lenovo ; L10S6Y02 ; 8 ; +1,C4,D5,-8 ; Creeson, unverified.
+Lenovo ; L10P6F01 ; 8 ; +1,C4,D5,-8 ; Creeson, unverified.
+Lenovo ; L10C6F01 ; 8 ; +1,C4,D5,-8 ; Creeson, unverified.
+MSI ; MS-U100-6 ; 9 ; +1,C5,D6,-9 ; Creeson, unverified.
+MSI ; MS-U100H-9 ; 9 ; +1,C5,D6,-9 ; Creeson, unverified.
+MSI ; BTYS11 ; 9 ; +1,C5,D6,-9 ; Creeson, unverified.
+Samsung ; AA-PB9NS6B ; 8 ; -1,D5,C6,+8 ; Creeson, unverified.
+Samsung ; SSB-V20CLS ; 5 ; +1,C2,D3,-5 ; Creeson, unverified.
+Sony ; VGP-BPS8 ; 7 ; +1,D3,C4,-7 ; Creeson, unverified.
+Sony ; VGP-BPS21B ; 7 ; +1,D3,C4,-7 ; Creeson, unverified.
+Sony ; VGP-BPS13/S ; 7 ; +1,D3,C4,-7 ; Creeson, unverified.
+Toshiba ; PA3420U ; 5 ; -1,D2,C3,+5 ; Creeson, unverified.
+Toshiba ; PA3450U ; 5 ; -1,D2,C3,+5 ; Creeson, unverified.
+Toshiba ; PA3431U ; 7 ; -1,C2,D3,+7 ; Creeson, unverified.
+Toshiba ; PA3395U ; 7 ; -1,C2,D3,+7 ; Creeson, unverified.
+Toshiba ; PA3166U ; 7 ; -1,C2,D3,+7 ; Creeson, unverified.
+Toshiba ; PA3250U ; 9 ; -1,C3,D4,+9 ; Creeson, unverified.
+Toshiba ; PA3383U ; 9 ; -1,C3,D4,+9 ; Creeson, unverified.
+Toshiba ; PA3634U ; 9 ; -1,C3,D4,+9 ; Creeson, unverified.
+Toshiba ; PA3593U ; 9 ; -1,C3,D4,+9 ; Creeson, unverified.
+Toshiba ; PA3536U ; 9 ; -1,C3,D4,+9 ; Creeson, unverified.
+Toshiba ; PA3615U ; 9 ; -1,C3,D4,+9 ; Creeson, unverified.
+Toshiba ; PA3257U ; 7 ; +1,X2,C3,D4,-7 ; Creeson, unverified.
+Toshiba ; PA3369U ; 7 ; +1,X2,C3,D4,-7 ; Creeson, unverified.
+Toshiba ; PA3384U ; 8 ; -1,D4,C5,X7,+8 ; Creeson, unverified.
+Toshiba ; PA3382U ; 8 ; -1,D4,C5,X7,+8 ; Creeson, unverified.
+Toshiba ; PA3098U ; 8 ; +1,D5,C6,X7,-8 ; Creeson, unverified.
+Toshiba ; PA3209U ; 8 ; +1,D5,C6,X7,-8 ; Creeson, unverified.
+Toshiba ; PA3210U ; 8 ; +1,D5,C6,X7,-8 ; Creeson, unverified.
+Toshiba ; PA3451U ; 8 ; -1,C2,D3,X7,+8 ; Creeson, unverified.
+Toshiba ; PA3451UH ; 8 ; -1,C2,D3,X7,+8 ; Creeson, unverified.
+Toshiba ; PA3465U ; 8 ; -1,C2,D3,X7,+8 ; Creeson, unverified.
+Toshiba ; PA3465UH ; 8 ; -1,C2,D3,X7,+8 ; Creeson, unverified.
+Apple ; A1281 ; 5 ; -1,D3,C4,+5 ; PackProbe comments, unverified.
+Asus ; A32-K55 ; 9 ; +1,+2,C5,D6,-8,-9 ; PackProbe comments, unverified.
+Lenovo ; L11P6R01 ; 8 ; +1,+2,X3,C4,D5,T6,-7,-8 ; PackProbe comments, unverified.
+Lenovo ; 45N1037 ; 8 ; +1,+2,X3,C4,D5,T6,-7,-8 ; PackProbe comments, unverified. Implausible cell voltages reported.
+Dell ; T54FJ ; 9 ; -1,-2,-5,D6,C7,+8,+9 ; PackProbe comments, unverified.
+HP ; CI03XL ; 8 ; +1,+2,D3,C4,-6,-7,-8 ; PackProbe comments, unverified.
+HP ; ZZ08 ; 6 ; -1,D2,C3,+6 ; PackProbe comments, unverified. HSTNN-OB89
+Clevo ; P650BAT-4 ; 8 ; +1,+2,C4,D5,-7,-8 ; NLBA forum, unverified.
+Apple ; A1493 ; 9 ; -1,D5,C6,+9 ; NLBA forum, unverified. Presence contact omitted.
+HP ; BK03XL ; 8 ; +1,C3,D4,-8 ; NLBA forum, unverified. HSTNN-UB7G / 916811-855. Reported clock/data correction. Confirm independently.
