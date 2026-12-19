@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.1.3
+# Shubietah Battery BMS Analyzer 1.2.0
 
 Experimental desktop release. Physical adapters and battery packs have not been validated.
 
@@ -11,13 +11,30 @@ Experimental desktop release. Physical adapters and battery packs have not been 
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
 
-## What changed
+## What changed in 1.2.0
+
+* **New layout.** A menu on the left replaces the two rows of tabs: Home, Connect, Diagnose (read-only), Service (writes), Charge & test, Files and Reference. Home has three shortcuts (Diagnose a pack, Service after cell swap, Charge / capacity test), status chips show cell spread, lock state and PF state, and Diagnosis gives a plain verdict with the next step. Reports are saved to a job folder per pack (Documents/Shubietah BMS jobs).
+* **Cell replacement wizard** (Service → Cell replacement), one six-step flow for every supported pack: identify, pre-checks (cells ≥ 3.0 V and within 50 mV, 0–45 °C), confirm (Authorised tick and typed serial), run, reseal, test. Each step is read back before the next.
+* **TI gauges: unseal → full access → clear PF → reset → reseal → test** for bq40z50-R1/R4, bq4050, bq40z80 and bq78350-R1 (default or your own key), bq30z554-R1 (HMAC with your own key; TI prints no default), bq28z610 and bq78z100 (I²C AltManufacturerAccess, your own key). Sources per chip are in docs/CELL-SERVICE.md. bq28z620, bq3060, bq20z, Sanyo, Renesas, Milwaukee, DeWalt, Bosch and Ryobi stay reference only.
+* **Makita LXT clear errors** after a cell swap through an ArduinoOBI adapter (test mode, reset error, lock state read back).
+* **Dyson V6 / V7 / V8 lockout clear** (stock PIC16LF1847 firmware): the app checks a PICkit 3/4 EEPROM read and makes a backup plus a patched EEPROM-only HEX; you write it with the PICkit and open the verify read. Wiring and a per-programmer guide are in docs/HARDWARE.md.
+* **Live pinout finder** (Summary → Pinout finder): read-only, you type the pad voltages, it offers only plausible SDA/SCL pairs, refuses writes and locks after two matching SBS reads.
+* **Bridge firmware v4** (Uno hex and ESP32-C3 image) adds the write paths the service needs: SMBus word to 0x0B/0x00, 20-byte block to 0x0B/0x2F and I²C word to 0x55/0x3E.
+
+Authorised servicing only: a pack you own or are authorised to repair, after the faulty cells were replaced. Clearing a flag does not fix a blown fuse, FET or AFE. Bench-test every serviced pack.
+
+## Validation
+
+All 8 test suites pass (simulator, service, wizard, pinout finder, Dyson, diagnostics, profiles, bench). None of the 1.2.0 write paths has been tested on a real adapter or pack yet.
+
+## Changes in 1.1.3
+
 
 * In Battery Info → Summary, choose Find battery after connecting a verified SBS fixture. Two consistent replies start live readings with a single optional beep. A lost response clears readings and resumes searching. This feature cannot identify safe connector pins.
 * Bench view adds vertical SOC and estimated SOH bars and a cell voltage comparison. Five main tabs group related tools. Find Reset under Device Control.
 * Filter 81 community laptop connector records, including 60 additions. Review the source notes before use. See docs/PROFILES.md for references.
 
-## Validation
+### Validation (1.1.3)
 
 The simulator test covered a missing response, initial detection, loss of contact and recovery. The alert fired once per acquisition. Physical USB adapters, battery connectors and speaker output still require bench verification.
 
