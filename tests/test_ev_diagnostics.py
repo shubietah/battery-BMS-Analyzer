@@ -73,7 +73,7 @@ class DiagnosticsTests(unittest.TestCase):
     def test_export_fidelity(self):
         s = d.DeterministicSimulator().read()
         data = d.export_csv([s])
-        self.assertIn("SIMULATED-NO-DEVICE-PACKET", data)
+        self.assertIn(s.raw_hex, data)\n        self.assertTrue(bytes.fromhex(s.raw_hex).startswith(bytes([0xdd, 4, 0, 8])))
         self.assertEqual(data.count("\n"), 5)
         self.assertIn("G003,3510", data)
 
