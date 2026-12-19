@@ -4,7 +4,7 @@
 - Base default branch: `f058ed9576f6f226ca474d29539e4bf476c8ffce`.
 - Branch: `feature/ev-live-simulator-diagnostics`. Legacy `src/bms_core.py`, adapters, service functions and `src/bms_app.py` are untouched.
 - The existing 22 numbered EV pages are retained. This milestone extends pages 03, 11 and 20; other pages remain at their existing maturity.
-- GitHub repository tree, EV files, source register, tests and CI were inspected via GitHub connector. The sandbox cannot clone from github.com (DNS unavailable). Baseline tests were therefore NOT executed locally before modifications; CI validation is requested on the PR. Do not interpret CI green as hardware validation.
+- GitHub repository tree, EV files, source register, tests and CI were inspected via GitHub connector. The sandbox cannot clone from github.com (DNS unavailable). Baseline tests were therefore NOT executed locally before modifications; CI validation is requested on the PR. Initial CI surfaced a simulator checksum error; commit 8052752 adjusts it to the existing JBD decoder checksum scope, pending verification. Do not interpret CI green as hardware validation.
 
 ## Implemented (software only)
 - `src/ev_diagnostics.py`: immutable timestamped samples with provenance, group min/max/median/spread and per-group deviations; known flags with an explicit unknown/unsupported state; before/after job, profile, group topology, provenance, SOC/current checks; raw-evidence CSV export; deterministic simulator and read-only worker loop with bounded history/events, stop, stale state, error propagation and explicit new-session reconnect.
@@ -24,8 +24,8 @@
 ## Pending / limitations
 1. Obtain CI logs and fix any regressions; run `python -I tests/test_ev_workshop.py`, `python -I tests/test_ev_diagnostics.py`, `python -m unittest discover -s tests`, `python src/bms_app.py --self-test` on a local machine with Tk where needed.
 2. Live device polling is not yet connected: existing real protocol paths remain single-snapshot. Do not claim successful device polling.
-3. Simulator does not emit authentic JBD wire frames; transport packet simulation and documented full JBD basic-info decoder are next steps.
-4. Stop live session on legacy workspace switch and app exit (UI lifecycle hook). The live Stop button and new-job handler stop the worker, but switching top tabs alone is not yet wired.
+3. Simulator now emits a synthetic JBD 04 voltage response and passes it through the existing decoder; it is not a device capture. Documented JBD 03 basic-info decoding and transport packet simulation with fragmented replies are next steps.
+4. UI now binds workspace hide/destroy to stop the worker; this needs a headless/display smoke test on Windows and Linux.
 5. Background live worker currently relies on the source's own timeout behavior; vendor transport-specific hard deadlines, partial-frame retries and exclusive port lock are pending.
 6. Temperature distribution/graphs, calibration-specific time alignment, actual resistance estimation with synchronized current steps, persistent job history, PDF export, read-only OEM scan, J2534 bridge, CAN/UDS/ISO-TP, BLE and module-specific support are pending.
 7. Physically test with qualified isolated hardware and an exact documented BMS variant; never send speculative commands or execute HV operations.
