@@ -143,8 +143,8 @@ s.save("wiring_ev2400.svg")
 # reverse-engineered schematics of PCB 61462 (V6) and 279857 (V7); V6 188002 and V8 180207 carry the
 # same MCLR/PGC/PGD nets (Mark Roberts, open-dyson-battery, MIT). Redrawn here, nothing copied.
 s = Svg("Dyson V6 / V7 / V8 battery: PIC16LF1847 ICSP hookup  (read the EEPROM, keep the stock firmware)", 940, 700)
-s.box(20, 60, 250, 300, "PICkit 3 / PICkit 4", [], fill="#eff6ff")
-s.note(40, 98, "6-pin ICSP header (pin 1 = ▲ arrow)", "#374151")
+s.box(20, 60, 250, 300, "PICkit 3 / 4 / 5", [], fill="#eff6ff")
+s.note(32, 98, "pin 1 = ▲ (PICkit 4/5: 8 pins, 1-5 same)", "#374151")
 s.box(640, 60, 280, 300, "Dyson BMS board", [], fill="#ecfdf5")
 s.note(660, 98, "ICSP pads N8 (4 pads) + N9 (GND)", "#374151")
 rows = (  # (y, PICkit pin, board pad, kind, wire label, dashed)
@@ -169,7 +169,7 @@ for t, c in (
         ("2. Tool must NOT power the target (PICkit 3 app: VDD 'On' unticked; MPLAB IPE: power from target). PICkit VDD can kill the ISL94208.", "#7f1d1d"),
         ("3. Wake the board from its own cells: press the trigger button or plug the charger; V7 also needs a magnet on the reed switch.", "#374151"),
         ("   The LED lights when the PIC is awake. A sleeping board can still be read with high-voltage VPP, but awake is more reliable.", "#374151"),
-        ("4. High-voltage programming only: the stock firmware turns LVP off (CONFIG2 0x18FF). PICkit 3/4 do this; MPLAB Snap cannot.", "#374151"),
+        ("4. High-voltage programming only: the stock firmware turns LVP off (CONFIG2 0x18FF). PICkit 3/4/5 do this; MPLAB Snap cannot.", "#374151"),
         ("5. EEPROM only: untick Program Memory. Writing or erasing program memory deletes Dyson's firmware for good (it is read-protected,", "#7f1d1d"),
         ("   CONFIG1 0x0F7C = CP on, CPD off, so the 256-byte data EEPROM reads and writes but the code cannot be backed up).", "#7f1d1d"),
         ("6. Read the EEPROM, export the HEX and keep it as the backup before any change. Check the device ID reads 0x14A0–0x14A3.", "#374151"),

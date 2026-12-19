@@ -128,8 +128,8 @@ It is a hardware-compatibility claim, not evidence of unseal or reset support: o
 
 These packs (V6 PCB 61462 and 188002, V7 PCB 279857, V8 PCB 180207) have no SMBus or data line. A Microchip
 **PIC16LF1847** runs the pack and talks only to an **ISL94208** cell monitor over I²C inside the pack. The only way in
-is the PIC's ICSP pads, with a **PICkit 3 or PICkit 4**. None of the four adapters above can do this: ICSP needs a
-8.0–9.0 V programming voltage on VPP.
+is the PIC's ICSP pads, with a high-voltage PIC programmer (PICkit 3, 4 or 5; see *Which programmer* below). None of
+the four adapters above can do this: ICSP needs an 8.0–9.0 V programming voltage on VPP.
 
 ![Dyson PIC ICSP wiring](img/wiring_dyson_pic_icsp.svg)
 
@@ -158,6 +158,56 @@ The ICSP pads have 100 kΩ pull-ups on V6 PCB 61462 and 100 kΩ pull-downs on V7
 The N8/N9 names come from the reverse-engineered schematics. Other PCB revisions may place the pads differently, so
 check each pad with a meter against the PIC pin numbers before you connect. The cells can deliver more than 100 A
 into a short: insulate the cell tabs and keep the output terminals free.
+
+### Which programmer, and how to connect each one
+
+Any tool that can do **high-voltage** ICSP (8.0–9.0 V on VPP) on a PIC16LF1847 works. The same five wires go to
+the same pads in every case: VPP → N8-4, GND → N9, ICSPDAT/PGD → N8-2, ICSPCLK/PGC → N8-3, and the tool's VDD/VCC
+wire stays **off** (N8-1 is only for checking the board voltage with a meter). Whatever the tool:
+
+* target power from the tool **off**, board awake on its own cells;
+* **no erase**: on this chip any erase that includes program memory deletes Dyson's firmware, and "Chip erase" /
+  "Erase before programming" does exactly that;
+* read or write the **data EEPROM (256 bytes) only**. Never program memory or configuration words;
+* first read the device ID: `0x14A0`–`0x14A3` means the connection is good.
+
+| Tool | High voltage? | Software | Fits this job? |
+|---|---|---|---|
+| PICkit 3 | Yes | PICkit 3 Programmer app v3.10 (standalone) or MPLAB IPE | Yes, the method used in the community reports |
+| PICkit 4 | Yes, when target VDD ≥ 2.8 V (the board runs at 3.3 V) | MPLAB IPE | Yes |
+| PICkit 5 | Yes | MPLAB IPE | Yes |
+| MPLAB Snap | **No** (Microchip lists Snap and PICkit Basic as low-voltage only) | none | **No**: the stock firmware has LVP off, so Snap cannot enter programming mode |
+| XGecu T56 / T48 / TL866II Plus | ICSP port with programmable VPP | Xgpro | **Check your device list**, see below |
+
+**PICkit 3.** 6-pin header, pin 1 at the ▲ arrow: 1 VPP/MCLR, 2 VDD, 3 GND, 4 PGD, 5 PGC, 6 not used. Wire 1, 3, 4, 5;
+leave 2 and 6 open. In the PICkit 3 app pick *Device Family → Midrange → 1.8V Min* (or let it auto-detect), leave
+*VDD PICkit 3 → On* unticked, untick *Program Memory → Enabled*, keep *EEPROM Data → Enabled*. *Read* then
+*File → Export Hex* for the backup. To write the patched file: *File → Import Hex*, check Program Memory is still
+unticked (the red note *Write and Read EEPROM data only* shows), then *Write*.
+
+**PICkit 4 / PICkit 5.** 8-pin header, pin 1 at the ▲ arrow: 1 MCLR/VPP, 2 VDD, 3 GND, 4 PGD, 5 PGC, 6–8 not used here.
+Wire 1, 3, 4, 5. In MPLAB IPE: *Settings → Advanced Mode*; Device `PIC16LF1847`; *Power*: do not power the target
+from the tool; *Memory*: select EEPROM only (Program Memory, Configuration and ID unticked) and turn off any erase
+before programming. *Read*, then *File → Export → Hex* for the backup. To write: *File → Import → Hex* (the patched
+file), check that only EEPROM is selected, *Program*, then *Read* again and export the re-read.
+
+**XGecu T56, T48 or TL866II Plus (Xgpro).** These program many PICs in circuit through their ICSP port, but we could
+not confirm the exact `PIC16LF1847` entry: the open-source minipro copy of the Xgpro chip database has PIC16(L)F1823–1829
+and no PIC16(L)F1847 for TL866II Plus/T48/T76, and the T56 list we found was incomplete. So: in Xgpro, *Select IC*,
+search `1847`. Use it only if `PIC16LF1847` is listed (not `PIC16F1847`, which is the 5 V part with another device ID).
+Then: tick *ICSP port*, **untick** *ICSP_VCC_Enable* (otherwise the programmer powers the board), press *View ICSP
+Connection* and wire VPP, PGD (may be labelled SDA/DATA), PGC (SCL/CLK) and GND from its picture to the pads above.
+Do not trust a pinout from memory: the header differs between models. Untick *Erase before programming* and any
+*Code Memory* / *Config* write options, keep *Data Memory (EEPROM)* only. If your Xgpro has no PIC16LF1847 entry, use a
+PICkit for this job. Never pick a similar chip to "make it work".
+
+**Arduino as a programmer.** [PIC16LF1847arduino-programmer](https://github.com/kumdzio/PIC16LF1847arduino-programmer)
+(kumdzio, GPL-3) drives ICSPDAT/ICSPCLK from an Uno at 3.3 V logic and needs a separate 8–9 V VPP supply switched in
+by hand. It is not part of this app and our bridge firmware cannot do ICSP.
+
+Sources: Microchip online docs *About High Voltage* (MPLAB Snap and PICkit Basic: no high voltage; PICkit 4: high
+voltage when VDD ≥ 2.8 V); PICkit 3 app screenshots in tinfever FW-Dyson-BMS issue #34; Xgpro T56/TL866II user guide
+(*ICSP port*, *ICSP_VCC_Enable*, *View ICSP Connection*); minipro `infoic.xml` (GitLab, DavidGriffith/minipro).
 
 ![Dyson PIC pin map](img/wiring_dyson_pic_pins.svg)
 
