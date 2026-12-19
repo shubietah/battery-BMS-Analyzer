@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 680" width="940" height="680" font-family="Segoe UI,Arial,sans-serif" font-size="13">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="28" font-size="18" font-weight="bold" fill="#111827">Dyson V7 (PCB 279857) PIC16LF1847 pin map  (UQFN-28 signal map, not the package layout)</text>
+<rect x="335" y="70" width="240" height="470" rx="8" fill="#fef3c7" stroke="#374151" stroke-width="1.5"/>
+<text x="455" y="90" font-weight="bold" fill="#111827" text-anchor="middle">U1  PIC16LF1847</text>
+<text x="455" y="110" fill="#4b5563" text-anchor="middle" font-size="12">UQFN-28</text>
+<text x="455" y="125" fill="#4b5563" text-anchor="middle" font-size="12">device ID 0x14Ax</text>
+<path d="M285 150 L335 150" fill="none" stroke="#d97706" stroke-width="3" />
+<text x="341" y="154" font-size="12" fill="#111827" text-anchor="start">1  RA5 / MCLR / VPP</text>
+<text x="279" y="154" font-size="12" fill="#374151" text-anchor="end">pad N8-4; 4.7 kΩ (R28) to VCC</text>
+<path d="M285 194 L335 194" fill="none" stroke="#16a34a" stroke-width="3" />
+<text x="341" y="198" font-size="12" fill="#111827" text-anchor="start">15  RB6 / ICSPCLK</text>
+<text x="279" y="198" font-size="12" fill="#374151" text-anchor="end">pad N8-3; 100 kΩ to GND</text>
+<path d="M285 238 L335 238" fill="none" stroke="#2563eb" stroke-width="3" />
+<text x="341" y="242" font-size="12" fill="#111827" text-anchor="start">16  RB7 / ICSPDAT</text>
+<text x="279" y="242" font-size="12" fill="#374151" text-anchor="end">pad N8-2; 100 kΩ to GND</text>
+<path d="M285 282 L335 282" fill="none" stroke="#dc2626" stroke-width="3" />
+<text x="341" y="286" font-size="12" fill="#111827" text-anchor="start">17  VDD</text>
+<text x="279" y="286" font-size="12" fill="#374151" text-anchor="end">VCC 3.3 V (from ISL94208), pad N8-1</text>
+<path d="M285 326 L335 326" fill="none" stroke="#dc2626" stroke-width="3" />
+<text x="341" y="330" font-size="12" fill="#111827" text-anchor="start">19  VDD</text>
+<text x="279" y="330" font-size="12" fill="#374151" text-anchor="end">VCC 3.3 V</text>
+<path d="M285 370 L335 370" fill="none" stroke="#111827" stroke-width="3" />
+<text x="341" y="374" font-size="12" fill="#111827" text-anchor="start">3  VSS</text>
+<text x="279" y="374" font-size="12" fill="#374151" text-anchor="end">GND (N9)</text>
+<path d="M285 414 L335 414" fill="none" stroke="#111827" stroke-width="3" />
+<text x="341" y="418" font-size="12" fill="#111827" text-anchor="start">5  VSS</text>
+<text x="279" y="418" font-size="12" fill="#374151" text-anchor="end">GND</text>
+<path d="M285 458 L335 458" fill="none" stroke="#111827" stroke-width="3" />
+<text x="341" y="462" font-size="12" fill="#111827" text-anchor="start">EP (pad)</text>
+<text x="279" y="462" font-size="12" fill="#374151" text-anchor="end">GND</text>
+<path d="M285 502 L335 502" fill="none" stroke="#9ca3af" stroke-width="3" />
+<text x="341" y="506" font-size="12" fill="#111827" text-anchor="start">13  RB5</text>
+<text x="279" y="506" font-size="12" fill="#374151" text-anchor="end">trigger / charger present (wake)</text>
+<path d="M575 150 L625 150" fill="none" stroke="#2563eb" stroke-width="3" />
+<text x="569" y="154" font-size="12" fill="#111827" text-anchor="end">RB1 / SDA1  8</text>
+<text x="631" y="154" font-size="12" fill="#374151" text-anchor="start">I²C SDA → ISL94208 (0x50), 4.7 kΩ ↑</text>
+<path d="M575 194 L625 194" fill="none" stroke="#16a34a" stroke-width="3" />
+<text x="569" y="198" font-size="12" fill="#111827" text-anchor="end">RB4 / SCL1  12</text>
+<text x="631" y="198" font-size="12" fill="#374151" text-anchor="start">I²C SCL → ISL94208, 4.7 kΩ ↑</text>
+<path d="M575 238 L625 238" fill="none" stroke="#dc2626" stroke-width="3" />
+<text x="569" y="242" font-size="12" fill="#111827" text-anchor="end">RA3 / Vref+  27</text>
+<text x="631" y="242" font-size="12" fill="#374151" text-anchor="start">2.5 V from MCP1525 (U3)</text>
+<path d="M575 282 L625 282" fill="none" stroke="#9ca3af" stroke-width="3" />
+<text x="569" y="286" font-size="12" fill="#111827" text-anchor="end">RA7  21</text>
+<text x="631" y="286" font-size="12" fill="#374151" text-anchor="start">LED red  (R51 220 Ω)</text>
+<path d="M575 326 L625 326" fill="none" stroke="#9ca3af" stroke-width="3" />
+<text x="569" y="330" font-size="12" fill="#111827" text-anchor="end">RB3  10</text>
+<text x="631" y="330" font-size="12" fill="#374151" text-anchor="start">LED green  (R52 330 Ω)</text>
+<path d="M575 370 L625 370" fill="none" stroke="#9ca3af" stroke-width="3" />
+<text x="569" y="374" font-size="12" fill="#111827" text-anchor="end">RA6  20</text>
+<text x="631" y="374" font-size="12" fill="#374151" text-anchor="start">LED blue  (R50 400 Ω)</text>
+<path d="M575 414 L625 414" fill="none" stroke="#9ca3af" stroke-width="3" />
+<text x="569" y="418" font-size="12" fill="#111827" text-anchor="end">RA0 / AN0  23</text>
+<text x="631" y="418" font-size="12" fill="#374151" text-anchor="start">analog sense input (see schematic)</text>
+<path d="M575 458 L625 458" fill="none" stroke="#9ca3af" stroke-width="3" />
+<text x="569" y="462" font-size="12" fill="#111827" text-anchor="end">RA1 / AN1  24</text>
+<text x="631" y="462" font-size="12" fill="#374151" text-anchor="start">analog sense input (see schematic)</text>
+<path d="M575 502 L625 502" fill="none" stroke="#9ca3af" stroke-width="3" />
+<text x="569" y="506" font-size="12" fill="#111827" text-anchor="end">RA4 / AN4  28</text>
+<text x="631" y="506" font-size="12" fill="#374151" text-anchor="start">analog sense input (see schematic)</text>
+<text x="20" y="575" fill="#374151" font-size="12.5">No connection: pins 2, 4, 6, 11, 14, 18, 22, 25 (NC on the package); RB0 (7), RB2 (9), RA2 (26) unused on PCB 279857. V6 PCB 61462 uses RB0 and RB2.</text>
+<text x="20" y="596" fill="#374151" font-size="12.5">There is no data line to the outside on V6/V7/V8: the PIC talks only to the ISL94208 over I²C. To watch it, clip a logic analyser to SDA/SCL</text>
+<text x="20" y="617" fill="#374151" font-size="12.5">(listen only, GND shared, nothing driven). Servicing goes through the ICSP pads on the left. Source: tinfever FW-Dyson-BMS V7 schematic,</text>
+<text x="20" y="638" fill="#374151" font-size="12.5">redrawn; analog pin roles differ between PCB revisions, so trace them on your board before relying on them.</text>
+</svg>
