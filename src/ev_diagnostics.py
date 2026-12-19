@@ -5,6 +5,9 @@ import queue
 import statistics
 import threading
 import time
+import struct
+
+import ev_links
 from collections import deque
 from dataclasses import dataclass
 
@@ -58,9 +61,14 @@ class DeterministicSimulator:
         groups = (3711+t%4, 3714+(t+1)%3,
                   3712+(t%2) if self.repaired else 3510-(t%3)*2,
                   3710+(t+2)%4)
-        return Sample(self.job, self.profile, float(t), groups, -8.0-t%2,
+        payload = struct.pack(">4H", *groups)
+        body = bytes([4, 0, len(payload)]) + payload
+        checksum = (-sum(body)) & 0xffff
+        frame = b"\\xdd" + body + struct.pack(">H", checksum) + b"\\x77"
+        decoded = ev_links.decode(ev_links.JBD, frame, 4)
+        return Sample(self.job, self.profile, 1700000000.0+t, decoded, -8.0-t%2,
                       62.0, (24.0+t%3, 25.0), 0 if self.repaired else 2,
-                      "simulated", "SIMULATED-NO-DEVICE-PACKET")
+                      "simulated", frame.hex())
 
     def close(self):
         self.connected = False
