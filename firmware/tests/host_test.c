@@ -17,7 +17,11 @@ static int hal_block(uint8_t cmd, uint8_t *buf, uint8_t *len) {
     for (i = 0; i < blk_len && i < 40; i++) buf[i < BRIDGE_BLOCK_MAX ? i : 0] = (uint8_t)('A' + i);
     *len = (uint8_t)blk_len; (void)cmd; return 0;
 }
-static const bridge_hal H = { hal_read, hal_block, hal_write, hal_puts, "testboard" };
+static uint8_t last_input[20]; static int inputs = 0, alt_writes = 0, i2c_reads = 0; static uint16_t last_alt = 0;
+static int hal_input(const uint8_t *b) { memcpy(last_input, b, 20); inputs++; return 0; }
+static int hal_alt(uint16_t w) { last_alt = w; alt_writes++; return 0; }
+static int hal_i2c_read(uint8_t reg, uint8_t *buf, uint8_t n) { int i; i2c_reads++; for (i = 0; i < n; i++) buf[i] = (uint8_t)(reg + i); return 0; }
+static const bridge_hal H = { hal_read, hal_block, hal_write, hal_input, hal_alt, hal_i2c_read, hal_puts, "testboard" };
 
 static void feed(const char *s) { outbuf[0] = 0; for (; *s; s++) bridge_feed(&H, *s); }
 static void expect(const char *in, const char *want) {
@@ -58,6 +62,24 @@ int main(void) {
     outbuf[0] = 0; { int i; for (i = 0; i < 60; i++) bridge_feed(&H, 'A'); bridge_feed(&H, '\n'); }
     if (strcmp(outbuf, "E line too long\n")) { printf("FAIL long line '%s'\n", outbuf); fails++; }
     EXPECT("R 0D\n", "R 120D");
+    /* v4: 0x2F block of exactly 20 bytes */
+    EXPECT("A 000102030405060708090A0B0C0D0E0F10111213\n", "K");
+    if (inputs != 1 || last_input[0] != 0 || last_input[19] != 0x13) { printf("FAIL input block\n"); fails++; }
+    EXPECT("A 0001\n", "E need 20 hex bytes");
+    EXPECT("A 000102030405060708090A0B0C0D0E0F1011121314\n", "E need 20 hex bytes");
+    EXPECT("A 0g0102030405060708090A0B0C0D0E0F10111213\n", "E need 20 hex bytes");
+    if (inputs != 1) { printf("FAIL rejected blocks must not reach the HAL\n"); fails++; }
+    /* v4: I2C 0x55 AltManufacturerAccess word and read */
+    EXPECT("G 0029\n", "K");
+    if (alt_writes != 1 || last_alt != 0x0029) { printf("FAIL alt write\n"); fails++; }
+    EXPECT("G 10000\n", "E bad word");
+    EXPECT("H 3E 4\n", "H 3E3F4041");
+    EXPECT("H 3E 24\n", "H 3E3F404142434445464748494A4B4C4D4E4F505152535455565758595A5B5C5D5E5F6061");
+    EXPECT("H 3E 25\n", "E bad command");          /* 37 bytes > 36 */
+    EXPECT("H 3E 0\n", "E bad command");
+    EXPECT("H 80 2\n", "E bad command");           /* register above 0x7F */
+    EXPECT("H 3E\n", "E bad command");
+    if (i2c_reads != 2) { printf("FAIL rejected reads must not reach the HAL\n"); fails++; }
     /* no protocol input can ever make the HAL write anything but the MAC word: the write function has no
        command argument at all, which is checked at compile time by its signature (int (*)(uint16_t)). */
     if (fails) { printf("%d FAILURE(S)\n", fails); return 1; }

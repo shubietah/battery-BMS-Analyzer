@@ -31,7 +31,7 @@ The revision is operator-selected. Other revisions have no verified decoder here
 See [TI SLUUCH2](https://www.ti.com/lit/ug/sluuch2/sluuch2.pdf), SafetyStatus, PFStatus and OperationStatus.
 Bit 19 in R4 PFStatus reports a fuse fault. Physical continuity requires separate verification.
 
-CP2112 uses fixed count-prefixed reads. EV2400 uses the Windows TI control and DIY uses bridge v3 or later.
+CP2112 uses fixed count-prefixed reads. EV2400 uses the Windows TI control and DIY uses bridge v3 or later (v4 for bq30z554-R1, bq28z610 and bq78z100).
 USB-ISS cannot supply the required block. Live adapter paths are experimental. Do not rely on simulated checks for pack safety.
 **Cell replacement service** (unseal → full access → PF Data Reset → Device Reset → reseal → test) runs on real packs for the TI chips in the table below, and **Clear errors** runs on Makita LXT. Every step is read back; the run stops at the first step that does not confirm. See [docs/CELL-SERVICE.md](docs/CELL-SERVICE.md).
 Run `python -I tests/test_diagnostics.py` alongside the existing suite.
@@ -92,10 +92,12 @@ Check the [bench guide](docs/PROFILES.md) for model-specific limits and adapter 
 | TI bq4050 | factory default printed in TI SLUUAQ3A | **Cell replacement service** |
 | TI bq40z80 | factory default printed in TI SLUUBT5C | **Cell replacement service** |
 | TI bq78350-R1 | sequence in TI SLUUBD3E; default keys from TI staff (TI E2E 1086215) | **Cell replacement service** |
+| TI bq40z60 | factory default printed in TI SLUUA04D | **Cell replacement service** |
+| TI bq30z554-R1 | SHA-1/HMAC handshake (TI SLUUA79); you enter the pack's 128-bit keys | **Cell replacement service** (DIY bridge v4 or CP2112) |
+| TI bq28z610, bq78z100 (I2C 0x55) | two-word keys via 0x3E (TI SLUUA65E, SLUUB63A); you enter the pack's keys | **Cell replacement service** (DIY bridge v4 or CP2112) |
 | Other TI bq40z50-family gauge (technician key) | you enter the pack's own key | **Cell replacement service** |
-| BQ30Z554-R1 | SHA-1/HMAC, documented in TI SLUUA79; no default key | Diagnostic reads; service needs a bridge that can write 0x2F (later step) |
 | BQ20Z45, BQ20Z65-R1, BQ20Z75, BQ20Z90-V110 | OEM | Diagnostic reads where accessible |
-| BQ28Z610 | two-word key via 0x3E (TI SLUUA65E) | Offline decode; service needs an I2C 0x3E write path (later step) |
+| BQ28Z620-R1, BQ3060 | TRM unclear (security bits) / no PF Data Reset | Reference only |
 | BQ8030/8055/9000, RAJ240, PIC and other OEM firmware | OEM | Standard SBS only where confirmed: no documented reset |
 | Makita LXT | ArduinoOBI | Diagnostics + **Clear errors** after a cell swap (open-battery-information, MIT). F0513 type: read only |
 | Custom 4S–23S | CSV | Offline cell analysis |

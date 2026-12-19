@@ -37,9 +37,19 @@ class SimAdapter:
               0x23: bytes.fromhex("5517DC060000F40F")}
     CELLS = [3990, 3985, 3992, 3983]   # mV, 4S
 
-    def __init__(self):
+    # Simulator-only demo key for the SHA-1/HMAC handshake (bq30z554-R1 style). NOT a real pack key.
+    DEMO_HMAC_KEY = b"SIMULATOR-ONLY!!"
+
+    def __init__(self, swapped=False, hmac=False):
+        """swapped: emit the bq30z554/bq78z100 security code order (0,1 Unsealed, 1,0 Full Access).
+        hmac: unseal/full access only through the 0x0031/0x0032 challenge with DEMO_HMAC_KEY."""
         self.writes = []
         self._mac = {0x0051: 0x0000, 0x0053: 0x0400, 0x0054: 0x0300}  # Safety clear; R4 PF capacity degradation; SEALED
+        self._unsealed = 0x0100 if swapped else 0x0200
+        self._full = 0x0200 if swapped else 0x0100
+        self.hmac = hmac
+        self._challenge = None
+        self._last = 0
 
     def probe(self):
         return {"adapter": self.name, "detail": "4S simulated pack, 15.95 V"}
@@ -61,17 +71,55 @@ class SimAdapter:
 
     def write_mac_word(self, word):
         self.writes.append(word)
+        self._last = word
+        sec = self._mac[0x0054] & 0x0300
         if word == 0x0029:
-            if self._mac[0x0054] & 0x0300 == 0x0100:
+            if sec == self._full:
                 self._mac[0x0053] = 0x0000        # PF Data Reset needs FULL ACCESS (simulated)
-        if word == 0x0041:
+        elif word in (0x0041, 0x0012):
             self._mac[0x0054] = 0x0300            # Device Reset: a sealed gauge comes back SEALED
-        if word == 0x0030:
+        elif word == 0x0030:
             self._mac[0x0054] = 0x0300            # Seal -> SEALED
+        elif self.hmac:
+            if word in (0x0031, 0x0032):
+                import os as _os
+                self._challenge = (word, _os.urandom(20))
         elif word == 0xFFFF:
-            self._mac[0x0054] = 0x0100            # full-access default -> FULL ACCESS
-        elif word not in (0x0029, 0x0041, 0x0051, 0x0053, 0x0054, 0x0071):
-            self._mac[0x0054] = 0x0200            # a key word -> UNSEALED
+            self._mac[0x0054] = self._full        # full-access default -> FULL ACCESS
+        elif word not in (0x0051, 0x0053, 0x0054, 0x0071):
+            self._mac[0x0054] = self._unsealed    # a key word -> UNSEALED
+
+    # ---- SHA-1/HMAC challenge on ManufacturerInput 0x2F (simulated) ----
+    def read_input_block(self):
+        if not self._challenge:
+            raise RuntimeError("no challenge pending")
+        return self._challenge[1]
+
+    def write_input_block(self, data):
+        import bms_core
+        self.writes.append("0x2F block")
+        sub, m = self._challenge or (None, None)
+        self._challenge = None
+        if sub and bytes(data) == bms_core.hmac_bq30z(self.DEMO_HMAC_KEY, m):
+            self._mac[0x0054] = self._unsealed if sub == 0x0031 else self._full
+        else:
+            self._mac[0x0054] = 0x0000            # wrong answer: SEC 0,0 until reset
+
+    # ---- I2C gauge at 0x55 (AltManufacturerAccess 0x3E) (simulated) ----
+    def i2c_write_altmac(self, word):
+        self.write_mac_word(word)
+
+    def i2c_read(self, reg, n):
+        if reg != 0x3E or n != 36:
+            return bytes(n)
+        sub = self._last
+        data = (self._mac.get(sub, 0)).to_bytes(4, "little")
+        body = sub.to_bytes(2, "little") + data
+        frame = bytearray(36)
+        frame[0:len(body)] = body
+        frame[34] = 0xFF - (sum(body) & 0xFF)
+        frame[35] = len(data) + 4
+        return bytes(frame)
 
     def close(self):
         pass

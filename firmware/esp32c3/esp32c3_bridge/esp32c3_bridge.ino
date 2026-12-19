@@ -32,7 +32,7 @@ static int smb_read_block(uint8_t cmd, uint8_t *buf, uint8_t *len) {
     *len = n;
     return 0;
 }
-/* The ONLY write path: command 0x00 (ManufacturerAccess), low byte first. */
+/* Write path 1 of 3: command 0x00 (ManufacturerAccess), low byte first. */
 static int smb_write_mac(uint16_t w) {
     Wire.beginTransmission(BRIDGE_SBS_ADDR);
     Wire.write((uint8_t)BRIDGE_MAC_CMD);
@@ -40,8 +40,33 @@ static int smb_write_mac(uint16_t w) {
     Wire.write((uint8_t)(w >> 8));
     return Wire.endTransmission() == 0 ? 0 : -1;
 }
+/* v4: exactly 20 bytes to ManufacturerInput (0x2F): cmd, count, data. */
+static int smb_write_input(const uint8_t *buf) {
+    Wire.beginTransmission(BRIDGE_SBS_ADDR);
+    Wire.write((uint8_t)BRIDGE_INPUT_CMD);
+    Wire.write((uint8_t)BRIDGE_INPUT_LEN);
+    Wire.write(buf, BRIDGE_INPUT_LEN);
+    return Wire.endTransmission() == 0 ? 0 : -1;
+}
+/* v4: I2C gauge 0x55, register 0x3E only. */
+static int i2c_write_altmac(uint16_t w) {
+    Wire.beginTransmission(BRIDGE_I2C_ADDR);
+    Wire.write((uint8_t)BRIDGE_ALTMAC_REG);
+    Wire.write((uint8_t)(w & 0xFF));
+    Wire.write((uint8_t)(w >> 8));
+    return Wire.endTransmission() == 0 ? 0 : -1;
+}
+static int i2c_read(uint8_t reg, uint8_t *buf, uint8_t n) {
+    Wire.beginTransmission(BRIDGE_I2C_ADDR);
+    Wire.write(reg);
+    if (Wire.endTransmission(false) != 0) return -1;
+    if (Wire.requestFrom((uint8_t)BRIDGE_I2C_ADDR, (size_t)n) != n) return -1;
+    for (uint8_t i = 0; i < n; i++) buf[i] = Wire.read();
+    return 0;
+}
 static void puts_line(const char *s) { Serial.println(s); }
-static const bridge_hal HAL = { smb_read_word, smb_read_block, smb_write_mac, puts_line, "esp32c3" };
+static const bridge_hal HAL = { smb_read_word, smb_read_block, smb_write_mac, smb_write_input,
+                                i2c_write_altmac, i2c_read, puts_line, "esp32c3" };
 
 void setup() {
     Serial.begin(115200);

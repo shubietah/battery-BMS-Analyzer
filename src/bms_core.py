@@ -70,6 +70,23 @@ SVC = {
     "bq78350": dict(_TI40, name="TI bq78350-R1", unseal=[0x0414, 0x3672], full=[0xFFFF, 0xFFFF],
                     doc="TI SLUUBD3E 11.5 + 17.2 (sequence, commands); default keys from TI staff on TI E2E 1086215",
                     needs_keys=False),
+    "bq40z60": dict(_TI40, name="TI bq40z60", unseal=[0x0414, 0x3672], full=[0xFFFF, 0xFFFF],
+                    doc="TI SLUUA04D 11.1: default UNSEAL 0x0414 0x3672, FULL ACCESS 0xFFFF 0xFFFF, 0x0029/0x0030/0x0041 "
+                        "(OperationStatus PF/XCHG/XDSG bit numbers taken as the bq40z50 family: the TRM table is a picture)",
+                    needs_keys=False),
+    # SHA-1/HMAC gauge: no word keys. TRM SLUUA79 9.3-9.5, 10.1.10 (reset 0x0012), 10.1.22/25/26/27, 10.34, 10.40.
+    "bq30z554": dict(_TI40, name="TI bq30z554-R1 (SHA-1 key)", unseal=None, full=None, reset=0x0012,
+                     auth="hmac", unseal_cmd=0x0031, full_cmd=0x0032,
+                     doc="TI SLUUA79 9.3-9.5 (HMAC unseal/full access via 0x2F), 10.1.10/22/25, 10.40 (SEC bits swapped); "
+                         "no default key in the TRM: enter the pack's 128-bit keys",
+                     needs_keys=True),
+    # I2C gauges at 0x55 via AltManufacturerAccess 0x3E. No default keys printed in either TRM.
+    "bq28z610": dict(_TI40, name="TI bq28z610 (I2C, technician key)", unseal=None, full=None, transport="i2c_altmac",
+                     doc="TI SLUUA65E 9.5 (two-word keys via 0x3E), 12.1.28-31, 12.2 (0x0029, 0x0030, 0x0041, 0x0051/53/54)",
+                     needs_keys=True),
+    "bq78z100": dict(_TI40, name="TI bq78z100 (I2C, technician key)", unseal=None, full=None, transport="i2c_altmac",
+                     doc="TI SLUUB63A (two-word keys via 0x3E; 0x0029, 0x0030, 0x0041; OperationStatus SEC bits swapped)",
+                     needs_keys=True),
     # Same documented bq40z50-family MAC command set, but the technician supplies the pack's own keys.
     # No default key is kept here; needs_keys forces the keys to come from the caller, never a stored list.
     "tibqcustom": dict(_TI40, name="Other TI bq40z50-family gauge (technician key)", unseal=None, full=None,
@@ -84,7 +101,7 @@ SEC_MAPS = {
     "ti_bq40": {3: "SEALED", 2: "UNSEALED", 1: "FULL ACCESS", 0: "reserved"},
     "ti_bq30z554": {3: "SEALED", 1: "UNSEALED", 2: "FULL ACCESS", 0: "reserved"},
 }
-CHIP_SEC_MAP = {"bq30z554": "ti_bq30z554"}
+CHIP_SEC_MAP = {"bq30z554": "ti_bq30z554", "bq78z100": "ti_bq30z554"}   # bq78z100: SLUUB63A, OperationStatus bits 9:8
 
 # OperationStatus flags used to judge a PF recovery (same bit numbers in SLUUBC1, SLUUCH2, SLUUAQ3A, SLUUBT5C,
 # SLUUBD3E): PF bit 12, SS bit 11, XDSG bit 13, XCHG bit 14.
@@ -93,9 +110,9 @@ OP_PF, OP_SS, OP_XDSG, OP_XCHG = 1 << 12, 1 << 11, 1 << 13, 1 << 14
 
 # Honest reference / vendor-handoff table (NOT executable here). (family, key kind, where it goes)
 SVC_UNDOC = [
-    ("TI bq28z610", "two-word key via AltManufacturerAccess 0x3E (I2C, not SMBus 0x00); TRM SLUUA65E 9.5 prints no default keys", "documented, but needs an adapter that can write 0x3E: later step"),
+    ("TI bq28z620-R1", "two-word key via 0x3E (SLUUCO9B), but its OperationStatus table lists the security bits at both 14:13 and 9:8", "reference only until the bit position is confirmed on a real gauge"),
+    ("TI bq3060", "two-word key (SLUU319B), no PF Data Reset command found in the TRM", "reference only"),
     ("TI bq20z90/95, bq20z40/45, bq20z6x (legacy)", "word key via UnSealKey/FullAccessKey/PFKey (TI SLUU264A, SLUU313A): two ManufacturerAccess words, lower part then higher part; default values, window and seal/reset commands NOT confirmed from TI text here", "reference only: verify in TI TRM, use bqStudio / EV2400"),
-    ("TI bq30z55 / bq30z554-R1", "SHA-1/HMAC challenge: MAC 0x0031 (unseal) or 0x0032 (full access), read 160-bit M from 0x2F, write H[KD||H(KD||M)] to 0x2F, wait 250 ms (TRM SLUUA79 9.3-9.5, 10.1.26/27). No default key in the TRM: technician supplies the pack's 128-bit key", "handshake math built (hmac_bq30z); needs a bridge that can block-write 0x2F: later step"),
     ("Sanyo bq8030 / bq8055 / bq9000", "proprietary boot/unseal", "vendor tool (NLBA1 / UBRT)"),
     ("Renesas RAJ240090 / RAJ240100", "GUI flash unlock (reset 0xFF)", "Renesas tool / reference"),
     ("Daly / JBD / JK smart BMS", "UART/BT app PIN (123456 / 1234)", "vendor app, not SMBus — reference"),
@@ -115,6 +132,8 @@ def plan_action(chip, action, keys=None):
     c = SVC.get(chip)
     if not c:
         raise ValueError("no documented action for this chip (reference/handoff only): %s" % chip)
+    if c.get("auth") == "hmac" and action in ("unseal", "fullaccess", "service"):
+        raise ValueError("this gauge unseals with a SHA-1 key handshake: use the Cell replacement service")
     keys = keys or {}
 
     def _words(name):
@@ -151,6 +170,17 @@ def _u16(x):
     if not isinstance(x, int) or not (0 <= x <= 0xFFFF):
         raise ValueError("key words must be 16-bit integers (0x0000..0xFFFF)")
     return x
+
+
+def parse_key128(text):
+    """A 128-bit SHA-1 key typed as 32 hex digits (spaces, 0x and commas allowed). Returns 16 bytes as typed."""
+    t = (text or "").replace("0x", "").replace("0X", "").replace(",", "").replace(" ", "").replace(":", "").strip()
+    if len(t) != 32:
+        raise ValueError("enter the 128-bit key as 32 hex digits")
+    try:
+        return bytes.fromhex(t)
+    except ValueError:
+        raise ValueError("the 128-bit key must be hex")
 
 
 def parse_key(text):

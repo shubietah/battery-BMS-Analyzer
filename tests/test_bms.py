@@ -486,7 +486,7 @@ except RuntimeError:
     ok(True, "adapters without block read refuse clearly")
 msrc = open(os.path.join(HERE, "..", "firmware", "common", "bridge_proto.c")).read()
 ok("'B'" in msrc, "firmware implements the read-only B command")
-ok(man["boards"]["uno"]["version"] >= 3, "bundled Uno image is v3 (block read)")
+ok(man["boards"]["uno"]["version"] >= 4, "bundled Uno image is v4 (0x2F answer + I2C 0x3E)")
 ok(".user.txt" in open(os.path.join(HERE, "..", ".gitignore")).read(), "user databases are gitignored")
 
 # ---- custom scripts ----------------------------------------------------------------------------
@@ -542,7 +542,7 @@ ok(not lv.stop_alerts({"rsoc": 50, "temp_c": 20, "cells_mv": [3700]}, "charge", 
 
 ok(set(core.CLONE_COMPAT) >= {"Gauges", "Chargers"} and len(core.CLONE_10PIN) == 10, "clone compatibility list + 10-pin header recorded")
 ok(all(k.startswith(("bq40z50", "tibq")) or True for k in core.SVC), "chip table unchanged")
-ok(list(core.SVC) == ["bq40z50", "bq4050", "bq40z80", "bq78350", "tibqcustom"],
+ok(list(core.SVC) == ["bq40z50", "bq4050", "bq40z80", "bq78350", "bq40z60", "bq30z554", "bq28z610", "bq78z100", "tibqcustom"],
    "only TI-documented two-word-key gauges are executable, whatever a vendor list says")
 
 r_ = tl.ir_estimate({"voltage_mv": 15000, "current_ma": 0, "cells_mv": [3750] * 4}, {"voltage_mv": 14850, "current_ma": 3000, "cells_mv": [3712] * 4})
@@ -619,7 +619,7 @@ try:
 except ValueError:
     ok(True, "the instrument's own current ceiling is respected")
 
-ok(any("bq30z554" in f and "SHA-1" in k for f, k, _ in core.SVC_UNDOC), "bq30z554-R1 recorded as SHA-1 authentication, reference only")
+ok(core.SVC["bq30z554"]["auth"] == "hmac" and "SLUUA79" in core.SVC["bq30z554"]["doc"], "bq30z554-R1 uses the documented SHA-1 handshake (TI SLUUA79)")
 
 # ---- provenance guardrails ------------------------------------------------------------------
 for mod in ("bms_core.py", "bms_service.py", "bms_adapters.py", "bms_keystore.py", "bms_app.py", "bms_scpi.py", "bms_sbs.py", "bms_pinout.py", "bms_tools.py"):

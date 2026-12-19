@@ -165,9 +165,14 @@ This writes `firmware/dist/*` and `firmware/manifest.json` (version + SHA-256 pe
 | `V` | `V fwstudio-diy-bridge <version> <board>` | identify (used to verify a flash) |
 | `R <cmd hex>` | `R <word hex4>` | SMBus **read** word from command `<cmd>` |
 | `B <cmd hex>` | `B <hex bytes>` | SMBus **block** read (strings, ManufacturerData), up to 32 bytes — read only, firmware v3+ |
-| `W <word hex>` | `K` | SMBus **write** word to ManufacturerAccess (command `0x00`) — **the only write the firmware can do** |
+| `W <word hex>` | `K` | SMBus **write** word to ManufacturerAccess (command `0x00`) |
+| `A <40 hex>` | `K` | firmware v4: SMBus block write of exactly 20 bytes to ManufacturerInput (`0x2F`) — the bq30z554-R1 SHA-1 answer |
+| `G <word hex>` | `K` | firmware v4: I2C write word to AltManufacturerAccess (`0x3E`) of the gauge at 7-bit `0x55` (bq28z610, bq78z100) |
+| `H <reg hex> <n hex>` | `H <hex bytes>` | firmware v4: I2C read of 1–36 bytes from the gauge at `0x55` — read only |
 | anything else | `E <message>` | error |
 
-The firmware is our own independent code (MIT). It is **not** derived from OpenBatteryInformation (GPL-3.0); only
-the text protocol crosses between host and board. You may instead flash a board with OBI's own flasher
-(<https://github.com/mnh-jansson/open-battery-information>) — that firmware is GPL-3.0 and separate from this project.
+The firmware can write only those three fixed targets: each write function in the board code has its target built
+in and takes no address or command from the host.
+
+The firmware is our own independent code (MIT). It is not derived from OpenBatteryInformation. The Makita OBI
+firmware is a separate image (<https://github.com/mnh-jansson/open-battery-information>, MIT; its web port is GPL-3.0).

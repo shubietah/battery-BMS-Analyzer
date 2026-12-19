@@ -169,6 +169,28 @@ class CP2112Adapter(_Base):
         self.dev.write([0x14, SBS_WRITE, 3, MAC, word & 0xFF, (word >> 8) & 0xFF] + [0] * 58)
         self._status()
 
+    def write_input_block(self, data):
+        """20-byte SMBus block write to ManufacturerInput 0x2F (cmd, count, data) — TI bq30z554 HMAC answer."""
+        if len(data) != 20:
+            raise ValueError("ManufacturerInput answer must be 20 bytes")
+        self.dev.write([0x14, SBS_WRITE, 22, 0x2F, 20] + list(data) + [0] * 37)
+        self._status()
+
+    def read_input_block(self):
+        data = self._read_fixed(0x2F, 21)
+        if data[0] != 20:
+            raise RuntimeError("ManufacturerInput count %d, expected 20" % data[0])
+        return data[1:]
+
+    def i2c_write_altmac(self, word):
+        self.dev.write([0x14, 0xAA, 3, 0x3E, word & 0xFF, (word >> 8) & 0xFF] + [0] * 58)
+        self._status()
+
+    def i2c_read(self, reg, n):
+        if not 1 <= n <= 36:
+            raise ValueError("1-36 bytes")
+        return self._address_read(0xAA, bytes([reg & 0x7F]), n)
+
     def close(self):
         try:
             self.dev.close()
@@ -275,6 +297,36 @@ class DiyBridgeAdapter(_Base):
         r = self._cmd("W %04X" % (word & 0xFFFF))   # board writes to command 0x00 only
         if r.strip() != "K":
             raise RuntimeError("DIY bridge write to MAC failed: %s" % r)
+
+    # ---- bridge firmware v4 ----
+    def write_input_block(self, data):
+        """20-byte block write to ManufacturerInput 0x2F (TI bq30z554 HMAC answer). Board refuses any other size."""
+        if len(data) != 20:
+            raise ValueError("ManufacturerInput answer must be 20 bytes")
+        r = self._cmd("A " + bytes(data).hex().upper())
+        if r.strip() != "K":
+            raise RuntimeError("DIY bridge 0x2F write failed: %s (bridge firmware v4 needed)" % r)
+
+    def read_input_block(self):
+        data = self.read_block(0x2F)
+        if len(data) != 20:
+            raise RuntimeError("ManufacturerInput returned %d bytes, expected 20" % len(data))
+        return data
+
+    def i2c_write_altmac(self, word):
+        """Word to AltManufacturerAccess 0x3E of the I2C gauge at 0x55 (bq28z610 / bq78z100)."""
+        r = self._cmd("G %04X" % (word & 0xFFFF))
+        if r.strip() != "K":
+            raise RuntimeError("DIY bridge 0x3E write failed: %s (bridge firmware v4 needed)" % r)
+
+    def i2c_read(self, reg, n):
+        r = self._cmd("H %02X %X" % (reg & 0x7F, n))
+        if not r.startswith("H"):
+            raise RuntimeError("DIY bridge I2C read failed: %s (bridge firmware v4 needed)" % r)
+        data = bytes.fromhex(r[1:].strip())
+        if len(data) != n:
+            raise RuntimeError("short I2C read")
+        return data
 
     def close(self):
         try:

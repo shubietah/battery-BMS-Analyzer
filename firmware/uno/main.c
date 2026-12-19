@@ -95,7 +95,7 @@ out:
     return rc;
 }
 
-/* The ONLY write path in the firmware: command 0x00 (ManufacturerAccess), word sent LSB first. */
+/* Write path 1 of 3: SBS command 0x00 (ManufacturerAccess), word sent LSB first. */
 static int smb_write_mac(uint16_t w) {
     int rc = -1;
     if (twi_cmd(_BV(TWSTA), TW_START)) goto out;
@@ -109,7 +109,56 @@ out:
     return rc;
 }
 
-static const bridge_hal HAL = { smb_read_word, smb_read_block, smb_write_mac, uart_puts_line, "uno" };
+/* v4: block write of exactly 20 bytes to ManufacturerInput (0x2F) at 0x0B: cmd, count, data. */
+static int smb_write_input(const uint8_t *buf) {
+    uint8_t i; int rc = -1;
+    if (twi_cmd(_BV(TWSTA), TW_START)) goto out;
+    if (twi_send((BRIDGE_SBS_ADDR << 1) | 0, TW_MT_SLA_ACK)) goto out;
+    if (twi_send(BRIDGE_INPUT_CMD, TW_MT_DATA_ACK)) goto out;
+    if (twi_send(BRIDGE_INPUT_LEN, TW_MT_DATA_ACK)) goto out;
+    for (i = 0; i < BRIDGE_INPUT_LEN; i++)
+        if (twi_send(buf[i], TW_MT_DATA_ACK)) goto out;
+    rc = 0;
+out:
+    twi_stop();
+    return rc;
+}
+
+/* v4: I2C gauge at 0x55, register 0x3E (AltManufacturerAccess) only, word LSB first. */
+static int i2c_write_altmac(uint16_t w) {
+    int rc = -1;
+    if (twi_cmd(_BV(TWSTA), TW_START)) goto out;
+    if (twi_send((BRIDGE_I2C_ADDR << 1) | 0, TW_MT_SLA_ACK)) goto out;
+    if (twi_send(BRIDGE_ALTMAC_REG, TW_MT_DATA_ACK)) goto out;
+    if (twi_send((uint8_t)(w & 0xFF), TW_MT_DATA_ACK)) goto out;
+    if (twi_send((uint8_t)(w >> 8), TW_MT_DATA_ACK)) goto out;
+    rc = 0;
+out:
+    twi_stop();
+    return rc;
+}
+
+/* v4: read n bytes from register reg of the I2C gauge at 0x55 (read only). */
+static int i2c_read(uint8_t reg, uint8_t *buf, uint8_t n) {
+    uint8_t i; int rc = -1;
+    if (twi_cmd(_BV(TWSTA), TW_START)) goto out;
+    if (twi_send((BRIDGE_I2C_ADDR << 1) | 0, TW_MT_SLA_ACK)) goto out;
+    if (twi_send(reg, TW_MT_DATA_ACK)) goto out;
+    if (twi_cmd(_BV(TWSTA), TW_REP_START)) goto out;
+    if (twi_send((BRIDGE_I2C_ADDR << 1) | 1, TW_MR_SLA_ACK)) goto out;
+    for (i = 0; i < n; i++) {
+        if (i + 1 < n) { if (twi_cmd(_BV(TWEA), TW_MR_DATA_ACK)) goto out; }
+        else           { if (twi_cmd(0, TW_MR_DATA_NACK)) goto out; }
+        buf[i] = TWDR;
+    }
+    rc = 0;
+out:
+    twi_stop();
+    return rc;
+}
+
+static const bridge_hal HAL = { smb_read_word, smb_read_block, smb_write_mac, smb_write_input,
+                                i2c_write_altmac, i2c_read, uart_puts_line, "uno" };
 
 int main(void) {
     uart_init();

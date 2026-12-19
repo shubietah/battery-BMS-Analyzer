@@ -43,7 +43,7 @@ class Plans(unittest.TestCase):
             core.plan_action("tibqcustom", "unseal")
 
     def test_undocumented_refused(self):
-        for chip in ("bq30z554", "bq28z610", "makita", "bq8030"):
+        for chip in ("bq28z620", "bq3060", "makita", "bq8030", "bq20z95", "raj240"):
             with self.assertRaises(ValueError):
                 svc.run_cell_service(adapters.SimAdapter(), chip)
 
@@ -99,6 +99,101 @@ class CellService(unittest.TestCase):
         self.assertTrue(core.judge_after_service(0x0300, 0, 0)["ok"])
         self.assertFalse(core.judge_after_service(0x0300 | core.OP_XDSG, 0, 0)["ok"])
         self.assertFalse(core.judge_after_service(0x0100, 0, 0)["ok"])
+
+
+class NewChips(unittest.TestCase):
+    def test_bq40z60_defaults(self):
+        a = adapters.SimAdapter()
+        r = svc.run_cell_service(a, "bq40z60", sleep=lambda s: None)
+        self.assertTrue(r["done"], r["log"])
+
+    def test_bq30z554_hmac(self):
+        k = adapters.SimAdapter.DEMO_HMAC_KEY
+        a = adapters.SimAdapter(swapped=True, hmac=True)
+        r = svc.run_cell_service(a, "bq30z554", keys={"unseal_key": k, "full_key": k}, sleep=lambda s: None)
+        self.assertTrue(r["done"], r["log"])
+        self.assertEqual(r["key_order"], "as typed")
+        self.assertIn(0x0031, a.writes)
+        self.assertIn(0x0032, a.writes)
+        self.assertIn(0x0012, a.writes)          # bq30z554 device reset is 0x0012 (SLUUA79 10.1.10)
+        self.assertNotIn(0x0041, a.writes)
+
+    def test_bq30z554_reversed_key(self):
+        k = adapters.SimAdapter.DEMO_HMAC_KEY
+        a = adapters.SimAdapter(swapped=True, hmac=True)
+        r = svc.run_cell_service(a, "bq30z554", keys={"unseal_key": k[::-1], "full_key": k[::-1]}, sleep=lambda s: None)
+        self.assertTrue(r["done"], r["log"])
+        self.assertEqual(r["key_order"], "byte-reversed")
+
+    def test_bq30z554_wrong_key(self):
+        a = adapters.SimAdapter(swapped=True, hmac=True)
+        r = svc.run_cell_service(a, "bq30z554", keys={"unseal_key": bytes(16), "full_key": bytes(16)}, sleep=lambda s: None)
+        self.assertFalse(r["done"])
+        self.assertEqual(r["steps"][-1]["step"], "unseal")
+        self.assertNotIn(0x0029, a.writes)       # nothing past the failed unseal
+
+    def test_bq30z554_needs_keys(self):
+        with self.assertRaises(ValueError):
+            svc.run_cell_service(adapters.SimAdapter(swapped=True, hmac=True), "bq30z554", sleep=lambda s: None)
+        with self.assertRaises(ValueError):
+            core.plan_action("bq30z554", "unseal")
+
+    def test_hmac_needs_capable_adapter(self):
+        class WordOnly:
+            name = "word only"
+            def __init__(self): self.s = adapters.SimAdapter(swapped=True, hmac=True)
+            def read_mac_block(self, sub): return self.s.read_mac_block(sub)
+            def write_mac_word(self, w): self.s.write_mac_word(w)
+        import bms_service
+        k = bytes(16)
+        orig = bms_service.REAL_SERVICE_WRITES
+        with self.assertRaises(ValueError):
+            svc.run_cell_service(WordOnly(), "bq30z554", keys={"unseal_key": k, "full_key": k}, sleep=lambda s: None)
+        self.assertTrue(orig)
+
+    def test_i2c_gauges(self):
+        for chip, swapped in (("bq28z610", False), ("bq78z100", True)):
+            a = adapters.SimAdapter(swapped=swapped)
+            r = svc.run_cell_service(a, chip, keys={"unseal": [0x1234, 0x5678], "full": [0xFFFF, 0xFFFF]},
+                                     sleep=lambda s: None)
+            self.assertTrue(r["done"], (chip, r["log"]))
+            self.assertEqual(r["verdict"]["mode"], "SEALED")
+        with self.assertRaises(ValueError):
+            svc.run_cell_service(adapters.SimAdapter(), "bq28z610", sleep=lambda s: None)   # technician key required
+
+    def test_alt_frame(self):
+        import bms_gauges as g
+        body = (0x0054).to_bytes(2, "little") + (0x00000300).to_bytes(4, "little")
+        frame = bytearray(36); frame[:6] = body; frame[34] = 0xFF - (sum(body) & 0xFF); frame[35] = 8
+        self.assertEqual(g.parse_alt_frame(bytes(frame), 0x54), 0x300)
+        bad = bytearray(frame); bad[34] ^= 1
+        with self.assertRaises(RuntimeError):
+            g.parse_alt_frame(bytes(bad), 0x54)
+        with self.assertRaises(RuntimeError):
+            g.parse_alt_frame(bytes(frame), 0x53)
+        with self.assertRaises(RuntimeError):
+            g.AltMacGauge(object())
+
+
+class Drivers(unittest.TestCase):
+    def test_diy_v4_lines(self):
+        import hw_adapters as hw
+        sent = []
+        class T:
+            def __init__(self): self.replies = []
+            def write(self, b): sent.append(b.decode().strip())
+            def readline(self): return self.replies.pop(0).encode()
+            def close(self): pass
+        t = T()
+        d = hw.DiyBridgeAdapter("", transport=t)
+        t.replies = ["K", "B " + "AB" * 20, "K", "H " + "00" * 36]
+        d.write_input_block(bytes(range(20)))
+        self.assertEqual(d.read_input_block(), b"\xab" * 20)
+        d.i2c_write_altmac(0x0029)
+        self.assertEqual(len(d.i2c_read(0x3E, 36)), 36)
+        self.assertEqual(sent, ["A 000102030405060708090A0B0C0D0E0F10111213", "B 2F", "G 0029", "H 3E 24"])
+        with self.assertRaises(ValueError):
+            d.write_input_block(b"short")
 
 
 class Hmac(unittest.TestCase):
