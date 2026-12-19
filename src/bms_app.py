@@ -25,6 +25,8 @@ from pack_view import PackView
 from profile_ui import ProfileUI
 from eeprom_ui import EEPROMUI
 from workbench_ui import Workbench
+from nav_ui import SideNav
+from home_ui import HomeUI
 import bms_obi as obi
 import bms_profiles as profiles
 import bms_diagnostics as diagnostics
@@ -47,7 +49,7 @@ VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]
 APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
 
 
-class App(PackView, ProfileUI, EEPROMUI, Workbench):
+class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -126,46 +128,63 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
 
         self._controller_bar()
         ttk.Checkbutton(self.controller.master, variable=self.accepted, text="Authorised for this pack").pack(side="right")
-        nb = ttk.Notebook(self.root,style="Main.TNotebook")
-        nb.pack(fill="both", expand=True, padx=6, pady=4)
-        self.main_nb = nb
-        info = self._nested(nb, "Battery Info")
+        self._pack_chips(self.controller.master)
+        nav = self.nav = SideNav(self.root)
+        self.main_nb = nav
+        home = nav.group(None)
+        connect = nav.group("Connect")
+        info = nav.group("Diagnose")
+        ctl = nav.group("Service (writes)", "write")
+        test = nav.group("Charge & test")
+        files = nav.group("Files")
+        ref = nav.group("Reference")
+        self._tab_home(home)
+        # Pages are built in their original order (some read widgets made by earlier ones), then sorted per group.
         self._tab_read(info)
         self._tab_cellscheck(info)
         self._tab_registers(info)
         self._profile_tab(info)
-        self._tab_monitor(info)
-        ctl = self._nested(nb, "Device Control")
+        self._tab_monitor(test)
         self._tab_service(ctl)
         self._tab_reset(ctl)
         self._tab_keys(ctl)
-        test = self._nested(nb, "Bench tests")
-        self._tab_selftest(test)
+        self._tab_selftest(connect)
         self._tab_scpi(test)
         self._tab_calibrate(test)
-        self._tab_script(test)
-        self.tool_tabs = tl = self._nested(nb, "Tools")
-        self._tab_recover(tl)
-        self._tab_eeprom(tl)
-        self._tab_measure(tl)
-        self._tab_dflash(tl)
-        self._tab_hwfw(tl)
-        self._tab_pinout(tl)
-        self._tab_chips(tl)
-        hp = self._nested(nb, "Help")
-        self._tab_drivers(hp)
-        self._laptop_tab(hp)
-        self._tab_help(hp)
-        self._tab_about(hp)
+        self._tab_script(files)
+        self.tool_tabs = files
+        self._tab_recover(files)
+        self._tab_eeprom(files)
+        self._tab_measure(files)
+        self._tab_dflash(files)
+        self._tab_hwfw(connect)
+        self._tab_pinout(connect)
+        self._tab_chips(ref)
+        self._tab_drivers(connect)
+        self._laptop_tab(connect)
+        self._tab_help(ref)
+        self._tab_about(ref)
+        for group, order in ((connect, ("Hardware drivers", "Bus self-test", "Wiring", "Laptop connectors", "Pinout",
+                                        "Hardware firmware")),
+                             (info, ("Summary", "Cells", "Registers", "BMS profiles")),
+                             (test, ("Charge / Discharge", "Monitor / Log", "Calibrate")),
+                             (files, ("Data flash files", "EEPROM", "Recover", "Bench", "Custom script")),
+                             (ref, ("Chips", "Service notes", "About / notice"))):
+            nav.reorder(group, order)
+        # Pinout is reached from Connect now; the pinout "Search / add" button still uses tool_tabs.
+        self.tool_tabs = connect
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
-            ttk.Button(self.header, text=label, command=lambda p=page: (nb.select(hp), hp.select(p))).pack(side="right",padx=2)
+            ttk.Button(self.header, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
+        home.select(self.home_page)
 
-    def _nested(self, nb, title):
-        inner = ttk.Notebook(nb)
-        nb.add(inner, text=title)
-        return inner
+    def go(self, page):
+        """Open any page by its frame (used by Home and the header buttons)."""
+        for group in self.nav.groups:
+            if page in group.pages:
+                return group.select(page)
+
 
     def _kind(self):
         return self._adapter_cb.get().split(" — ")[0]
@@ -199,6 +218,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
             messagebox.showerror(APP, "Could not open the adapter:\n%s" % e)
 
     def disconnect(self):
+        self.clear_pack_chips()
         self.clear_profile()
         if hasattr(self, "reset_txt"):
             self.clear_faults()
@@ -248,6 +268,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
     # ---- Balance ----
     def _tab_balance(self, nb):
         f = ttk.Frame(nb, padding=8)
+        self.balance_page = f
         nb.add(f, text="Cells")
         ttk.Button(f, text="Read cell balance", command=self.do_balance).pack(anchor="w")
         self.balance_txt = tk.Text(f, wrap="word", height=14)
@@ -272,7 +293,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
 
     # ---- Service ----
     def _tab_service(self, nb):
-        page = ttk.Frame(nb)
+        page = self.service_page = ttk.Frame(nb)
         nb.add(page, text="Service")
         self.legacy_service = f = ttk.Frame(page, padding=8)
         self.alt_service = ttk.Frame(page, padding=8)
@@ -481,6 +502,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
     # ---- SCPI charge/discharge (bench PSU + electronic load) ----
     def _tab_scpi(self, nb):
         f = ttk.Frame(nb, padding=8)
+        self.scpi_page = f
         nb.add(f, text="Charge / Discharge")
         ttk.Label(f, text="Controlled charge (bench PSU) or discharge (electronic load) over SCPI, with hard "
                   "ceilings and stop limits. This drives bench gear only — it never overrides the pack's "
@@ -1054,6 +1076,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         try:
             r = svc.read_security_mode(self.adapter, self.chip.get())
             msg = "%s   (OperationStatus 0x%08X, SEC=%d, %s)" % (r["text"], r["op"], r["sec"], r["mode"])
+            self.update_lock_chip(r["mode"])
         except Exception as e:  # noqa: BLE001
             msg = "Could not read lock status: %s" % e
         self.service_txt.delete("1.0", "end")
@@ -1559,7 +1582,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
 
     # ---- Reset ----
     def _tab_reset(self, nb):
-        f = ttk.Frame(nb, padding=8)
+        f = self.reset_page = ttk.Frame(nb, padding=8)
         nb.add(f, text="Reset")
         self.reset_actions = ttk.Frame(f)
         self.reset_actions.pack(fill="x")
@@ -1756,8 +1779,17 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if len(app.main_nb.tabs()) != 5:
+        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 25:
             raise RuntimeError("Unexpected navigation")
+        for group, page in list(app.nav.order):
+            group.select(page)
+            if app.nav.shown is not page or not page.winfo_manager():
+                raise RuntimeError("Menu page did not open: " + group.names[str(page)])
+        app.home_charge()
+        app.home_service()
+        if app.nav.shown is not app.service_page or "spread" not in app.chips["cells"].cget("text"):
+            raise RuntimeError("Home shortcuts or status chips failed")
+        app.go(app.summary_page)
         app.filter_part.set("BK03XL")
         if not any("BK03XL" in row["part"] for row in app.pack_rows):
             raise RuntimeError("Pack lookup failed")

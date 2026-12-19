@@ -4,15 +4,15 @@
 
 ### Portable desktop 1.1.3
 
-Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Help → Hardware drivers**. Start with the simulator. See [release notes](RELEASE_NOTES.md).
+Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
 ### Desktop overview
 
-**Battery Info → Summary** shows live values, identity, capacity, cell voltage bars, state of charge (SOC) and estimated state of health (SOH). SOH is full-charge capacity divided by design capacity. An empty gauge with a dash indicates missing data.
+**Diagnose → Overview** shows live values, identity, capacity, cell voltage bars, state of charge (SOC) and estimated state of health (SOH). SOH is full-charge capacity divided by design capacity. An empty gauge with a dash indicates missing data.
 
 **Find battery** retries a read-only check on the connected adapter at the standard SBS address 0x0B. Verify the exact pack connector, voltage and reference before attaching the interface. Never move live clips between unknown contacts. A response cannot establish a safe pinout. After two consistent responses the app beeps once and refreshes readings using the interval in Registers. Loss of communication clears the display and restarts detection. Stop reading before changing the wiring or servicing a pack. Beep uses the system sound and can be muted. Makita and offline profiles use their separate readers.
 
-**Battery Info** groups Summary, Cells, Registers, BMS profiles and Monitor / Log. **Device Control** groups Service, Reset and Keys. **Bench tests** groups the bus test, charge/discharge, calibration and scripts. Registers holds raw values and CSV export. Makita and offline controllers use BMS profiles.
+**Layout.** A menu on the left replaces the two rows of tabs, grouped by job: **Home** (three shortcuts: Diagnose a pack, Service after cell swap, Charge / capacity test), **Connect** (USB drivers, bus self-test, wiring, laptop connectors, pinout, adapter firmware), **Diagnose** (Overview, Cells, Registers, BMS profiles), **Service (writes)** (Service, Reset, Keys), **Charge & test** (charge / discharge, monitor & log, calibrate), **Files** (data flash files, EEPROM, recover reads, bench measurements, scripts) and **Reference** (supported chips, service notes, about). Ctrl+Tab and Ctrl+Shift+Tab step through the pages. Small status chips next to the controller show the cell count and spread, the lock state and the PF state once read; click one to open its page. Registers holds raw values and CSV export. Makita and offline controllers use BMS profiles.
 
 **USB setup** shows platform instructions and USB inventory. Windows opens Device Manager or Windows Update on request. Linux users may export a CP2112 desktop access rule. Vendor drivers are installed separately.
 
@@ -24,7 +24,7 @@ See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scop
 
 ### BQ40Z50-R4 fault reports
 
-Connect the simulator first. Open Device Control → Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
+Connect the simulator first. Open Service (writes) → Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
 The simulator starts with capacity degradation. Clear comparison or disconnect when changing packs.
 For real hardware independently verify the exact revision, stop scripts and polling, and compare the three full values against the manufacturer's tool.
 The revision is operator-selected. Other revisions have no verified decoder here.
@@ -59,7 +59,7 @@ with logging and hard limits. It can also flash its own SMBus-bridge firmware on
 
 ## What it does
 
-The tabs follow the familiar battery-tool layout (layout idea only; no vendor logic is copied).
+The pages below are named by their old tab paths; they now sit in the left menu as listed under Layout above (layout idea only; no vendor logic is copied).
 
 | Tab | Function |
 |---|---|

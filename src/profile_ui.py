@@ -60,6 +60,7 @@ class ProfileUI:
 
     def profile_changed(self):
         model = self.profile.get()
+        self.clear_pack_chips()
         self.reset_txt.config(state="normal")
         self.fw_target.set("Makita OBI" if model == p.MAKITA else "SMBus bridge")
         self.clear_faults()
@@ -333,9 +334,14 @@ class ProfileUI:
                 r = svc.run_cell_service(target, chip, keys)
                 text = "\n".join(r["log"] + ["", "Result: " + ("DONE, gauge reports clean and SEALED" if r["done"]
                                                                   else "NOT finished"), "Source: " + r["source"]])
+                done = r["done"]
             except Exception as exc:
                 text = "Not done. " + str(exc)
+                done = False
             def finish():
+                if done:
+                    self.update_lock_chip("SEALED")
+                    self.set_chip("pf", "PF: clear", "good")
                 if out is not None:
                     out.delete("1.0", "end")
                     out.insert("end", text)
