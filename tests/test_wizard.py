@@ -36,6 +36,56 @@ class Rules(unittest.TestCase):
         self.assertIn("Clear errors", "\n".join(wz.planned_writes("makita")))
 
 
+class Diagnose(unittest.TestCase):
+    def rows(self, **over):
+        import bms_sbs as sbs
+        base = {"Voltage": 15950, "Temperature": 25.0, "BatteryStatus": 0x00C0, "RelativeStateOfCharge": 78,
+                "ChargingVoltage": 16800, "ChargingCurrent": 1500, "FullChargeCapacity": 4000, "DesignCapacity": 4000,
+                "CycleCount": 42, "Cell1Voltage": 3990, "Cell2Voltage": 3985, "Cell3Voltage": 3992, "Cell4Voltage": 3983}
+        base.update(over)
+        return [{"name": k, "ok": v is not None, "value": v, "text": str(v), "raw": v if isinstance(v, int) else 0,
+                 "cmd": 0, "unit": "", "kind": "word"} for k, v in base.items()]
+
+    def test_ok_pack(self):
+        import diagnose_ui as dx
+        self.assertEqual(dx.diagnose(self.rows())["level"], "ok")
+
+    def test_no_answer(self):
+        import diagnose_ui as dx
+        self.assertEqual(dx.diagnose([])["verdict"], "Gauge not answering")
+
+    def test_low_cell_is_bad_and_named(self):
+        import diagnose_ui as dx
+        r = dx.diagnose(self.rows(Cell3Voltage=2800))
+        self.assertEqual(r["level"], "bad")
+        self.assertIn("cell 3", r["next"])
+
+    def test_pf_sign(self):
+        import diagnose_ui as dx
+        r = dx.diagnose(self.rows(ChargingVoltage=0, ChargingCurrent=0, RelativeStateOfCharge=40))
+        self.assertIn("Permanent failure", r["verdict"])
+        self.assertIn("Cell replacement", r["next"])
+
+    def test_alarm_and_worn_capacity_warn(self):
+        import diagnose_ui as dx
+        r = dx.diagnose(self.rows(BatteryStatus=0x00C0 | 0x1000, FullChargeCapacity=2200))
+        self.assertEqual(r["level"], "warn")
+        text = " ".join(t for _, t in r["findings"])
+        self.assertIn("Over-temperature alarm", text)
+        self.assertIn("Capacity health 55", text)
+
+    def test_job_name_and_recent(self):
+        import tempfile
+        import diagnose_ui as dx
+        self.assertEqual(dx.job_name({"ManufacturerName": "SIM MAKER", "DeviceName": "A/B", "SerialNumber": "12"}),
+                         "SIM_MAKER-A_B-12")
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp) / "X-1"
+            job.mkdir()
+            (job / "diagnosis-1.txt").write_text("head\nVerdict: Pack reads OK\n", encoding="utf-8")
+            self.assertEqual(dx.recent_jobs(tmp)[0][2], "Verdict: Pack reads OK")
+
+
 class Flow(unittest.TestCase):
     def setUp(self):
         import tkinter as tk
@@ -44,12 +94,20 @@ class Flow(unittest.TestCase):
         except tk.TclError:
             self.skipTest("no display")
         self.root.withdraw()
+        import tempfile
+        import diagnose_ui
+        self.tmp = tempfile.TemporaryDirectory()
+        self._jobs = diagnose_ui.jobs_root
+        diagnose_ui.jobs_root = lambda: Path(self.tmp.name)
         import bms_app
         self.app = bms_app.App(self.root)
 
     def tearDown(self):
+        import diagnose_ui
+        diagnose_ui.jobs_root = self._jobs
         self.app.disconnect()
         self.root.destroy()
+        self.tmp.cleanup()
 
     def wait(self, cond, limit=8.0):
         """Worker threads post back with root.after, which needs a running main loop."""
@@ -87,6 +145,21 @@ class Flow(unittest.TestCase):
         self.assertTrue(app.wz["report"]["done"], app.wz_text())
         self.assertIn("BEFORE (pre-checks)", app.wz_text())
         self.assertIn("Sealed", app.chips["lock"].cget("text"))
+        saved = list(Path(self.tmp.name).glob("*/service-*.txt"))
+        self.assertEqual(len(saved), 1)
+        self.assertIn("Result: DONE", saved[0].read_text(encoding="utf-8"))
+
+    def test_diagnosis_on_simulator_saves_job(self):
+        app = self.app
+        app.connect()
+        r = app.run_diagnosis()
+        self.assertEqual(r["level"], "ok", r)
+        self.assertFalse(app.adapter.writes)
+        files = list(Path(self.tmp.name).glob("*/diagnosis-*.txt"))
+        self.assertEqual(len(files), 1)
+        self.assertIn("2037", files[0].parent.name)
+        app.refresh_recent()
+        self.assertTrue(app.recent_box.winfo_children())
 
     def test_authorisation_clears_on_disconnect_and_new_controller(self):
         app = self.app

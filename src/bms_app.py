@@ -28,6 +28,7 @@ from workbench_ui import Workbench
 from nav_ui import SideNav
 from home_ui import HomeUI
 from service_wizard import ServiceWizard
+from diagnose_ui import DiagnoseUI
 import bms_obi as obi
 import bms_profiles as profiles
 import bms_diagnostics as diagnostics
@@ -50,7 +51,7 @@ VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]
 APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
 
 
-class App(HomeUI, ServiceWizard, PackView, ProfileUI, EEPROMUI, Workbench):
+class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -149,6 +150,7 @@ class App(HomeUI, ServiceWizard, PackView, ProfileUI, EEPROMUI, Workbench):
         eeprom = self._combo(files, "EEPROM & recover")
         notes = self._combo(ref, "Notes & about")
         # Pages are built in their original order (some read widgets made by earlier ones), then sorted per group.
+        self._tab_diagnosis(info)
         self._tab_read(info)
         self._tab_cellscheck(info)
         self._tab_registers(info)
@@ -181,7 +183,7 @@ class App(HomeUI, ServiceWizard, PackView, ProfileUI, EEPROMUI, Workbench):
                 inner.insert(pos, page)
             inner.select(order[0])
         for group, order in ((connect, ("Adapter & wiring", "Connectors & pinouts", "Hardware firmware")),
-                             (info, ("Summary", "Cells", "Registers", "BMS profiles")),
+                             (info, ("Diagnosis", "Summary", "Cells", "Registers", "BMS profiles")),
                              (ctl, ("Cell replacement", "Lock & keys", "Reset")),
                              (test, ("Charge / discharge", "Calibrate")),
                              (files, ("Data flash files", "EEPROM & recover", "Bench", "Custom script")),
@@ -191,6 +193,7 @@ class App(HomeUI, ServiceWizard, PackView, ProfileUI, EEPROMUI, Workbench):
             ttk.Button(self.header, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
+        self.refresh_recent()
         home.select(self.home_page)
 
     def go(self, page):
@@ -1799,7 +1802,7 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 19:
+        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 20:
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)
@@ -1816,6 +1819,9 @@ def main():
             if not page.winfo_ismapped() and not page.winfo_manager():
                 raise RuntimeError("Combined page did not open")
         app.open_laptop()
+        app.auto_job.set(False)          # the self-test must not write into the user's Documents
+        if app.run_diagnosis()["verdict"] != "Pack reads OK" or app.adapter.writes:
+            raise RuntimeError("Diagnosis failed")
         app.go(app.summary_page)
         app.filter_part.set("BK03XL")
         if not any("BK03XL" in row["part"] for row in app.pack_rows):

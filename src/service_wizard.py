@@ -429,6 +429,14 @@ class ServiceWizard:
                     self.board_busy = False
                 self.wz["report"] = r
                 self.wz["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
+                if getattr(self, "auto_job", None) is not None and self.auto_job.get():
+                    if not self.job_dir and self.wz.get("serial"):
+                        from diagnose_ui import jobs_root, job_name
+                        self.job_dir = jobs_root() / job_name({"SerialNumber": self.wz["serial"]})
+                    saved = self.save_job_file("service", self.wz_text()) if self.job_dir else None
+                    if saved:
+                        self.wz["saved_job"] = str(saved)
+                        self.refresh_recent()
                 if r.get("done") and chip != "makita":
                     self.update_lock_chip("SEALED")
                     self.set_chip("pf", "PF: clear", "good")
@@ -473,6 +481,8 @@ class ServiceWizard:
         lines += ["", "Result: " + ("DONE" if r.get("done") else "NOT finished"), "Source: " + r.get("source", "")]
         if self.wz.get("saved_to"):
             lines.append("Key saved to " + self.wz["saved_to"])
+        if self.wz.get("saved_job"):
+            lines.append("Report saved to " + self.wz["saved_job"])
         return "\n".join(lines) + "\n"
 
     def wz_save(self):

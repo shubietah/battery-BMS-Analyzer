@@ -32,6 +32,7 @@ class HomeUI:
         """New pack or new controller: forget what was read and ask for the authorisation again."""
         self.accepted.set(False)
         self.last_serial = None
+        self.job_dir = None
         self.set_chip("cells", "Cells: —")
         self.set_chip("lock", "Lock: —")
         self.set_chip("pf", "PF: —")
@@ -77,8 +78,8 @@ class HomeUI:
             row.columnconfigure(col, weight=1, uniform="card")
         cards = (
             ("1  Diagnose a pack", "Read-only. Nothing is written to the battery.",
-             ("Reads the live data, cells and SBS status", "Overview, Cells and Registers pages",
-              "Faults decoder on the Reset page"), TEAL, "Start diagnosis", self.home_diagnose),
+             ("Reads the live data, cells and SBS status", "Plain verdict and the next step",
+              "Report saved to the pack's job folder"), TEAL, "Start diagnosis", self.home_diagnose),
             ("2  Service after cell swap", "Writes, after checks and your confirmation.",
              ("For a pack you own or are authorised to repair", "Unseal, PF clear, reset, reseal and test",
               "Every step is read back"), AMBER, "Open service", self.home_service),
@@ -92,10 +93,10 @@ class HomeUI:
             tk.Label(card, text=title, bg="white", fg=color, anchor="w",
                      font=("TkDefaultFont", 13, "bold")).pack(fill="x")
             tk.Label(card, text=sub, bg="white", fg=SLATE, anchor="w", justify="left",
-                     wraplength=240).pack(fill="x", pady=(2, 8))
+                     wraplength=225).pack(fill="x", pady=(2, 8))
             for line in lines:
                 tk.Label(card, text="•  " + line, bg="white", fg=INK, anchor="w", justify="left",
-                         wraplength=240).pack(fill="x")
+                         wraplength=225).pack(fill="x")
             tk.Button(card, text=button + "  ▶", command=call, bg=color, fg="white", activebackground=INK,
                       activeforeground="white", relief="flat", padx=10, pady=5,
                       font=("TkDefaultFont", 10, "bold"), cursor="hand2").pack(anchor="w", pady=(12, 0))
@@ -106,13 +107,12 @@ class HomeUI:
                      "3. Tick 'Authorised for this pack' only for a pack you own or are authorised to service. "
                      "Untick it before the next pack."):
             ttk.Label(steps, text=text, wraplength=800).pack(anchor="w", pady=1)
+        self.recent_box = ttk.LabelFrame(page, text="Recent jobs", padding=10)
+        self.recent_box.pack(fill="x", pady=(12, 0))
 
     def home_diagnose(self):
-        if self.offline_profile():
-            return self.show_profiles()
-        self.go(self.summary_page)
-        if self.adapter:
-            self.do_read()
+        self.go(self.diagnosis_page)
+        self.run_diagnosis()
 
     def home_service(self):
         self.open_wizard()
