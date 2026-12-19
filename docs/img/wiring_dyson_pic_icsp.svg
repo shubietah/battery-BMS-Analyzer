@@ -2,8 +2,8 @@
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="28" font-size="18" font-weight="bold" fill="#111827">Dyson V6 / V7 / V8 battery: PIC16LF1847 ICSP hookup  (read the EEPROM, keep the stock firmware)</text>
 <rect x="20" y="60" width="250" height="300" rx="8" fill="#eff6ff" stroke="#374151" stroke-width="1.5"/>
-<text x="145" y="80" font-weight="bold" fill="#111827" text-anchor="middle">PICkit 3 / PICkit 4</text>
-<text x="40" y="98" fill="#374151" font-size="12.5">6-pin ICSP header (pin 1 = ▲ arrow)</text>
+<text x="145" y="80" font-weight="bold" fill="#111827" text-anchor="middle">PICkit 3 / 4 / 5</text>
+<text x="32" y="98" fill="#374151" font-size="12.5">pin 1 = ▲ (PICkit 4/5: 8 pins, 1-5 same)</text>
 <rect x="640" y="60" width="280" height="300" rx="8" fill="#ecfdf5" stroke="#374151" stroke-width="1.5"/>
 <text x="780" y="80" font-weight="bold" fill="#111827" text-anchor="middle">Dyson BMS board</text>
 <text x="660" y="98" fill="#374151" font-size="12.5">ICSP pads N8 (4 pads) + N9 (GND)</text>
@@ -46,7 +46,7 @@
 <text x="20" y="416" fill="#7f1d1d" font-size="12.5">2. Tool must NOT power the target (PICkit 3 app: VDD 'On' unticked; MPLAB IPE: power from target). PICkit VDD can kill the ISL94208.</text>
 <text x="20" y="437" fill="#374151" font-size="12.5">3. Wake the board from its own cells: press the trigger button or plug the charger; V7 also needs a magnet on the reed switch.</text>
 <text x="20" y="458" fill="#374151" font-size="12.5">   The LED lights when the PIC is awake. A sleeping board can still be read with high-voltage VPP, but awake is more reliable.</text>
-<text x="20" y="479" fill="#374151" font-size="12.5">4. High-voltage programming only: the stock firmware turns LVP off (CONFIG2 0x18FF). PICkit 3/4 do this; MPLAB Snap cannot.</text>
+<text x="20" y="479" fill="#374151" font-size="12.5">4. High-voltage programming only: the stock firmware turns LVP off (CONFIG2 0x18FF). PICkit 3/4/5 do this; MPLAB Snap cannot.</text>
 <text x="20" y="500" fill="#7f1d1d" font-size="12.5">5. EEPROM only: untick Program Memory. Writing or erasing program memory deletes Dyson's firmware for good (it is read-protected,</text>
 <text x="20" y="521" fill="#7f1d1d" font-size="12.5">   CONFIG1 0x0F7C = CP on, CPD off, so the 256-byte data EEPROM reads and writes but the code cannot be backed up).</text>
 <text x="20" y="542" fill="#374151" font-size="12.5">6. Read the EEPROM, export the HEX and keep it as the backup before any change. Check the device ID reads 0x14A0–0x14A3.</text>
