@@ -111,12 +111,20 @@ OP_PF, OP_SS, OP_XDSG, OP_XCHG = 1 << 12, 1 << 11, 1 << 13, 1 << 14
 
 # Honest reference / vendor-handoff table (NOT executable here). (family, key kind, where it goes)
 SVC_UNDOC = [
-    ("TI bq28z620-R1", "two-word key via 0x3E (SLUUCO9B), but its OperationStatus table lists the security bits at both 14:13 and 9:8", "reference only until the bit position is confirmed on a real gauge"),
-    ("TI bq3060", "two-word key (SLUU319B), no PF Data Reset command found in the TRM", "reference only"),
-    ("TI bq20z90/95, bq20z40/45, bq20z6x (legacy)", "word key via UnSealKey/FullAccessKey/PFKey (TI SLUU264A, SLUU313A): two ManufacturerAccess words, lower part then higher part; default values, window and seal/reset commands NOT confirmed from TI text here", "reference only: verify in TI TRM, use bqStudio / EV2400"),
+    ("TI bq28z620-R1", "SLUUCO9B §14.2.20 documents PF data reset. Conflicting security bit positions", "verify revision with TI"),
+    ("TI bq3060", "SLUU319B §A.1.2.10 documents PFKey, distinct from a restart", "OEM procedure required"),
+    *((f"TI {chip}", f"{doc} • legacy PFKey documented", "verify exact firmware with TI")
+      for doc, chips in (("SLUU265A", ("bq20z70", "bq20z75")), ("SLUU276", ("bq20z80 V110",)),
+                         ("SLUU264A", ("bq20z90", "bq20z95")), ("SLUU313A", ("bq20z40","bq20z45")),
+                         ("SLUU386", ("bq20z60-R1", "bq20z65-R1"))) for chip in chips),
+    ("TI bq41z50", "SLUUCP8B §17.1.25 • PF data reset documented", "check firmware and OEM access"),
+    ("TI bq28z610-R1", "SLUUC81 §12.2.20 • PF data reset documented", "verify R1 separately"),
+    ("TI bq40z55", "Compatibility unverified", "identify firmware independently"),
+    ("TI bq76942", "SLUUBY1B • monitor/protector", "check configuration in vendor tool"),
+    ("TI bq76952", "SLUUBY2B • monitor/protector", "check configuration in vendor tool"),
     ("Sanyo bq8030 / bq8055 / bq9000", "proprietary boot/unseal", "vendor tool (NLBA1 / UBRT)"),
-    ("Renesas RAJ240090 / RAJ240100", "GUI flash unlock (reset 0xFF)", "Renesas tool / reference"),
-    ("Daly / JBD / JK smart BMS", "UART/BT app PIN (123456 / 1234)", "vendor app, not SMBus — reference"),
+    ("Renesas RAJ240090 / RAJ240100", "OEM-specific security and service procedure", "Renesas tool / reference"),
+    ("Daly / JBD / JK smart BMS", "Read-only JBD, Daly A5 and JK PB variants", "EV BMS Analyzer → 01 and 03"),
     ("Makita LXT", "OneWire via ArduinoOBI: test mode then clear errors (no unseal/seal); from MIT open-battery-information", "see bms_obi.clear_errors (F0513 type: read only)"),
     ("Milwaukee M18", "UART charger protocol (mnh-jansson/m18-protocol, no licence, read-only)", "reference only: no documented fault clear"),
     ("DeWalt / Bosch / Ryobi / other tool packs", "undocumented", "reference only: nothing published"),

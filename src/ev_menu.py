@@ -9,7 +9,7 @@ from pathlib import Path
 MENU = (
     ("Vehicle Identification", "Setup"),
     ("Full Vehicle Scan", "Import"),
-    ("BMS Live Data", "Snapshot"),
+    ("BMS Live Data", "Read only"),
     ("Battery Pack Visualizer", "Chart"),
     ("Cell Health Analyzer", "Analysis"),
     ("Battery Capacity Test", "Log analysis"),

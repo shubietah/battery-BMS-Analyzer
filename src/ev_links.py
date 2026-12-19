@@ -65,21 +65,25 @@ def decode(protocol, raw, count, unit=1):
     return values
 
 
-def read_volts(link, target, rate, protocol, count, unit, start, stop):
-    packet = request(protocol, count, unit, start)
-    size = {DALY: 13*((count+2)//3), JBD: 7+2*count, RTU: 5+2*count}[protocol]
+def open_port(link, target, rate):
     if link == NETWORK:
         transport = socket.create_connection((target, rate), timeout=4)
-        send, read = transport.sendall, transport.recv
     elif link in LINKS:
         import serial
         transport = serial.Serial(None, rate, timeout=3, write_timeout=3)
         transport.dtr = transport.rts = False
         transport.port = target
         transport.open()
-        send, read = transport.write, transport.read
     else:
         raise ValueError("Unsupported interface")
+    return transport
+
+
+def read_volts(link, target, rate, protocol, count, unit, start, stop):
+    packet = request(protocol, count, unit, start)
+    size = {DALY: 13*((count+2)//3), JBD: 7+2*count, RTU: 5+2*count}[protocol]
+    transport = open_port(link, target, rate)
+    send, read = ((transport.sendall, transport.recv) if link == NETWORK else (transport.write, transport.read))
     with transport:
         if stop.is_set():
             raise ValueError("Cancelled")
