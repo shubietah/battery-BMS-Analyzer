@@ -64,6 +64,7 @@ class Workshop(tk.Frame):
         self.live_baseline = None
         self.live_after = None
         self.live_label = None
+        self.poll_interval = tk.StringVar(value="0.25")
         self.source = "No capture"
         self.vehicle = tk.StringVar(value="")
         self.identity = None
@@ -118,6 +119,16 @@ class Workshop(tk.Frame):
         self.identify()
         self.repair()
         self.show(0)
+        self.bind("<Unmap>", self._on_hidden)
+        self.bind("<Destroy>", self._on_destroyed)
+
+    def _on_hidden(self, event):
+        if event.widget is self:
+            self.stop_simulated_live()
+
+    def _on_destroyed(self, event):
+        if event.widget is self:
+            self.stop_simulated_live()
 
     def show(self, index):
         self.index = index
@@ -158,6 +169,10 @@ class Workshop(tk.Frame):
             display(self.files.get(n, "No file loaded for this job."))
         elif n == 3:
             tip("EV-only simulated live diagnostics. Hardware voltage reads remain one-shot until a validated polling profile is selected. All simulator results are synthetic.")
+            label(body, "Poll interval (seconds)", MUTED).pack(anchor="w")
+            ttk.Combobox(body, textvariable=self.poll_interval,
+                         values=("0.1", "0.25", "0.5", "1", "2"),
+                         state="readonly", width=12).pack(anchor="w", pady=4)
             go("Start simulated live session", self.start_simulated_live)
             go("Stop / disconnect live session", self.stop_simulated_live)
             go("Reconnect simulator explicitly", self.start_simulated_live)
@@ -457,7 +472,9 @@ class Workshop(tk.Frame):
         latest = s.history[-1]
         stats = diag.analyze(latest)
         age = "STALE / DISCONNECTED" if s.stale else "CURRENT"
-        return (f"{age} — SIMULATED — {len(s.history)} samples; "
+        hz = 0.0 if len(s.history) < 2 else (len(s.history)-1) / max(
+            0.001, s.history[-1].timestamp-s.history[0].timestamp)
+        return (f"{age} — SIMULATED — {len(s.history)} samples; approx {hz:.1f} samples/s; "
                 f"min G{stats['minimum'][0]:03}={stats['minimum'][1]} mV; "
                 f"spread={stats['spread_mv']} mV; fault flags={latest.flags:#x}; "
                 f"current={latest.current_a} A; SOC={latest.soc_pct}%")
@@ -467,7 +484,7 @@ class Workshop(tk.Frame):
             return
         if self.live:
             self.live.stop()
-        self.live = diag.LiveSession(diag.DeterministicSimulator(), interval=0.25)
+        self.live = diag.LiveSession(diag.DeterministicSimulator(), interval=float(self.poll_interval.get()))
         self.live.start()
         self.source = "SIMULATED live / no physical BMS"
         self.after(100, self.poll_simulated_live)
