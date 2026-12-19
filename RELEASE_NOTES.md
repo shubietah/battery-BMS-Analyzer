@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.2.0
+# Shubietah Battery BMS Analyzer 1.3.0
 
 Experimental desktop release. Physical adapters and battery packs have not been validated.
 
@@ -10,6 +10,15 @@ Experimental desktop release. Physical adapters and battery packs have not been 
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
+## What changed in 1.3.0
+
+* **Final release of this round.** Same features as 1.2.0 (new left-menu layout, cell replacement wizard for TI bq40z50 / bq4050 / bq40z80 / bq78350 / bq40z60 / bq30z554 / bq28z610 / bq78z100, Makita clear errors, Dyson V6/V7/V8 lockout clear, live pinout finder), plus:
+* Dyson step in the wizard says plainly that Dyson packs use a PICkit and files, not the app's adapter.
+* shubietah.com stays in step with each release: the website's members-only Battery BMS Analyzer page gets this version's chip support table automatically.
+* The EV Workshop is **on hold** (not enough data yet for advanced EV diagnostics) and is not shown in this release.
+
+Nothing has been tested on a real adapter or pack yet. Authorised servicing only; bench-test every serviced pack.
 
 ## What changed in 1.2.0
 

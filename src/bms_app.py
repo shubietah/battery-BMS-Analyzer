@@ -50,6 +50,9 @@ import bms_keysfile as keysfile
 
 VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "VERSION"
 APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
+# EV Workshop is ON HOLD (owner, 19 Dec 2026): not enough data for advanced diagnostics. The code stays in the repo,
+# but releases do not show it. Developers can still open it with BMS_EV_WORKSHOP=1.
+EV_WORKSHOP = os.environ.get("BMS_EV_WORKSHOP") == "1"
 
 
 class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
@@ -110,7 +113,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         header.pack(fill="x")
         self.mode_buttons = []
         self.ev = None
-        for i, name in enumerate(("BMS Analyzer", "EV BMS Analyzer")):
+        for i, name in enumerate(("BMS Analyzer", "EV BMS Analyzer") if EV_WORKSHOP else ("BMS Analyzer",)):
             btn = ttk.Button(header, text=name, command=lambda n=i: self.switch_mode(n))
             btn.pack(side="left", padx=(10 if i else 0, 0))
             self.mode_buttons.append(btn)
@@ -1826,18 +1829,21 @@ def main():
             hwfw.verify_image(app.fw_man, "esp32c3")
         for board in obi.IMAGES:
             obi.image(board)
-        app.switch_mode(1)
-        app.ev.demo()
-        if len(app.ev.tabs) != 22:
-            raise RuntimeError("Missing EV menu options")
-        for number in range(1, 23):
-            app.ev.show(number)
-            if not app.ev.pages[number].winfo_manager():
-                raise RuntimeError(f"EV page {number} did not open")
-        app.ev.show(7)
-        app.ev.demo_after()
-        if "G042" not in app.ev.summary() or not app.ev.models:
-            raise RuntimeError("EV Workshop comparison failed")
+        if len(app.mode_buttons) != (2 if EV_WORKSHOP else 1):
+            raise RuntimeError("EV Workshop button shown while it is on hold" if not EV_WORKSHOP else "Missing EV button")
+        if EV_WORKSHOP:
+            app.switch_mode(1)
+            app.ev.demo()
+            if len(app.ev.tabs) != 22:
+                raise RuntimeError("Missing EV menu options")
+            for number in range(1, 23):
+                app.ev.show(number)
+                if not app.ev.pages[number].winfo_manager():
+                    raise RuntimeError(f"EV page {number} did not open")
+            app.ev.show(7)
+            app.ev.demo_after()
+            if "G042" not in app.ev.summary() or not app.ev.models:
+                raise RuntimeError("EV Workshop comparison failed")
         app.switch_mode(0)
         app.connect()
         if not isinstance(app.adapter, adapters.SimAdapter):
