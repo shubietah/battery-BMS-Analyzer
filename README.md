@@ -4,15 +4,15 @@
 
 ### Portable desktop 1.1.3
 
-Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Help → Hardware drivers**. Start with the simulator. See [release notes](RELEASE_NOTES.md).
+Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
 ### Desktop overview
 
-**Battery Info → Summary** shows live values, identity, capacity, cell voltage bars, state of charge (SOC) and estimated state of health (SOH). SOH is full-charge capacity divided by design capacity. An empty gauge with a dash indicates missing data.
+**Diagnose → Overview** shows live values, identity, capacity, cell voltage bars, state of charge (SOC) and estimated state of health (SOH). SOH is full-charge capacity divided by design capacity. An empty gauge with a dash indicates missing data.
 
 **Find battery** retries a read-only check on the connected adapter at the standard SBS address 0x0B. Verify the exact pack connector, voltage and reference before attaching the interface. Never move live clips between unknown contacts. A response cannot establish a safe pinout. After two consistent responses the app beeps once and refreshes readings using the interval in Registers. Loss of communication clears the display and restarts detection. Stop reading before changing the wiring or servicing a pack. Beep uses the system sound and can be muted. Makita and offline profiles use their separate readers.
 
-**Battery Info** groups Summary, Cells, Registers, BMS profiles and Monitor / Log. **Device Control** groups Service, Reset and Keys. **Bench tests** groups the bus test, charge/discharge, calibration and scripts. Registers holds raw values and CSV export. Makita and offline controllers use BMS profiles.
+**Layout.** A menu on the left replaces the two rows of tabs, grouped by job: **Home** (three shortcuts: Diagnose a pack, Service after cell swap, Charge / capacity test), **Connect** (Adapter & wiring = USB drivers, wiring and bus self-test; Connectors & pinouts = laptop connectors and the pinout database; Adapter firmware), **Diagnose** (Diagnosis, Overview, Cells, Registers, BMS profiles), **Service (writes)** (Cell replacement; Lock & keys = Service and Keys; Reset), **Charge & test** (Charge / discharge with the passive monitor & log; Calibrate), **Files** (data flash files, EEPROM & recover, bench measurements, scripts) and **Reference** (supported chips, notes & about). Pages that belong together share one menu entry and show small tabs inside. **Diagnosis** (also Home → Start diagnosis) reads the standard SBS registers once, read-only, and shows a plain verdict (pack OK, warnings, cell problem, permanent failure or protection suspected, gauge not answering), the findings and the next step. Diagnosis and service reports are saved automatically to a job folder per pack (Documents/Shubietah BMS jobs/<maker>-<device>-<serial>), and Home lists the recent jobs; untick "Save reports to the pack's job folder" to turn this off. Ctrl+Tab and Ctrl+Shift+Tab step through the pages. Small status chips next to the controller show the cell count and spread, the lock state and the PF state once read; click one to open its page. Registers holds raw values and CSV export. Makita and offline controllers use BMS profiles.
 
 **USB setup** shows platform instructions and USB inventory. Windows opens Device Manager or Windows Update on request. Linux users may export a CP2112 desktop access rule. Vendor drivers are installed separately.
 
@@ -24,7 +24,7 @@ See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scop
 
 ### BQ40Z50-R4 fault reports
 
-Connect the simulator first. Open Device Control → Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
+Connect the simulator first. Open Service (writes) → Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
 The simulator starts with capacity degradation. Clear comparison or disconnect when changing packs.
 For real hardware independently verify the exact revision, stop scripts and polling, and compare the three full values against the manufacturer's tool.
 The revision is operator-selected. Other revisions have no verified decoder here.
@@ -33,9 +33,9 @@ Bit 19 in R4 PFStatus reports a fuse fault. Physical continuity requires separat
 
 CP2112 uses fixed count-prefixed reads. EV2400 uses the Windows TI control and DIY uses bridge v3 or later (v4 for bq30z554-R1, bq28z610 and bq78z100).
 USB-ISS cannot supply the required block. Live adapter paths are experimental. Do not rely on simulated checks for pack safety.
-**Live pinout finder** (Summary → Pinout finder) helps find SDA/SCL/GND on an unknown connector: you type the multimeter pad voltages, only 2–5.5 V pads are offered for the bus leads, and it keeps reading (read-only) until the pack answers, then names the chip and saves the pinout. See [docs/PINOUT-FINDER.md](docs/PINOUT-FINDER.md).
+**Live pinout finder** (Diagnose → Overview → Pinout finder) helps find SDA/SCL/GND on an unknown connector: you type the multimeter pad voltages, only 2–5.5 V pads are offered for the bus leads, and it keeps reading (read-only) until the pack answers, then names the chip and saves the pinout. See [docs/PINOUT-FINDER.md](docs/PINOUT-FINDER.md).
 
-**Cell replacement service** (unseal → full access → PF Data Reset → Device Reset → reseal → test) runs on real packs for the TI chips in the table below, and **Clear errors** runs on Makita LXT. Every step is read back; the run stops at the first step that does not confirm. See [docs/CELL-SERVICE.md](docs/CELL-SERVICE.md).
+**Cell replacement service** (unseal → full access → PF Data Reset → Device Reset → reseal → test) runs on real packs for the TI chips in the table below, and **Clear errors** runs on Makita LXT. Every step is read back; the run stops at the first step that does not confirm. See [docs/CELL-SERVICE.md](docs/CELL-SERVICE.md). In the app it is one step-by-step page, **Service (writes) → Cell replacement**, for every supported TI gauge and Makita LXT: 1 Identify (the exact gauge and where its procedure comes from), 2 Pre-checks (read-only: cells within 50 mV, none under 3.0 V, 0–45 °C, pack at rest; anything the adapter cannot read must be measured and confirmed), 3 Keys (shows whether each key is the TI published default, your saved key or typed), 4 Confirm (lists every write, needs the Authorised tick and the pack serial number typed in), 5 Run, 6 Verify & report (BEFORE checks + full log, Save report, Seal now if a run stopped while unsealed). The "Authorised for this pack" tick clears on Disconnect, on a controller change and when a pack with a different serial answers. Simulate buttons appear only with the simulated pack.
 Run `python -I tests/test_diagnostics.py` alongside the existing suite.
 
 
@@ -61,7 +61,7 @@ with logging and hard limits. It can also flash its own SMBus-bridge firmware on
 
 ## What it does
 
-The tabs follow the familiar battery-tool layout (layout idea only; no vendor logic is copied).
+The pages below are named by their old tab paths; they now sit in the left menu as listed under Layout above (layout idea only; no vendor logic is copied).
 
 | Tab | Function |
 |---|---|

@@ -1,6 +1,6 @@
 # Live pinout finder (read-only)
 
-**Pack tab → Summary → Pinout finder.** It helps find the SMBus pads (SDA, SCL) and ground on an unknown pack connector
+**Diagnose → Overview → Pinout finder.** It helps find the SMBus pads (SDA, SCL) and ground on an unknown pack connector
 and keeps reading until the pack answers. It only reads. It never unseals, clears PF, resets or writes anything.
 
 > Not yet tested on a real pack. Try it first on a pack you know the pinout of, and stop at the first odd result.

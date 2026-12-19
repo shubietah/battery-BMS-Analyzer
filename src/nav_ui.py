@@ -1,0 +1,171 @@
+"""Left-side menu that replaces the two rows of tabs.
+
+Pages are still built by the existing ``_tab_*`` methods, which call ``nb.add(frame, text=...)``. A ``Group``
+answers the small part of the ttk.Notebook API those methods use (add, select, tabs, tab), so pages move into
+the menu without changing how they are built. ``SideNav`` answers the same calls for the old top-level notebook.
+"""
+import tkinter as tk
+from tkinter import ttk
+
+INK, TEAL, AMBER, MINT = "#16334a", "#006c67", "#f6b26b", "#68e4ce"
+HOVER = "#23496a"
+
+# Old tab text -> menu label (pages themselves are unchanged).
+LABELS = {
+    "Summary": "Overview",
+    "Hardware drivers": "USB drivers",
+    "Custom script": "Scripts (advanced)",
+    "Chips": "Supported chips",
+    "About / notice": "About",
+    "Bench": "Bench measurements",
+    "Monitor / Log": "Monitor & log",
+    "Charge / Discharge": "Charge / discharge",
+    "Recover": "Recover reads",
+    "Hardware firmware": "Adapter firmware",
+}
+
+
+class Group(ttk.Frame):
+    """One menu section. Holds its pages; only one page of one group is shown at a time."""
+
+    def __init__(self, nav, title, kind):
+        super().__init__(nav.content)
+        self.nav, self.title, self.kind = nav, title, kind
+        self.pages, self.names = [], {}
+        self.current = None
+        self.items = tk.Frame(nav.inner, bg=INK)
+        if title:
+            color = AMBER if kind == "write" else MINT
+            tk.Label(nav.inner, text=title.upper(), bg=INK, fg=color, anchor="w",
+                     font=("TkDefaultFont", 8, "bold")).pack(fill="x", padx=10, pady=(6, 0))
+        self.items.pack(fill="x")
+
+    # --- the ttk.Notebook calls the page builders use ---
+    def add(self, child, text=""):
+        self.pages.append(child)
+        self.names[str(child)] = text
+        if self.current is None:
+            self.current = child
+        self.nav._item(self, child, LABELS.get(text, text))
+
+    def tabs(self):
+        return tuple(str(p) for p in self.pages)
+
+    def tab(self, tab_id, option=None):
+        text = self.names[str(tab_id)]
+        return text if option == "text" else {"text": text}
+
+    def select(self, page=None):
+        if page is None:
+            return str(self.current) if self.current is not None else ""
+        if isinstance(page, str):
+            page = self.nametowidget(page)
+        self.nav.show(self, page)
+
+
+class SideNav:
+    """Sidebar + content area. ``select(group)`` and ``tabs()`` stand in for the old main notebook."""
+
+    def __init__(self, parent):
+        body = tk.Frame(parent, bg=parent.cget("background"))
+        body.pack(fill="both", expand=True, padx=6, pady=4)
+        side = tk.Frame(body, bg=INK, width=196)
+        side.pack(side="left", fill="y")
+        side.pack_propagate(False)
+        self.canvas = tk.Canvas(side, bg=INK, highlightthickness=0, width=196)
+        self.canvas.pack(fill="both", expand=True)
+        self.inner = tk.Frame(self.canvas, bg=INK)
+        self._win = self.canvas.create_window(0, 0, window=self.inner, anchor="nw")
+        self.inner.bind("<Configure>", lambda _: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self._win, width=e.width))
+        for w in (self.canvas, self.inner):
+            w.bind("<Enter>", lambda _: self.canvas.bind_all("<MouseWheel>", self._wheel))
+            w.bind("<Leave>", lambda _: self.canvas.unbind_all("<MouseWheel>"))
+        self.content = ttk.Frame(body)
+        self.content.pack(side="left", fill="both", expand=True, padx=(6, 0))
+        self.groups, self.labels, self.order = [], {}, []
+        self.shown = None
+        root = parent.winfo_toplevel()
+        root.bind("<Control-Tab>", lambda _: self.step(1))
+        root.bind("<Control-Shift-Tab>", lambda _: self.step(-1))
+        root.bind("<Control-ISO_Left_Tab>", lambda _: self.step(-1))
+
+    def _wheel(self, event):
+        if self.inner.winfo_height() > self.canvas.winfo_height():
+            self.canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+
+    def group(self, title, kind=None):
+        g = Group(self, title, kind)
+        self.groups.append(g)
+        return g
+
+    def _item(self, group, page, label):
+        bold = not group.title
+        lab = tk.Label(group.items, text=("  " if bold else "     ") + label, bg=INK, fg="white", anchor="w",
+                       font=("TkDefaultFont", 10 if bold else 9, "bold" if bold else "normal"), cursor="hand2")
+        lab.pack(fill="x", padx=4)
+        lab.bind("<Button-1>", lambda _: group.select(page))
+        lab.bind("<Enter>", lambda _: lab.configure(bg=HOVER) if self.shown is not page else None)
+        lab.bind("<Leave>", lambda _: lab.configure(bg=TEAL if self.shown is page else INK))
+        self.labels[str(page)] = lab
+        self.order.append((group, page))
+
+    def reorder(self, group, texts):
+        """Show a group's menu items in this order (old tab texts); pages not listed keep their place at the end."""
+        rank = {t: i for i, t in enumerate(texts)}
+        pages = sorted(group.pages, key=lambda p: rank.get(group.names[str(p)], len(texts)))
+        for p in pages:
+            self.labels[str(p)].pack_forget()
+        for p in pages:
+            self.labels[str(p)].pack(fill="x", padx=4)
+        group.pages[:] = pages
+        self.order = [(g, p) for g in self.groups for p in g.pages]
+
+    def show(self, group, page):
+        for g in self.groups:
+            if g is not group:
+                g.pack_forget()
+        for p in group.pages:
+            if p is not page:
+                p.pack_forget()
+        group.pack(fill="both", expand=True)
+        page.pack(fill="both", expand=True)
+        group.current = page
+        if self.shown is not None and str(self.shown) in self.labels:
+            self.labels[str(self.shown)].configure(bg=INK)
+        self.shown = page
+        self.labels[str(page)].configure(bg=TEAL)
+
+    def step(self, delta):
+        pairs = [(g, p) for g in self.groups for p in g.pages]
+        idx = next((i for i, (_, p) in enumerate(pairs) if p is self.shown), 0)
+        g, p = pairs[(idx + delta) % len(pairs)]
+        g.select(p)
+        return "break"
+
+    def reveal(self, widget):
+        """Show the page that holds ``widget``, selecting any inner ttk.Notebook tab on the way."""
+        w = widget
+        while w is not None:
+            parent = w.master
+            if isinstance(parent, Group):
+                return parent.select(w)
+            if isinstance(parent, ttk.Notebook):
+                parent.select(w)
+            w = parent
+
+    # --- the old main-notebook calls ---
+    def select(self, target=None):
+        if target is None:
+            return self.shown
+        if isinstance(target, Group):
+            if target.current is not None:
+                target.select(target.current)
+        else:
+            self.reveal(target)
+
+    def tabs(self):
+        return tuple(g.title or "Home" for g in self.groups)
+
+    def current_label(self):
+        return self.labels[str(self.shown)].cget("text").strip() if self.shown is not None else ""

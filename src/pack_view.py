@@ -65,7 +65,7 @@ def values(rows):
 
 class PackView:
     def _tab_read(self,nb):
-        page = ttk.Frame(nb,padding=6)
+        page = self.summary_page = ttk.Frame(nb,padding=6)
         nb.add(page,text="Summary")
         tools = ttk.Frame(page)
         tools.pack(fill="x",pady=(0,4))
@@ -126,8 +126,7 @@ class PackView:
         self.show_sample([])
 
     def open_laptop(self):
-        self.main_nb.select(self.help_nb)
-        self.help_nb.select(self.laptop_page)
+        self.go(self.laptop_page)
 
     def toggle_live(self):
         if not self.reg_cont.get() and self.offline_profile():
@@ -178,6 +177,7 @@ class PackView:
         for name,field in self.fields.items():
             field.config(text=result.get(name,EMPTY))
         self.draw_bars()
+        self.update_cells_chip(result)
         if self.offline_profile():
             msg = "Use BMS profiles for this controller"
         elif not rows:
