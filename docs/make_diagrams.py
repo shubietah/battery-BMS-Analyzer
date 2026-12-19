@@ -3,7 +3,7 @@
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "img")
 W, H = 940, 620
-COL = {"SDA": "#2563eb", "SCL": "#16a34a", "GND": "#111827", "PWR": "#dc2626", "NC": "#9ca3af"}
+COL = {"SDA": "#2563eb", "SCL": "#16a34a", "GND": "#111827", "PWR": "#dc2626", "NC": "#9ca3af", "VPP": "#d97706"}
 
 
 def esc(t):
@@ -11,8 +11,8 @@ def esc(t):
 
 
 class Svg:
-    def __init__(self, title):
-        self.e = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" font-family="Segoe UI,Arial,sans-serif" font-size="13">' % (W, H, W, H),
+    def __init__(self, title, w=W, h=H):
+        self.e = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" font-family="Segoe UI,Arial,sans-serif" font-size="13">' % (w, h, w, h),
                   '<rect width="100%" height="100%" fill="#ffffff"/>',
                   '<text x="20" y="28" font-size="18" font-weight="bold" fill="#111827">%s</text>' % esc(title)]
 
@@ -138,4 +138,92 @@ s.note(20, 372, "EV2400 pins per TI's EV2400 user guide (SLUU446). No flashing. 
 common_notes(s)
 wake(s, py)
 s.save("wiring_ev2400.svg")
+# 5. Dyson V6/V7/V8 PIC16LF1847 — ICSP hookup ------------------------------------------------------
+# Pin facts: PIC16LF1847 UQFN-28 pinout (Microchip DS41453), ICSP pads N8/N9 as drawn in tinfever's
+# reverse-engineered schematics of PCB 61462 (V6) and 279857 (V7); V6 188002 and V8 180207 carry the
+# same MCLR/PGC/PGD nets (Mark Roberts, open-dyson-battery, MIT). Redrawn here, nothing copied.
+s = Svg("Dyson V6 / V7 / V8 battery: PIC16LF1847 ICSP hookup  (read the EEPROM, keep the stock firmware)", 940, 700)
+s.box(20, 60, 250, 300, "PICkit 3 / PICkit 4", [], fill="#eff6ff")
+s.note(40, 98, "6-pin ICSP header (pin 1 = ▲ arrow)", "#374151")
+s.box(640, 60, 280, 300, "Dyson BMS board", [], fill="#ecfdf5")
+s.note(660, 98, "ICSP pads N8 (4 pads) + N9 (GND)", "#374151")
+rows = (  # (y, PICkit pin, board pad, kind, wire label, dashed)
+    (130, "1  VPP / MCLR", "N8-4  VPP  (PIC pin 1)", "VPP", "VPP: 8.0–9.0 V from the tool (spec max 9.0 V)", False),
+    (170, "2  VDD target", "N8-1  VCC 3.3 V  (pins 17/19)", "NC", "do NOT connect: board runs on its own cells", True),
+    (210, "3  GND", "N9  GND  (pins 3/5/EP)", "GND", "GND (connect first)", False),
+    (250, "4  ICSPDAT / PGD", "N8-2  ICSPDAT  (PIC pin 16, RB7)", "SDA", "ICSPDAT", False),
+    (290, "5  ICSPCLK / PGC", "N8-3  ICSPCLK  (PIC pin 15, RB6)", "SCL", "ICSPCLK", False),
+)
+for y, a, b, kind, lab, dashed in rows:
+    s.pin(270, y, a, "r")
+    s.pin(640, y, b, "l")
+    s.wire([(270, y), (640, y)], kind, None, dashed)
+    s.e.append('<text x="455" y="%d" fill="%s" font-size="12" text-anchor="middle">%s</text>' % (y - 7, COL[kind], esc(lab)))
+s.pin(270, 330, "6  N/C (leave open)", "r")
+s.e.append('<text x="455" y="178" font-size="20" font-weight="bold" fill="#dc2626" text-anchor="middle">✕</text>')
+s.note(660, 340, "V6 PCB 61462 / 188002, V7 PCB 279857,", "#065f46")
+s.note(660, 355, "V8 PCB 180207  (PIC16LF1847 + ISL94208)", "#065f46")
+y = 395
+for t, c in (
+        ("1. Pack first: every cell group ≥ 3.0 V. Charge low groups on their own (50–100 mA) before anything else.", "#7f1d1d"),
+        ("2. Tool must NOT power the target (PICkit 3 app: VDD 'On' unticked; MPLAB IPE: power from target). PICkit VDD can kill the ISL94208.", "#7f1d1d"),
+        ("3. Wake the board from its own cells: press the trigger button or plug the charger; V7 also needs a magnet on the reed switch.", "#374151"),
+        ("   The LED lights when the PIC is awake. A sleeping board can still be read with high-voltage VPP, but awake is more reliable.", "#374151"),
+        ("4. High-voltage programming only: the stock firmware turns LVP off (CONFIG2 0x18FF). PICkit 3/4 do this; MPLAB Snap cannot.", "#374151"),
+        ("5. EEPROM only: untick Program Memory. Writing or erasing program memory deletes Dyson's firmware for good (it is read-protected,", "#7f1d1d"),
+        ("   CONFIG1 0x0F7C = CP on, CPD off, so the 256-byte data EEPROM reads and writes but the code cannot be backed up).", "#7f1d1d"),
+        ("6. Read the EEPROM, export the HEX and keep it as the backup before any change. Check the device ID reads 0x14A0–0x14A3.", "#374151"),
+        ("Pull resistors on the ICSP pads differ: V6 61462 has 100 kΩ pull-ups, V7 279857 has 100 kΩ pull-downs. Both are fine with a PICkit.", "#374151"),
+        ("Pads: N8/N9 as named in the reverse-engineered schematics; other PCB revisions may differ. Before connecting, check each pad", "#374151"),
+        ("with a meter (beep mode, pack tabs insulated) to the PIC pins shown in brackets. The cells can deliver 100+ A: insulate the tabs,", "#7f1d1d"),
+        ("keep the output terminals empty and never let a probe bridge two cell tabs.", "#7f1d1d")):
+    s.note(20, y, t, c); y += 21
+s.note(20, y + 6, "Sources: Microchip DS41453 (pinout) and DS41439 (programming spec); tinfever FW-Dyson-BMS schematics; Mark Roberts open-dyson-battery.", "#6b7280")
+s.save("wiring_dyson_pic_icsp.svg")
+
+# 6. Dyson PIC16LF1847 — what every pin does on the board ---------------------------------------
+s = Svg("Dyson V7 (PCB 279857) PIC16LF1847 pin map  (UQFN-28 signal map, not the package layout)", 940, 680)
+cx, cy, cw, ch = 335, 70, 240, 470
+s.box(cx, cy, cw, ch, "U1  PIC16LF1847", ["UQFN-28", "device ID 0x14Ax"], fill="#fef3c7")
+left = (  # (pin, name, signal, kind)
+    (1, "RA5 / MCLR / VPP", "pad N8-4; 4.7 kΩ (R28) to VCC", "VPP"),
+    (15, "RB6 / ICSPCLK", "pad N8-3; 100 kΩ to GND", "SCL"),
+    (16, "RB7 / ICSPDAT", "pad N8-2; 100 kΩ to GND", "SDA"),
+    (17, "VDD", "VCC 3.3 V (from ISL94208), pad N8-1", "PWR"),
+    (19, "VDD", "VCC 3.3 V", "PWR"),
+    (3, "VSS", "GND (N9)", "GND"),
+    (5, "VSS", "GND", "GND"),
+    (0, "EP (pad)", "GND", "GND"),
+    (13, "RB5", "trigger / charger present (wake)", "NC"),
+)
+right = (
+    (8, "RB1 / SDA1", "I²C SDA → ISL94208 (0x50), 4.7 kΩ ↑", "SDA"),
+    (12, "RB4 / SCL1", "I²C SCL → ISL94208, 4.7 kΩ ↑", "SCL"),
+    (27, "RA3 / Vref+", "2.5 V from MCP1525 (U3)", "PWR"),
+    (21, "RA7", "LED red  (R51 220 Ω)", "NC"),
+    (10, "RB3", "LED green  (R52 330 Ω)", "NC"),
+    (20, "RA6", "LED blue  (R50 400 Ω)", "NC"),
+    (23, "RA0 / AN0", "analog sense input (see schematic)", "NC"),
+    (24, "RA1 / AN1", "analog sense input (see schematic)", "NC"),
+    (28, "RA4 / AN4", "analog sense input (see schematic)", "NC"),
+)
+for i, (p, n, sig, kind) in enumerate(left):
+    y = cy + 80 + 44 * i
+    s.wire([(cx - 50, y), (cx, y)], kind)
+    s.e.append('<text x="%d" y="%d" font-size="12" fill="#111827" text-anchor="start">%s</text>' % (cx + 6, y + 4, esc(("%s  " % p if p else "") + n)))
+    s.e.append('<text x="%d" y="%d" font-size="12" fill="#374151" text-anchor="end">%s</text>' % (cx - 56, y + 4, esc(sig)))
+for i, (p, n, sig, kind) in enumerate(right):
+    y = cy + 80 + 44 * i
+    s.wire([(cx + cw, y), (cx + cw + 50, y)], kind)
+    s.e.append('<text x="%d" y="%d" font-size="12" fill="#111827" text-anchor="end">%s</text>' % (cx + cw - 6, y + 4, esc("%s  %d" % (n, p))))
+    s.e.append('<text x="%d" y="%d" font-size="12" fill="#374151" text-anchor="start">%s</text>' % (cx + cw + 56, y + 4, esc(sig)))
+y = 575
+for t, c in (
+        ("No connection: pins 2, 4, 6, 11, 14, 18, 22, 25 (NC on the package); RB0 (7), RB2 (9), RA2 (26) unused on PCB 279857. V6 PCB 61462 uses RB0 and RB2.", "#374151"),
+        ("There is no data line to the outside on V6/V7/V8: the PIC talks only to the ISL94208 over I²C. To watch it, clip a logic analyser to SDA/SCL", "#374151"),
+        ("(listen only, GND shared, nothing driven). Servicing goes through the ICSP pads on the left. Source: tinfever FW-Dyson-BMS V7 schematic,", "#374151"),
+        ("redrawn; analog pin roles differ between PCB revisions, so trace them on your board before relying on them.", "#374151")):
+    s.note(20, y, t, c); y += 21
+s.save("wiring_dyson_pic_pins.svg")
+
 print("wrote", sorted(os.listdir(OUT)))

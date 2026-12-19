@@ -33,6 +33,8 @@ Bit 19 in R4 PFStatus reports a fuse fault. Physical continuity requires separat
 
 CP2112 uses fixed count-prefixed reads. EV2400 uses the Windows TI control and DIY uses bridge v3 or later (v4 for bq30z554-R1, bq28z610 and bq78z100).
 USB-ISS cannot supply the required block. Live adapter paths are experimental. Do not rely on simulated checks for pack safety.
+**Live pinout finder** (Diagnose → Overview → Pinout finder) helps find SDA/SCL/GND on an unknown connector: you type the multimeter pad voltages, only 2–5.5 V pads are offered for the bus leads, and it keeps reading (read-only) until the pack answers, then names the chip and saves the pinout. See [docs/PINOUT-FINDER.md](docs/PINOUT-FINDER.md).
+
 **Cell replacement service** (unseal → full access → PF Data Reset → Device Reset → reseal → test) runs on real packs for the TI chips in the table below, and **Clear errors** runs on Makita LXT. Every step is read back; the run stops at the first step that does not confirm. See [docs/CELL-SERVICE.md](docs/CELL-SERVICE.md). In the app it is one step-by-step page, **Service (writes) → Cell replacement**, for every supported TI gauge and Makita LXT: 1 Identify (the exact gauge and where its procedure comes from), 2 Pre-checks (read-only: cells within 50 mV, none under 3.0 V, 0–45 °C, pack at rest; anything the adapter cannot read must be measured and confirmed), 3 Keys (shows whether each key is the TI published default, your saved key or typed), 4 Confirm (lists every write, needs the Authorised tick and the pack serial number typed in), 5 Run, 6 Verify & report (BEFORE checks + full log, Save report, Seal now if a run stopped while unsealed). The "Authorised for this pack" tick clears on Disconnect, on a controller change and when a pack with a different serial answers. Simulate buttons appear only with the simulated pack.
 Run `python -I tests/test_diagnostics.py` alongside the existing suite.
 
@@ -234,7 +236,7 @@ is pushed.
 
 ```
 src/        bms_app.py (Tkinter GUI) · bms_core.py (chip table, sequences, balance, vote) · bms_service.py
-            bms_sbs.py (all SBS registers, flags, estimates) · bms_tools.py (calibrate, cells, self-test, file analysis) · bms_pinout.py
+            bms_sbs.py (all SBS registers, flags, estimates) · bms_tools.py (calibrate, cells, self-test, file analysis) · bms_pinout.py · pinout_finder.py (+ _ui, live read-only pinout finder)
             bms_adapters.py + hw_adapters.py (SMBus adapters) · bms_scpi.py (PSU/load) · bms_keystore.py
             hw_firmware.py (detect/flash/verify/update the bridge firmware)
 data/       pinouts.txt (community-sourced, unverified) · chips.txt

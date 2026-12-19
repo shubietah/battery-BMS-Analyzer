@@ -76,6 +76,7 @@ class PackView:
         self.sound = tk.BooleanVar(value=True)
         ttk.Checkbutton(tools,text="Beep",variable=self.sound).pack(side="left",padx=5)
         ttk.Button(tools,text="Laptop pinout",command=self.open_laptop).pack(side="left",padx=4)
+        ttk.Button(tools,text="Pinout finder",command=lambda: __import__("pinout_finder_ui").open_finder(self)).pack(side="left",padx=4)
         self.sample = ttk.Label(tools,foreground=SLATE)
         self.sample.pack(side="right",padx=4)
         self.fields,self.bars = {},{}
