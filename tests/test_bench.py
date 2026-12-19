@@ -208,5 +208,225 @@ class SearchTests(unittest.TestCase):
         self.assertEqual([c.args[0] for c in adapter.read_word.call_args_list],[9,13,8])
 
 
+# ---- ESP32 power board: firmware protocol core (C) + the app's driver talking to it -------------------------
+import os
+import shutil
+import subprocess
+import time
+import bms_power as power
+import bms_scpi as scpi
+import bms_core as core
+import bms_autocycle as autocyc
+import hw_firmware as hwfw
+FW = Path(__file__).resolve().parents[1] / "firmware"
+
+
+def _build(name, *sources):
+    exe = os.path.join(tempfile.gettempdir(), "%s_%d" % (name, os.getpid()))
+    subprocess.run(["gcc", "-Wall", "-Wextra", "-Werror", "-o", exe] + [str(FW / s) for s in sources], check=True)
+    return exe
+
+
+class SimLink:
+    """The C protocol core built for the host, spoken to over pipes exactly like the board's USB serial."""
+    def __init__(self, exe, boot=None):
+        self.p = subprocess.Popen([exe] + ([boot] if boot else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+    def write(self, data):
+        self.p.stdin.write(data)
+        self.p.stdin.flush()
+
+    def readline(self):
+        return self.p.stdout.readline()
+
+    def close(self):
+        self.p.stdin.close()
+        self.p.wait(5)
+
+
+@unittest.skipUnless(shutil.which("gcc"), "needs gcc")
+class EspPowerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.sim_exe = _build("power_sim", "tests/power_sim.c", "common/power_proto.c")
+
+    @classmethod
+    def tearDownClass(cls):
+        os.remove(cls.sim_exe)
+
+    def setUp(self):
+        self.link = SimLink(self.sim_exe)
+        self.board = power.open_board("sim", link=self.link)
+
+    def tearDown(self):
+        self.board.stop_keepalive()
+        self.link.close()
+
+    def hw(self, line):
+        """drive the simulated sensors / clock (never part of the firmware protocol)"""
+        with self.board.lock:
+            self.link.write((line + "\n").encode())
+            return self.link.readline().decode().strip()
+
+    def outputs(self):
+        q = self.hw("#Q").split()
+        return int(q[1]), int(q[2]), int(q[3])
+
+    def test_firmware_core_host_test(self):
+        exe = _build("power_host_test", "tests/power_host_test.c", "common/power_proto.c")
+        r = subprocess.run([exe], capture_output=True, text=True)
+        os.remove(exe)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("all passed", r.stdout)
+
+    def test_identify_info_status(self):
+        v = self.board.identify()
+        self.assertEqual((v["version"], v["board"]), (1, "esp32c3_power"))
+        info = self.board.info()
+        self.assertEqual((info["shunt_mohm"], info["imax_abs"], info["vmax_abs"], info["load_fs"]), (10, 8000, 36000, 5000))
+        self.hw("#T 20")
+        st = self.board.status()
+        self.assertEqual((st["state"], st["mv"], st["ma"], st["t_pack_c"], st["reason"]), ("OFF", 14800, 0, 25.0, None))
+        with self.assertRaises(power.PowerError):
+            power.open_board("x", link=type("L", (), {"write": lambda s, d: None, "readline": lambda s: b"V fwstudio-diy-bridge 4 esp32c3\n"})())
+
+    def test_charge_test_runs_and_board_trip_stops_it(self):
+        chg = power.EspCharger(self.board, v_ceiling=16.8, i_ceiling=3.0, vmin_mv=12000, tmax_c=45, wd_ms=2000)
+        test = scpi.ChargeDischargeTest(chg, "charge", 2.5, {"vmax_mv": 16800, "tmax_c": 45})
+        with self.assertRaises(ValueError):
+            chg.set_current(3.5)                       # above the ceiling: refused, nothing switched
+        self.assertEqual(self.outputs()[:2], (0, 0))
+        test.start()
+        self.assertEqual(self.outputs()[:2], (1, 0))
+        self.hw("#M 15000 2500 260 300"); self.hw("#T 20")
+        sample, alerts = test.step(core.check_limits)
+        self.assertEqual(alerts, [])
+        self.assertAlmostEqual(sample["inst_amps"], 2.5)
+        self.assertEqual(sample["temp_c"], 26.0)       # board NTC stands in when no gauge is read
+        self.hw("#M 15000 3200 260 300"); self.hw("#T 20")
+        sample, alerts = test.step(core.check_limits)
+        self.assertTrue(any("power board tripped" in a and "OVERCURRENT" in a for a in alerts))
+        self.assertFalse(test.running)
+        self.assertEqual(self.outputs()[:2], (0, 0))
+        with self.assertRaises(power.PowerError):    # latched until cleared
+            chg.output(True)
+        self.hw("#M 15000 0 260 300")
+        self.board.clear()
+        chg.output(True)
+        self.assertEqual(self.outputs()[:2], (1, 0))
+        chg.output(False)
+        self.assertEqual(self.outputs()[:2], (0, 0))
+
+    def test_charge_refused_outside_voltage_window(self):
+        chg = power.EspCharger(self.board, 16.8, 3.0, 12000)
+        self.hw("#M 11500 0 250 300")
+        with self.assertRaisesRegex(power.PowerError, "vmin"):
+            chg.output(True)
+        self.hw("#M 16900 0 250 300")
+        with self.assertRaisesRegex(power.PowerError, "vmax"):
+            chg.output(True)
+        self.assertEqual(self.outputs()[:2], (0, 0))
+
+    def test_discharge_resistor_and_constant_current(self):
+        load = power.EspLoad(self.board, i_ceiling=3.0, vmin_mv=12000, vmax_mv=16800)
+        load.set_mode("CC"); load.set_current(1.5); load.input(True)
+        self.assertEqual(self.outputs(), (0, 1, 0))    # resistor: switch only, the resistor sets the current
+        self.hw("#M 14000 -1500 250 400"); self.hw("#T 20")
+        self.assertAlmostEqual(load.measure()["amps"], 1.5)
+        self.hw("#M 11900 -1400 250 400"); self.hw("#T 20")
+        self.assertIn("UNDERVOLT", load.measure()["trip"])
+        self.assertEqual(self.outputs()[:2], (0, 0))
+        self.board.clear()
+        cc = power.EspLoad(self.board, 3.0, 12000, 16800, cc=True, load_fs_ma=2000)
+        with self.assertRaises(ValueError):
+            cc.set_current(2.5)                        # above the CC stage's full scale
+        self.hw("#M 14000 0 250 300")
+        cc.set_current(1.2); cc.input(True)
+        self.assertEqual(self.outputs(), (0, 1, 1200))
+        cc.input(False)
+        self.assertEqual(self.outputs(), (0, 0, 0))
+
+    def test_link_watchdog_and_keepalive(self):
+        chg = power.EspCharger(self.board, 16.8, 3.0, 12000, wd_ms=500)
+        chg.output(True)
+        self.board.stop_keepalive()                    # the app went silent
+        self.hw("#T 600")
+        st = self.board.status()
+        self.assertEqual((st["state"], st["reason"]), ("TRIP", "LINK"))
+        self.assertEqual(self.outputs()[:2], (0, 0))
+
+    def test_autocycle_stops_on_board_trip(self):
+        chg = power.EspCharger(self.board, 16.8, 3.0, 12000)
+        load = power.EspLoad(self.board, 3.0, 12000, 16800)
+        pk = {"voltage_mv": 15000, "current_ma": 1000, "temp_c": 25, "rsoc": 50, "cells_mv": []}
+        a = autocyc.Autocycle(chg, load, lambda: pk, cycles=1, charge_a=1.0, discharge_a=1.0, inst_fault=chg.fault)
+        a.start()
+        self.assertEqual(self.outputs()[:2], (1, 0))
+        self.assertEqual(a.step(), [])
+        self.hw("#M 15000 1000 610 300"); self.hw("#T 20")   # pack NTC over the 45 C limit
+        ev = a.step()
+        self.assertEqual(a.state, "aborted")
+        self.assertTrue(any("OVERTEMP" in e for e in ev))
+        self.assertEqual(self.outputs()[:2], (0, 0))
+
+
+class KeepaliveTests(unittest.TestCase):
+    def test_keepalive_stops_feeding_when_the_app_goes_quiet(self):
+        sent = []
+        class Link:
+            def write(self, d): sent.append(d)
+            def readline(self): return b"S CHG 15000 1000 250 300 -\n"
+        b = power.PowerBoard(Link())
+        b.app_timeout_s = 0.3
+        b.start_keepalive(400)                         # polls every 0.1 s
+        time.sleep(0.25)
+        self.assertGreater(len(sent), 0)
+        time.sleep(0.4)
+        n = len(sent)
+        time.sleep(0.3)
+        self.assertEqual(len(sent), n)                 # no more feeding: the board's own watchdog will trip
+        b.stop_keepalive()
+
+    def test_parsers(self):
+        self.assertEqual(power.parse_status("S TRIP NA NA NA NA WDT_RESET")["reason"], "WDT_RESET")
+        with self.assertRaises(power.PowerError):
+            power.parse_status("S ON 1 2 3 4 -")
+        self.assertIn("watchdog", power.trip_text("LINK"))
+
+
+class PowerFirmwareFlashTests(unittest.TestCase):
+    def test_version_and_flash_command(self):
+        self.assertEqual(hwfw.parse_version("V fwstudio-diy-power 1 esp32c3_power"),
+                         {"version": 1, "board": "esp32c3_power", "firmware": "power"})
+        self.assertNotIn("firmware", hwfw.parse_version("V fwstudio-diy-bridge 4 uno"))
+        argv = hwfw.flash_argv("esp32c3_power", "COM7", "power_esp32c3.bin", ["esptool"])
+        self.assertEqual(argv[-2:], ["0x0", "power_esp32c3.bin"])
+        self.assertNotIn("esp32c3_power", hwfw.ADAPTER_BOARDS)
+
+    def test_bridge_reply_does_not_verify_a_power_flash(self):
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "dist"))
+        open(os.path.join(d, "dist", "power_esp32c3.bin"), "wb").write(b"img")
+        import hashlib, json
+        json.dump({"boards": {"esp32c3_power": {"file": "power_esp32c3.bin", "tool": "esptool", "version": 1,
+                                                "sha256": hashlib.sha256(b"img").hexdigest()}}},
+                  open(os.path.join(d, "manifest.json"), "w"))
+        man = hwfw.load_manifest(d)
+        class Ser:
+            def __init__(self, r): self.r = r
+            def reset_input_buffer(self): pass
+            def write(self, b): pass
+            def readline(self): return self.r
+            def close(self): pass
+        run = lambda argv, on_line=None: (0, "")
+        good = hwfw.flash_and_verify(man, "esp32c3_power", "COM7", True, tool=["esptool"], runner=run, settle=0,
+                                     opener=lambda: Ser(b"V fwstudio-diy-power 1 esp32c3_power\n"))
+        bad = hwfw.flash_and_verify(man, "esp32c3_power", "COM7", True, tool=["esptool"], runner=run, settle=0,
+                                    opener=lambda: Ser(b"V fwstudio-diy-bridge 1 esp32c3_power\n"))
+        shutil.rmtree(d)
+        self.assertTrue(good["verified"])
+        self.assertFalse(bad["verified"])
+
+
 if __name__=="__main__":
     unittest.main()

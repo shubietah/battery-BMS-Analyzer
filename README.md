@@ -219,6 +219,12 @@ logs instrument and pack readings and turns the output/input **off** the moment 
 *bench instruments only*. Instruments differ — verify the command strings for yours (a built-in simulated
 instrument lets you rehearse).
 
+**Low-cost option (experimental, untested on hardware): ESP32 power board.** Choose *Transport = esp32* to drive a
+second ESP32-C3 that switches a current-limited CC/CV charger through a relay and a discharge load (power resistor
+or optional constant-current stage), with an INA226 for voltage and current and NTCs on the pack and load. It trips
+on its own (over-current also in hardware, voltage, temperature, lost link) and never raises a charge current. Parts
+list, wiring and safe first tests: [docs/ESP32-POWER.md](docs/ESP32-POWER.md).
+
 ## Build installers
 
 ```
