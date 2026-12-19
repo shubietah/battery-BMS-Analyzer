@@ -127,7 +127,7 @@ SVC_UNDOC = [
     ("Daly / JBD / JK smart BMS", "Read-only JBD, Daly A5 and JK PB variants", "EV BMS Analyzer → 01 and 03"),
     ("Makita LXT", "OneWire via ArduinoOBI: test mode then clear errors (no unseal/seal); from MIT open-battery-information", "see bms_obi.clear_errors (F0513 type: read only)"),
     ("Milwaukee M18", "UART charger protocol (mnh-jansson/m18-protocol, no licence, read-only)", "reference only: no documented fault clear"),
-    ("DeWalt / Bosch / Ryobi / other tool packs", "undocumented", "reference only: nothing published"),
+    ("DeWalt / Bosch / Ryobi / other tool packs", "Workshop → Tool batteries", "see individual pack references"),
 ]
 
 

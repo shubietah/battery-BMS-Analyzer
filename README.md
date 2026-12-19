@@ -2,9 +2,24 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.3.0
+### Portable desktop 1.4.0
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
+
+## New in 1.4.0
+
+* **BMS Analyzer → Laptop battery** reads local Windows CIM/WMI or Linux power-supply telemetry without an external adapter. Refresh and save JSON. Missing readings depend on firmware and drivers. No internal firmware dump.
+* **Workshop → Tool batteries** searches 16 manufacturer-linked records for Milwaukee, DeWalt, Bosch, Ryobi, Makita XGT, Dyson, Hilti, Metabo and Einhell. V11 click-in and screw-in packs are separate. Record bench findings with Log test. Community reset claims and replacement firmware are references only.
+* **Workshop → BMS & reset references** distinguishes 16 TI controller entries, including BQ3060 PFKey documentation, legacy revisions and monitor/protectors. New SBS diagnostic choices require confirmed SBS compatibility. Existing TI, LXT and Dyson service workflows remain separate. No new automatic protection clears.
+* **Workshop → Advanced diagnostics** compares timed cell captures, estimates load-step resistance and voltage drift, checks up to 12 binary backups and saves technician records. Linux SocketCAN captures up to 200 classic data frames over five seconds. Bluetooth and Windows J2534 inventory do not provide native BLE GATT or vehicle diagnostics.
+* **EV BMS Analyzer** exposes 22 tools. Choose the correct isolated interface, exact protocol and group count on page 01, then use page 03 for read-only JBD 03/04, Daly A5 host 40 or JK PB Modbus monitoring. Save a baseline and follow-up, then review flags and group differences on page 11. These readers have synthetic frame coverage only.
+* Vehicle scans and capacity tests use imported records. OEM configuration, calibration and high-voltage pages document external service work. ANT, Seplos and PACE require converted CSV. The assistant uses local rules. The app never authorizes return to service.
+
+### Validation
+
+Automated tests cover simulated packs, protocol framing, invalid data, comparisons and desktop startup. Physical laptop telemetry, boards, wiring and recovery behavior require independent verification. Preserve original evidence. A cleared flag cannot establish pack safety.
+
+[Tool pack references](docs/TOOL_PACKS.md) · [Workshop CSV format](docs/EV-Workshop/INTERFACES.md) · [Controller evidence](docs/CONTROLLER_EVIDENCE.md)
 
 ### Desktop overview
 

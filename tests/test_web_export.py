@@ -39,7 +39,10 @@ class WebExport(unittest.TestCase):
     def test_reference_rows_and_makita_once(self):
         fams = [r["family"] for r in self.d["reference"]]
         self.assertTrue(any("bq28z620" in f for f in fams))
-        self.assertFalse(any(f.startswith("Makita") for f in fams))
+        self.assertFalse(any(f.startswith("Makita LXT") for f in fams))
+        self.assertIn("Makita XGT", fams)
+        self.assertIn("Hilti Nuron", fams)
+        self.assertEqual(len(self.d["tool_packs"]), 16)
         self.assertIn("D9 96 A5", self.d["makita"]["steps"])
         self.assertIn("00 00 7F 00", self.d["dyson"]["steps"])
 

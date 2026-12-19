@@ -23,6 +23,7 @@ def main(site, block_file, version):
     if a < 0 or b < a:
         raise SystemExit("studio-bms.js has no BMS_APP block")
     new = s[:a] + block + s[b + len("/*BMS_APP_END*/"):]
+    new = new.replace('"no documented reset here"', '"reference only"')
     changed = new != s
     if changed:
         open(p, "w", encoding="utf-8").write(new)

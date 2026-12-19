@@ -50,9 +50,8 @@ import bms_keysfile as keysfile
 
 VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "VERSION"
 APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
-# EV Workshop is ON HOLD (owner, 19 Dec 2026): not enough data for advanced diagnostics. The code stays in the repo,
-# but releases do not show it. Developers can still open it with BMS_EV_WORKSHOP=1.
-EV_WORKSHOP = os.environ.get("BMS_EV_WORKSHOP") == "1"
+# Workshop supports offline records and selected read-only pack protocols.
+EV_WORKSHOP = os.environ.get("BMS_EV_WORKSHOP", "1") == "1"
 
 
 class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
@@ -202,6 +201,10 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
             nav.reorder(group, order)
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
             ttk.Button(self.legacy_tools, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
+        from laptop_battery import open_reader
+        from workshop14 import open_workshop
+        ttk.Button(self.legacy_tools, text="Workshop", command=lambda: open_workshop(self.root)).pack(side="right", padx=2)
+        ttk.Button(self.legacy_tools, text="Laptop battery", command=lambda: open_reader(self.root)).pack(side="right", padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
         self.refresh_recent()

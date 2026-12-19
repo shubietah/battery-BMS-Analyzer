@@ -51,7 +51,10 @@ def service_rows():
 
 def export():
     version = open(os.path.join(ROOT, "VERSION"), encoding="ascii").read().strip()
+    with open(os.path.join(ROOT, "data", "tool_packs.json"), encoding="utf-8") as f:
+        packs = json.load(f)
     return {
+        "tool_packs": packs,
         "app": "Shubietah Battery BMS Analyzer", "version": version, "repo": REPO, "download": REPO + "/releases",
         "service": service_rows(),
         "makita": {"name": "Makita LXT (ArduinoOBI adapter)",
@@ -66,7 +69,9 @@ def export():
                   "source": dyson_service.SOURCE},
         # Makita has its own entry above, so its reference row is left out here.
         "reference": [{"family": a, "keys": b, "status": c} for a, b, c in bms_core.SVC_UNDOC
-                      if not a.startswith("Makita")],
+                      if not a.startswith(("Makita", "Milwaukee", "DeWalt"))] +
+                     [{"family": p["family"], "keys": p["model"] + ". " + p["connection"],
+                       "status": p["diagnosis"] + " " + p["reset"]} for p in packs],
     }
 
 
