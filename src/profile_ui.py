@@ -10,7 +10,19 @@ import bms_adapters as adapters
 import bms_diagnostics as diag
 import bms_profiles as p
 import bms_obi as obi
+import bms_service as svc
 import hw_firmware as hw
+
+# Profiles that can run the documented TI cell-replacement service, and the service-table chip they use.
+SERVICE_CHIP = {p.DEFAULT: "bq40z50", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350"}
+SERVICE_WARNING = (
+    "CELL REPLACEMENT SERVICE (authorised servicing only)\n\n"
+    "Use this only on a pack you own or are authorised to repair, AFTER the faulty cells are replaced with matched, "
+    "balanced cells (all within 0.05 V).\n\n"
+    "Steps: unseal, full access, Permanent Fail Data Reset (0x0029), Device Reset (0x0041), seal (0x0030), then read "
+    "back PFStatus, SafetyStatus and the lock state. Each step is checked before the next one runs.\n\n"
+    "Clearing PF does not repair hardware. A blown chemical fuse, a failed FET or a damaged AFE will trip again. "
+    "Bench-test the pack (charge, load, temperature) before it goes back into a laptop or tool.\n\nContinue?")
 
 
 class ProfileUI:
@@ -78,6 +90,7 @@ class ProfileUI:
             self.obi_port.pack(side="left")
             button("Ports", self.scan_obi)
             button("Read LXT", self.run_obi)
+            button("Clear errors after cell swap…", self.makita_clear)
             button("Demo", self.obi_demo)
             self.scan_obi()
         elif model == p.CUSTOM:
@@ -97,7 +110,11 @@ class ProfileUI:
             if model in p.BLOCK:
                 note += "Restart requires exact SBS name, clear status, zero current and an existing authorized session. "
                 button("Device restart…", self.restart_profile)
-            note += "No live PF clear. BQ40Z50 service actions do not apply here."
+            if model in SERVICE_CHIP:
+                button("Cell replacement service…", self.cell_service)
+                note += "Cell replacement service: unseal, PF clear, reseal and test (TI manual " + p.PROFILES[model].split()[0] + "). "
+            else:
+                note += "No live PF clear for this controller: no documented procedure."
         self.profile_note.config(text=note)
 
     def refresh_actions(self):
@@ -109,9 +126,9 @@ class ProfileUI:
             if model == p.DEFAULT and panel == self.service_actions:
                 continue
             if model == p.DEFAULT:
-                scope = "Verify R4 before reading faults. PF reset and full service require the simulator."
+                scope = "Verify R4 before reading faults. Cell replacement service is on the Service tab."
             elif model == p.MAKITA:
-                scope = "Experimental OBI telemetry only. Choose the serial port in BMS profiles. No reset."
+                scope = "OBI telemetry, plus Clear errors after a cell swap in BMS profiles."
             elif model == p.CUSTOM:
                 scope = "Offline cell analysis only. No hardware or reset."
             elif model in p.OFFLINE:
@@ -229,6 +246,64 @@ class ProfileUI:
                 self.board_busy = False
                 if self.profile.get() == p.MAKITA:
                     self.profile_output(result, source)
+            self._post(finish)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def makita_clear(self):
+        port = self.obi_port.get().strip()
+        if self.adapter or self.board_busy or not port:
+            return messagebox.showinfo("Makita", "Disconnect the top adapter and select an idle OBI port.")
+        if not self.accepted.get():
+            return messagebox.showwarning("Makita", "Open the About tab and accept the authorised-servicing notice first.")
+        if not messagebox.askyesno("Makita", "CLEAR ERRORS (Makita LXT, authorised servicing only)\n\n"
+                                   "Only after the faulty cells are replaced and all cells are within 0.1 V. "
+                                   "The app reads the pack, sends test mode + clear errors (from the open-battery-information "
+                                   "project, MIT) and reads the lock state again. Makita packs have no unseal or seal step.\n\n"
+                                   "Clearing the error does not repair a fault. Test the pack in a charger and under load "
+                                   "before use.\n\nRun on " + port + "?"):
+            return
+        self.board_busy = True
+        self.profile_output("Clearing LXT errors…")
+        def worker():
+            try:
+                r = obi.clear_errors(port, True)
+                result = "\n".join(r["log"] + ["Source: " + r["source"]])
+            except Exception as exc:
+                result = "Not done. " + str(exc)
+            def finish():
+                self.board_busy = False
+                self.profile_output(result)
+            self._post(finish)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def cell_service(self):
+        chip = SERVICE_CHIP.get(self.profile.get())
+        if self.profile.get() == p.DEFAULT and self.chip.get() == "tibqcustom":
+            chip = "tibqcustom"
+        if not chip:
+            return messagebox.showinfo("Service", "No documented service for this controller.")
+        if not self.accepted.get():
+            return messagebox.showwarning("Service", "Open the About tab and accept the authorised-servicing notice first.")
+        if not self._need_adapter() or not messagebox.askyesno("Service", SERVICE_WARNING):
+            return
+        try:
+            keys = self._collect_keys()
+        except ValueError as exc:
+            return messagebox.showerror("Service", str(exc))
+        out = self.service_txt if self.profile.get() == p.DEFAULT else None
+        def worker():
+            try:
+                r = svc.run_cell_service(self.adapter, chip, keys)
+                text = "\n".join(r["log"] + ["", "Result: " + ("DONE, gauge reports clean and SEALED" if r["done"]
+                                                                  else "NOT finished"), "Source: " + r["source"]])
+            except Exception as exc:
+                text = "Not done. " + str(exc)
+            def finish():
+                if out is not None:
+                    out.delete("1.0", "end")
+                    out.insert("end", text)
+                else:
+                    self.profile_output(text)
             self._post(finish)
         threading.Thread(target=worker, daemon=True).start()
 

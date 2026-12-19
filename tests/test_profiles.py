@@ -89,6 +89,7 @@ class Profiles(unittest.TestCase):
     def test_existing_script_service(self):
         sim = bms_adapters.SimAdapter()
         self.assertTrue(bms_service.run_action(sim,"bq40z50","unseal")["confirmed"])
+        self.assertTrue(bms_service.run_action(sim,"bq40z50","fullaccess")["confirmed"])
         self.assertTrue(bms_service.run_action(sim,"bq40z50","pfclear")["confirmed"])
 
     def test_csv(self):

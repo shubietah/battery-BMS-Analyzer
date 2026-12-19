@@ -62,7 +62,10 @@ class SimAdapter:
     def write_mac_word(self, word):
         self.writes.append(word)
         if word == 0x0029:
-            self._mac[0x0053] = 0x0000            # PF Data Reset clears the flags
+            if self._mac[0x0054] & 0x0300 == 0x0100:
+                self._mac[0x0053] = 0x0000        # PF Data Reset needs FULL ACCESS (simulated)
+        if word == 0x0041:
+            self._mac[0x0054] = 0x0300            # Device Reset: a sealed gauge comes back SEALED
         if word == 0x0030:
             self._mac[0x0054] = 0x0300            # Seal -> SEALED
         elif word == 0xFFFF:

@@ -1,4 +1,9 @@
-"""Independent read-only client for ArduinoOBI. See firmware/dist/OBI-LICENSE.txt."""
+"""Client for ArduinoOBI (Makita LXT over OneWire). See firmware/dist/OBI-LICENSE.txt.
+
+Reads are read-only. clear_errors() is the one write: the "Clear errors" sequence documented by the MIT-licensed
+open-battery-information project by Martin Jansson (modules/makita_lxt.py, v0.2.3): test mode
+(0x33 D9 96 A5) then reset error (0x33 DA 04). Makita packs have no unseal or seal step. Facts re-expressed
+here with credit; no code copied from the GPL-3 web port."""
 import hashlib
 import os
 import re
@@ -28,6 +33,66 @@ def query(port, field):
     if payload == b"\xff" * length or (field != "version" and not any(payload)):
         raise IOError("Blank OBI " + field)
     return payload
+
+
+# Write frames for clear_errors (bridge command, response length, payload). Source: open-battery-information (MIT).
+TESTMODE = (0x33, 9, bytes([0xd9, 0x96, 0xa5]))
+RESET_ERROR = (0x33, 9, bytes([0xda, 0x04]))
+
+
+def send(port, frame_def):
+    cmd, length, args = frame_def
+    frame = bytes([1, len(args), length, cmd]) + args
+    port.reset_input_buffer()
+    if port.write(frame) != len(frame):
+        raise IOError("Short OBI serial write")
+    raw = port.read(length + 2)
+    if len(raw) != length + 2 or raw[:2] != bytes([cmd, length]):
+        raise IOError("No valid OBI answer. Check port, firmware and pack contact.")
+    return raw[2:]
+
+
+def lock_state(msg):
+    """From the 40-byte message: (status byte, locked?). Offsets as in render()."""
+    return msg[27], bool(msg[28] & 15)
+
+
+def clear_errors(port, confirmed, opener=None, settle=2):
+    """Makita LXT after cell replacement: read -> test mode -> clear errors -> read again and compare.
+    Returns a report dict. The pack must be one the user is authorised to service."""
+    if confirmed is not True:
+        raise ValueError("Confirm that the cells are replaced and the pack is yours to service")
+    if not port:
+        raise ValueError("Select the OBI serial port")
+    if opener is None:
+        import serial
+        opener = lambda: serial.Serial(port, 9600, timeout=3, write_timeout=2)
+    link = opener()
+    log = []
+    try:
+        time.sleep(settle)
+        model = query(link, "model")[:7].strip(b"\x00\xff ").decode("ascii", "replace")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{3,7}", model):
+            raise ValueError("Model not read. F0513-type packs are read-only in OBI; no clear-errors step is documented.")
+        data = query(link, "data")
+        cells = [int.from_bytes(data[i:i+2], "little") for i in range(2, 12, 2)]
+        if max(cells) - min(cells) > 100 or min(cells) < 3000:
+            raise ValueError("Cells not balanced (%s mV). Balance or replace cells before clearing errors." % cells)
+        before = lock_state(query(link, "message"))
+        log.append("Before: status 0x%02X, %s" % (before[0], "LOCKED" if before[1] else "UNLOCKED"))
+        send(link, TESTMODE)
+        send(link, RESET_ERROR)
+        log.append("Sent test mode + clear errors")
+        time.sleep(0.5)
+        after = lock_state(query(link, "message"))
+        log.append("After: status 0x%02X, %s" % (after[0], "LOCKED" if after[1] else "UNLOCKED"))
+        ok = not after[1]
+        log.append("Pack reports UNLOCKED. Now test it in a charger and under load." if ok else
+                   "Pack still reports LOCKED. The fault may still be present, or this pack type does not accept the reset.")
+        return {"model": model, "cells": cells, "before": before, "after": after, "ok": ok, "log": log,
+                "source": "open-battery-information (Martin Jansson, MIT): Makita LXT test mode + reset error"}
+    finally:
+        link.close()
 
 
 def read(port, version_only=False, opener=None, settle=2):

@@ -45,12 +45,24 @@ class Diagnostics(unittest.TestCase):
         self.assertNotIn("words", result)
         self.assertNotIn("wrote 0x", str(result))
 
-    def test_live_pf_blocked(self):
+    def test_live_pf_gate(self):
         adapter = Mock()
-        for action in ("pfclear", "service"):
+        with patch.object(svc, "REAL_SERVICE_WRITES", False):
+            for action in ("pfclear", "service"):
+                with self.assertRaises(ValueError):
+                    svc.run_action(adapter, "bq40z50", action)
             with self.assertRaises(ValueError):
-                svc.run_action(adapter, "bq40z50", action)
+                svc.run_cell_service(adapter, "bq40z50")
         self.assertFalse(adapter.mock_calls)
+        # owner-approved (19 Dec 2026): real writes allowed, but a reserved security mode still stops everything
+        adapter = Mock()
+        adapter.read_mac_block.return_value = 0x0000
+        with patch.object(svc, "REAL_SERVICE_WRITES", True):
+            with self.assertRaises(ValueError):
+                svc.run_action(adapter, "bq40z50", "pfclear")
+            r = svc.run_cell_service(adapter, "bq40z50", sleep=lambda s: None)
+        self.assertFalse(r["done"])
+        adapter.write_mac_word.assert_not_called()
 
     @patch("time.sleep")
     def test_ev2400(self, _):
