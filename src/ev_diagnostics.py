@@ -138,7 +138,9 @@ class LiveSession:
         self.stop_event = threading.Event()
         self.thread = None
         self.error = None
+        self.first_received = None
         self.last_received = None
+        self.sample_count = 0
         self._lock = threading.Lock()
 
     def start(self):
@@ -169,7 +171,11 @@ class LiveSession:
                         self.history[-1].job, self.history[-1].profile):
                     raise ValueError("Profile/job mismatch; stopped")
                 self.history.append(sample)
-                self.last_received = time.monotonic()
+                now = time.monotonic()
+                if self.first_received is None:
+                    self.first_received = now
+                self.last_received = now
+                self.sample_count += 1
                 self._offer(("sample", sample))
                 self.stop_event.wait(max(0, self.interval-(time.monotonic()-started)))
         except Exception as exc:
@@ -181,6 +187,12 @@ class LiveSession:
                 self.source.close()
             finally:
                 self._offer(("stopped", None))
+
+    @property
+    def sample_rate(self):
+        if self.sample_count < 2 or self.first_received is None:
+            return 0.0
+        return (self.sample_count-1)/max(0.001, self.last_received-self.first_received)
 
     @property
     def stale(self):
