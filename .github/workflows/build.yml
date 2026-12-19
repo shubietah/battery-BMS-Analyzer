@@ -27,6 +27,9 @@ jobs:
           python -I tests/test_pinout_finder.py
           python -I tests/test_dyson_service.py
           python -I tests/test_web_export.py
+          python -I tests/test_ev_workshop.py
+          python -I tests/test_laptop_battery.py
+          python -I tests/test_workshop14.py
       - run: sudo apt-get update && sudo apt-get install -y gcc-avr avr-libc
       - uses: arduino/setup-arduino-cli@v2
         with:
@@ -110,7 +113,7 @@ jobs:
           mv dist/battery-BMS-Analyzer.exe .
           cp ../firmware/dist/bridge_uno.hex .
           sha256sum battery-BMS-Analyzer.exe battery-BMS-Analyzer-linux-x86_64.tar.gz bridge_uno.hex bridge_esp32c3.bin > SHA256SUMS.txt
-          gh release create "$tag" --target "$GITHUB_SHA" --title "Shubietah Battery BMS Analyzer $tag" --notes-file ../RELEASE_NOTES.md --prerelease battery-BMS-Analyzer.exe battery-BMS-Analyzer-linux-x86_64.tar.gz bridge_uno.hex bridge_esp32c3.bin SHA256SUMS.txt
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Shubietah Battery BMS Analyzer $tag" --notes-file ../RELEASE_NOTES.md --latest battery-BMS-Analyzer.exe battery-BMS-Analyzer-linux-x86_64.tar.gz bridge_uno.hex bridge_esp32c3.bin SHA256SUMS.txt
 
   # After each release, push this version's chip table + version number to the website (see tools/sync_site.sh).
   sync-site:
