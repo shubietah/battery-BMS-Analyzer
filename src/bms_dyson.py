@@ -372,10 +372,94 @@ def decode_eeprom(data):
         lines.append("Logged faults  %d" % len(faults))
         lines += faults or ["No faults logged."]
     else:
+        tag = stock_tag(data)
+        if tag:
+            lines.append("Dyson stock data • firmware tag " + tag)
         lines.append("Stock Dyson firmware or an unknown layout. Dyson's EEPROM layout is not public, so the "
                      "bytes are shown as read. Keep this read as a backup before any service.")
     lines += ["", dump(data), "", "Read-only decode. Nothing was written to the pack."]
     return "\n".join(lines)
+
+
+# FU-Dyson-BMS EEPROM areas (tinfever firmware config: next-free pointer 0x19, runtime 0x1C-0x1F, log from 0x20)
+FU_NEXT_FREE = 0x19
+FU_RUNTIME = range(0x1C, 0x20)
+FU_LOG_START = 0x20
+
+
+def is_fu(data):
+    name = bytes(data[:24]).split(b"\0")[0].decode("ascii", "replace").lower()
+    return "dyson" in name and "bms" in name
+
+
+def fault_count(data):
+    return sum(1 for pos in range(FU_LOG_START, len(data) - 5, 6)
+               if int.from_bytes(data[pos + 2:pos + 6], "big") != 0xFFFFFFFF)
+
+
+def clear_fault_log(data):
+    """FU-Dyson-BMS only: same EEPROM with the fault log erased (0xFF) and the next-free pointer back at 0x20.
+    Firmware name and runtime counter are kept. Stock Dyson layout is not public, so it is refused."""
+    data = bytes(data)
+    if len(data) != EEPROM_SIZE:
+        raise ValueError("Need the full 256-byte EEPROM read, not %d bytes" % len(data))
+    if not is_fu(data):
+        raise ValueError("This is not FU-Dyson-BMS firmware. Dyson's own EEPROM layout is not public, so the app "
+                         "will not change it. For a stock pack use Restore backup with a read taken before the lockout.")
+    out = bytearray(data)
+    out[FU_NEXT_FREE] = FU_LOG_START
+    out[FU_LOG_START:] = b"\xff" * (EEPROM_SIZE - FU_LOG_START)
+    return bytes(out)
+
+
+def eeprom_hex(data):
+    """Intel HEX holding only the 256-byte data EEPROM (byte address 0x1E000, one byte per word), for a PICkit
+    EEPROM-only write. Holds the whole EEPROM so the programmer does not blank the bytes it does not see."""
+    if len(data) != EEPROM_SIZE:
+        raise ValueError("Need exactly 256 EEPROM bytes")
+    lines = [":020000040001F9"]
+    words = b"".join(bytes((b, 0)) for b in data)
+    for off in range(0, len(words), 16):
+        addr = (HEX_EEPROM_BASE & 0xFFFF) + off
+        rec = bytes([16, addr >> 8, addr & 0xFF, 0]) + words[off:off + 16]
+        lines.append(":" + (rec + bytes([(-sum(rec)) & 0xFF])).hex().upper())
+    return "\n".join(lines + [":00000001FF"]) + "\n"
+
+
+def changes(before, after):
+    return [i for i in range(min(len(before), len(after))) if before[i] != after[i]]
+
+
+def verify_readback(expected, got, backup=None):
+    """Compare a read taken after the PICkit write with the file that was written. The runtime counter may move
+    if the pack woke up in between. Returns (ok, text)."""
+    if len(got) != len(expected):
+        return False, "The read has %d bytes, the written file %d. Read the full EEPROM." % (len(got), len(expected))
+    diff = changes(expected, got)
+    moved = [i for i in diff if is_fu(expected) and i in FU_RUNTIME]
+    wrong = [i for i in diff if i not in moved]
+    lines = []
+    if wrong:
+        lines.append("NOT VERIFIED. %d byte(s) differ from the written file: %s" %
+                     (len(wrong), ", ".join("0x%02X (wrote %02X, read %02X)" % (i, expected[i], got[i]) for i in wrong[:12])))
+        lines.append("Check that the EEPROM write finished, then read again. Your backup is unchanged.")
+    else:
+        lines.append("VERIFIED. The pack's EEPROM matches the written file.")
+        if moved:
+            lines.append("Only the runtime counter moved, because the pack was awake.")
+        if is_fu(got):
+            lines.append("Fault log entries now: %d." % fault_count(got))
+        if backup is not None:
+            lines.append("Bytes changed from the backup: %d." % len(changes(backup, got)))
+    return not wrong, "\n".join(lines)
+
+
+WRITE_STEPS = """Write it to the pack (EEPROM only)
+ 1. Wire the PICkit as in How to connect, VDD left open, board awake (trigger button; magnet on a V7).
+ 2. PICkit 3 Programmer App v3.10: Device PIC16LF1847, target not powered by the PICkit.
+ 3. File → Import Hex → this file. Untick Program Memory, keep EEPROM Data ticked, press Write.
+    Never erase or write program memory on a stock pack: Dyson's firmware is read-protected and would be lost.
+ 4. Read the device again, save the read, and press Verify read-back."""
 
 
 LED_GUIDE = """Dyson V6 / V7 / V8 LED codes
@@ -423,5 +507,168 @@ V6 / V7 / V8 (PIC16LF1847 + ISL94208)
 • Cell voltages are not available digitally on these packs. Measure the 6 cell groups and use the
   4S–23S CSV profile.
 
-Firmware replacement (tinfever FU-Dyson-BMS, V10/V11 open firmware) is one-way and is not part of this app.
+Clear fault log / Restore backup (V6/V7/V8): the app saves a backup, shows what changes, makes an EEPROM-only
+HEX file for the PICkit and checks the read-back. Firmware replacement is one-way; the Firmware button lists the
+matching files and steps, and the app does not flash.
 High current: these packs can deliver well over 100 A into a short. Work on an isolated fixture."""
+
+
+WIRING_LINE = """How to connect • Dyson V11 / V15 (read) and V10 / V11 / V15 (firmware)
+
+READ: 3.3 V USB-serial adapter (CP2102, CH340 or FT232 set to 3.3 V)
+  Adapter pin     Goes to                           Note
+  RX              pack data line, via 1 kΩ          the one wire the pack and vacuum talk on
+  GND             pack negative (B−)                common ground is required
+  TX              not connected                     the app only listens
+  5V / 3V3        not connected                     never power anything from the adapter
+• Finding the data line: it idles near 3.3 V and shows short bursts at 115200 baud when the trigger is
+  pulled or the vacuum is docked. Check with a scope or logic probe before connecting RX. The V11 notes in the
+  V10_Dyson_BMS wiki call it the red wire of their pack-to-vacuum harness; confirm on your pack.
+• Pack state: fitted to the vacuum (or tapped between pack and vacuum on a fixture). Then pull the trigger or
+  put the vacuum on its dock. On the bench, without the vacuum, the pack stays silent.
+
+FIRMWARE (V10 / V11 / V15, SAMD20): SWD probe
+  Probe           BMS board (SAMD20 signal)
+  SWDIO           SWDIO (PA31)
+  SWCLK           SWCLK (PA30)
+  RESET           RESET (nRST)
+  GND             GND
+  VTref           board 3.3 V (sense only; do not power the board from the probe)
+• Probes: J-Link, Atmel-ICE, or a Raspberry Pi Pico running debugprobe, driven by OpenOCD.
+• Find the pads by tracing them to the SAMD20 pins; the programming header also carries the debug UART
+  (PA10 TX, PA11 RX). Pack must be awake: press the trigger first.
+• Safety: these packs deliver over 100 A into a short. Open pack on an insulated mat, nothing on the output."""
+
+WIRING_PIC = """How to connect • Dyson V6 / V7 / V8 (PIC16LF1847): PICkit 3 or 4
+
+  PICkit pin      BMS pad          Note
+  1  VPP/MCLR     VPP              the pad row at the board edge (V7 PCB 279857: VPP, ICSPCLK, ICSPDAT, VDD)
+  2  VDD          leave OPEN       tinfever: the ISL94208 tends to fail when the PICkit powers the board
+  3  GND          GND              near the pack connector
+  4  ICSPDAT      ICSPDAT (PGD)
+  5  ICSPCLK      ICSPCLK (PGC)
+  6  —            not connected
+Pin 1 is the PICkit pin under the white triangle.
+
+Before reading or writing
+• All cells above 3.0 V. Charge flat groups slowly (50–100 mA) from a current-limited supply first.
+• Remove the conformal coating from the pads. Keep the wires under light tension or use pogo pins.
+• Wake the board: press the trigger button; a V7 (SV11) also needs a magnet on the reed switch. The LED lights.
+• In the PICkit software set the tool NOT to power the target. Device: PIC16LF1847.
+
+Reading: PICkit 3 Programmer App v3.10 or MPLAB IPE → Read → export HEX (or copy the EEPROM window as hex).
+Writing EEPROM only (Clear fault log / Restore backup): use the PICkit 3 Programmer App v3.10, Import HEX,
+untick Program Memory, keep EEPROM Data ticked, then Write. EEVblog users report that only this app version
+writes the EEPROM without erasing program memory; on a stock pack an erase wipes Dyson's firmware for good.
+• Safety: over 100 A into a short. Insulated mat, nothing on the output, never leave a charging pack alone."""
+
+FIRMWARE_GUIDE = """Dyson firmware and EEPROM files (flashing is one-way: Dyson's firmware cannot be read or restored)
+
+Bundled with the app (firmware/dyson/)
+  FW-Dyson-BMS_V1.hex    tinfever FU-Dyson-BMS V1 for PIC16LF1847 packs: V6 PCB 61462 and 188002, V7 PCB 279857
+                         and 228499, V8 PCB 180207 (V8 not listed upstream). GPL-3 + hardware addendum, COPYING beside it.
+Recognised by checksum, kept in your own folder (not bundled: Dyson's data, and the repository is public)
+  Known-good stock EEPROM images: DC59 61462, SV03 188002, SV04 188002, SV10 180207, HH11 SV11 228499.
+  Use them with Restore backup… on a stock pack with the same PCB number (the stock-firmware lockout fix).
+  Two V10 S-record images from v10.7z (origin not documented).
+Not in your folder yet: V10 open firmware (davidmpye V10_Dyson_BMS v1.2, Codeberg) and V11/V15 open firmware
+  (vladislav1983 V11_Dyson_BMS v1.0.1). Your Drive has their source zips only.
+
+Flash a PIC pack (V6/V7/V8) with FU-Dyson-BMS
+ 1. Cells above 3.0 V and within 0.1 V; replace a dead group first.
+ 2. Read the PIC and keep the EEPROM backup (open it here; Restore backup… can put it back on a stock pack later,
+    but not Dyson's program code, which reads as zeros).
+ 3. PICkit 3 Programmer App v3.10, target not powered by the PICkit, board awake → Import FW-Dyson-BMS_V1.hex
+    (Check firmware file… must say MATCH) → Write (program memory and EEPROM).
+ 4. Red-green-blue LEDs at the next trigger pull mean the new firmware runs. Test charge and run on a fixture.
+Unlock a stock PIC pack without new firmware
+ • Fix the cells, then Restore backup… with a pre-lockout read of the same pack or the known-good image for the
+   same PCB, EEPROM only, then Verify read-back…
+Flash a SAMD20 pack (V10/V11/V15)
+ 1. Same cell checks. Wire the SWD probe (How to connect).
+ 2. The security bit is set, so OpenOCD must chip-erase first; that removes Dyson's firmware for good:
+    openocd -f <the project's openocd_samd20 .cfg for your probe> -c "init; reset halt; at91samd chip-erase"
+    openocd -f <same .cfg> -c "program <firmware.elf> verify reset exit"   (a .bin also needs the address 0x0)
+ 3. Pull the trigger and check the LEDs, then test charge and run on a fixture before use.
+The app does not flash. Check firmware file… shows a file's SHA-256 and what it is."""
+
+
+def manifest(directory=None):
+    import json
+    if directory is None:
+        import hw_firmware
+        directory = hw_firmware.DEFAULT_FW_DIR
+    base = directory
+    with open(os.path.join(base, "dyson", "manifest.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def known(digest, eeprom_digest=None, data=None):
+    """Find a file (or its EEPROM content) in the manifest. Returns (section, entry) or (None, None)."""
+    data = manifest() if data is None else data
+    for section in ("firmware", "stock_eeprom", "other_images"):
+        for entry in data.get(section, []):
+            if digest and entry.get("sha256") == digest:
+                return section, entry
+            if eeprom_digest and entry.get("eeprom_sha256") == eeprom_digest:
+                return section, entry
+    return None, None
+
+
+def stock_tag(data):
+    """Dyson's own EEPROM starts with a firmware tag such as 'PS1 V16.000.09'."""
+    head = bytes(data[:16])
+    if not head.startswith(b"PS1 V"):
+        return None
+    return head[:14].decode("ascii", "replace").strip()       # "PS1 Vnn.nnn.nn"
+
+
+def check_firmware(path, data=None):
+    """Identify a firmware or EEPROM image and compare its SHA-256 with the manifest. Never flashes."""
+    import hashlib
+    if os.path.getsize(path) > 1024 * 1024:
+        raise ValueError("Too large for a Dyson BMS firmware file")
+    with open(path, "rb") as f:
+        raw = f.read()
+    digest = hashlib.sha256(raw).hexdigest()
+    text = raw.decode("ascii", "ignore")
+    eeprom_digest, eeprom = None, None
+    if text.lstrip().startswith(":"):
+        memory = intel_hex(text)
+        program = [a for a in memory if a < 0x10000]
+        filled = sum(1 for a in program if memory[a] not in (0, 0xFF))
+        if any(HEX_EEPROM_BASE <= a < HEX_EEPROM_BASE + 2 * EEPROM_SIZE for a in memory):
+            eeprom = eeprom_from_hex(text)
+            eeprom_digest = hashlib.sha256(eeprom).hexdigest()
+        if program and filled:
+            chip = "PIC16(L)F1xxx firmware • %d program bytes" % len(program)
+        elif program:
+            chip = "PIC full read with protected (blank) program memory"
+        elif eeprom is not None:
+            chip = "PIC EEPROM image only"
+        else:
+            chip = "unknown HEX layout"
+    elif text.lstrip().startswith("S0") or text.lstrip().startswith("S1"):
+        chip = "Motorola S-record image (ARM, V10/V11 SAMD20?)"
+    elif raw[:4] == b"\x7fELF":
+        chip = "ELF image (V10/V11 SAMD20 build) • %d bytes" % len(raw)
+    else:
+        chip = "raw binary • %d bytes" % len(raw)
+    lines = ["File  " + os.path.basename(path), "SHA-256  " + digest, "Looks like  " + chip]
+    if eeprom is not None:
+        tag = stock_tag(eeprom)
+        lines.append("EEPROM  " + (tag and "Dyson stock data, tag " + tag or
+                                   is_fu(eeprom) and "FU-Dyson-BMS initial data" or "unknown layout"))
+    section, e = known(digest, eeprom_digest, data)
+    if section == "firmware":
+        lines.append("MATCH  replacement firmware %s %s for %s" % (e["project"], e["release"], ", ".join(e["packs"])))
+        lines.append("Licence  " + e["licence"])
+    elif section == "stock_eeprom":
+        lines.append("MATCH  known-good stock EEPROM for PCB %s (%s, %s). Use it with Restore backup, same PCB only."
+                     % (e["pcb"], e["model"], e["tag"]))
+    elif section == "other_images":
+        lines.append("MATCH  " + e["note"])
+    else:
+        lines.append("Not in the manifest. Compare the SHA-256 with the project's release page before use.")
+    lines.append("Checked only. Nothing was flashed.")
+    return "\n".join(lines)

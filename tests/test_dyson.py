@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import bms_dyson as d
 import bms_obi as obi
 import bms_profiles as p
+import hexedit
 from read_until import Cancelled, Retry, until_found
 
 # One pack data reply recorded on a stock V11 pack fitted to its vacuum (published bus capture in the
@@ -234,12 +235,103 @@ class Eeprom(unittest.TestCase):
         self.assertIn("blank", d.decode_eeprom(b"\xff" * 256))
         self.assertIn("not public", d.decode_eeprom(bytes(range(256))))
 
+    def test_clear_fault_log(self):
+        cleared = d.clear_fault_log(self.image)
+        self.assertEqual(cleared[:0x19], self.image[:0x19])
+        self.assertEqual(cleared[0x1C:0x20], self.image[0x1C:0x20])        # runtime kept
+        self.assertEqual(cleared[0x19], 0x20)
+        self.assertEqual(cleared[0x20:], b"\xff" * 224)
+        self.assertEqual(d.fault_count(self.image), 2)
+        self.assertEqual(d.fault_count(cleared), 0)
+        self.assertIn("No faults logged", d.decode_eeprom(cleared))
+        self.assertEqual(d.eeprom_from_hex(d.eeprom_hex(cleared)), cleared)
+        self.assertEqual(d.eeprom_hex(self.image), to_hex(self.image))
+        for stock in (bytes(range(256)), self.image[:200]):
+            with self.assertRaises(ValueError):
+                d.clear_fault_log(stock)
+
+    def test_verify_readback(self):
+        cleared = d.clear_fault_log(self.image)
+        ok, text = d.verify_readback(cleared, cleared, self.image)
+        self.assertTrue(ok)
+        self.assertIn("Fault log entries now: 0", text)
+        woke = bytearray(cleared)
+        woke[0x1F] ^= 0x10                                                  # pack woke: runtime moved
+        ok, text = d.verify_readback(cleared, bytes(woke), self.image)
+        self.assertTrue(ok)
+        self.assertIn("runtime counter moved", text)
+        ok, text = d.verify_readback(cleared, self.image, self.image)      # write never happened
+        self.assertFalse(ok)
+        self.assertIn("NOT VERIFIED", text)
+        self.assertFalse(d.verify_readback(cleared, cleared[:128])[0])
+
+    def test_firmware_check(self):
+        import hashlib
+        data = d.manifest()
+        self.assertEqual(len(data["firmware"]), 3)
+        for e in data["firmware"]:
+            self.assertTrue(e["licence"].startswith("GPL-3.0") and e["source"].startswith("https://"))
+        bundled = [e for e in data["firmware"] if e.get("bundled")]
+        self.assertEqual(len(bundled), 1)
+        import hw_firmware
+        path = os.path.join(hw_firmware.DEFAULT_FW_DIR, "dyson", bundled[0]["file"])
+        with open(path, "rb") as f:
+            self.assertEqual(hashlib.sha256(f.read()).hexdigest(), bundled[0]["sha256"])
+        self.assertTrue(os.path.exists(os.path.join(os.path.dirname(path), "COPYING")))
+        text = d.check_firmware(path)
+        self.assertIn("MATCH  replacement firmware tinfever FU-Dyson-BMS V1", text)
+        self.assertIn("PIC16(L)F1xxx firmware", text)
+        self.assertIn("FU-Dyson-BMS initial data", text)
+        self.assertEqual(len(data["stock_eeprom"]), 6)
+        with tempfile.TemporaryDirectory() as tmp:
+            stock = bytearray(b"PS1 V16.000.09 \r" + bytes(range(240)))
+            image = os.path.join(tmp, "stock.hex")
+            with open(image, "w") as f:
+                f.write(d.eeprom_hex(bytes(stock)))
+            digest = hashlib.sha256(bytes(stock)).hexdigest()
+            fake = {"stock_eeprom": [{"pcb": "228499", "model": "V7", "tag": "PS1 V16.000.09", "eeprom_sha256": digest}]}
+            text = d.check_firmware(image, fake)
+            self.assertIn("PIC EEPROM image only", text)
+            self.assertIn("tag PS1 V16.000.09", text)
+            self.assertIn("known-good stock EEPROM for PCB 228499", text)
+            self.assertIn("Not in the manifest", d.check_firmware(image, {}))
+        self.assertEqual(d.stock_tag(b"PS1 V10.002.00 \r\x03"), "PS1 V10.002.00")
+        self.assertIsNone(d.stock_tag(self.image))
+        self.assertIn("firmware tag PS1", d.decode_eeprom(bytes(stock)))
+
     def test_profiles_and_guides(self):
         self.assertIn(p.DYSON_LINE, p.CHOICES)
         self.assertIn(p.DYSON_PIC, p.CHOICES)
         self.assertTrue(set(p.DYSON) <= set(p.NO_SBS))
         self.assertIn("32 red blinks", d.LED_GUIDE)
         self.assertIn("Leave adapter TX unconnected", d.SERVICE_NOTES)
+        for text in (d.WIRING_LINE, d.WIRING_PIC):
+            self.assertIn("GND", text)
+        self.assertIn("leave OPEN", d.WIRING_PIC)
+        self.assertIn("SWDIO", d.WIRING_LINE)
+        self.assertIn("one-way", d.FIRMWARE_GUIDE)
+
+
+class HexEdit(unittest.TestCase):
+    def test_edits_and_changes(self):
+        buf = hexedit.HexBuffer(bytes(32))
+        self.assertEqual(buf.set_hex(0x19, "20"), 1)
+        self.assertEqual(buf.set_hex(hexedit.parse_offset("0x1C"), "DE AD be ef"), 4)
+        self.assertEqual(buf.changes(), [0x19, 0x1C, 0x1D, 0x1E, 0x1F])
+        self.assertIn("0x0019  00 → 20", buf.summary())
+        buf.set_ascii(0, "Dy")
+        self.assertEqual(buf.row(0)[2][:2], "Dy")
+        buf.revert(0x19)
+        self.assertNotIn(0x19, buf.changes())
+        buf.fill(0x00, 0x01, 0xFF)
+        self.assertEqual(bytes(buf.data[:2]), b"\xff\xff")
+        buf.revert()
+        self.assertEqual(buf.changes(), [])
+        self.assertEqual(buf.summary(), "No bytes changed.")
+        for offset, text in ((0x40, "00"), (0x1F, "0000"), (0, "G1"), (0, "1"), (0, "")):
+            with self.assertRaises(ValueError):
+                buf.set_hex(offset, text)
+        self.assertEqual(len(buf.original), 32)
 
 
 if __name__ == "__main__":

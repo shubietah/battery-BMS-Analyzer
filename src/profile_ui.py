@@ -110,13 +110,23 @@ class ProfileUI:
             self.dyson_port.pack(side="left")
             button("Ports", lambda: self.scan_ports(self.dyson_port))
             self.dyson_btn = button("Read Dyson", self.run_dyson)
+            button("How to connect", lambda: self.profile_output(dyson.WIRING_LINE))
+            button("Firmware", self.dyson_firmware)
+            button("Check firmware file…", self.dyson_check_firmware)
             self.scan_ports(self.dyson_port)
         elif model == p.DYSON_PIC:
             note = ("Dyson V6, V7 and V8 have no data line. Read the PIC16LF1847 with a PICkit 3 or 4, powered from "
                     "the pack's own cells (not from the PICkit), with EEPROM selected. Save the read as a HEX file, "
                     "or copy the EEPROM bytes as text, then open it here. Nothing is written to the pack.")
             button("Open PICkit EEPROM read…", self.dyson_eeprom)
+            button("Edit EEPROM (hex)…", self.dyson_hex)
+            button("Clear fault log…", self.dyson_clear)
+            button("Restore backup…", self.dyson_restore)
+            button("Verify read-back…", self.dyson_verify)
+            button("How to connect", lambda: self.profile_output(dyson.WIRING_PIC))
             button("LED codes", self.dyson_leds)
+            button("Firmware", self.dyson_firmware)
+            button("Check firmware file…", self.dyson_check_firmware)
         elif model == p.CUSTOM:
             note = "Offline only. Export cell groups as UTF-8 CSV. First line cell,mV then one row per group, e.g. 1,3710. Use integers and consecutive group numbers."
             button("Import CSV", self.import_cells)
@@ -156,7 +166,8 @@ class ProfileUI:
             elif model == p.DYSON_LINE:
                 scope = "Listen-only data line read: charge, runtime, charger and trigger. No writes or reset."
             elif model == p.DYSON_PIC:
-                scope = "Decodes a PICkit read of the PIC EEPROM, plus LED codes. No writes or firmware flashing."
+                scope = ("Decodes a PICkit read of the PIC EEPROM, clears the FU-Dyson-BMS fault log or restores a backup "
+                         "as a file you write with the PICkit, then verifies the read-back. No firmware flashing.")
             elif model == p.CUSTOM:
                 scope = "Offline cell analysis only. No hardware or reset."
             elif model in p.OFFLINE:
@@ -197,6 +208,7 @@ class ProfileUI:
                 add("Port and read…", self.show_profiles)
             elif model == p.DYSON_PIC:
                 add("Open EEPROM read…", self.dyson_eeprom)
+                add("Clear fault log…", self.dyson_clear)
                 add("LED codes", self.dyson_leds)
             elif model == p.CUSTOM:
                 add("Import CSV", self.import_cells)
@@ -338,6 +350,7 @@ class ProfileUI:
             return
         try:
             data = dyson.load_eeprom(path)
+            self.dyson_read = (path, data)
             self.profile_output("EEPROM read • " + os.path.basename(path) + "\n" + dyson.decode_eeprom(data),
                                 "eeprom")
         except Exception as exc:
@@ -345,6 +358,181 @@ class ProfileUI:
 
     def dyson_leds(self):
         self.profile_output(dyson.LED_GUIDE)
+
+    def dyson_firmware(self):
+        self.profile_output(dyson.FIRMWARE_GUIDE)
+
+    def dyson_check_firmware(self):
+        path = filedialog.askopenfilename(title="Replacement firmware file", filetypes=[
+            ("Firmware", "*.hex *.HEX *.elf *.bin"), ("All files", "*.*")])
+        if path:
+            try:
+                self.profile_output(dyson.check_firmware(path))
+            except Exception as exc:
+                self.profile_output("Cannot check this file. " + str(exc))
+
+    def _dyson_ready(self):
+        read = getattr(self, "dyson_read", None)
+        if not read:
+            messagebox.showinfo("Dyson", "Open the PICkit EEPROM read of this pack first.")
+            return None
+        if not self.accepted.get():
+            messagebox.showwarning("Dyson", "Tick 'Authorised for this pack' first.")
+            return None
+        if len(read[1]) != dyson.EEPROM_SIZE:
+            messagebox.showwarning("Dyson", "The read has %d bytes. Read all 256 EEPROM bytes again." % len(read[1]))
+            return None
+        return read
+
+    def _dyson_backup(self, path, data):
+        """Backup first: save the full read as .bin and .hex, then read the .bin back and compare."""
+        stem = os.path.splitext(os.path.basename(path))[0]
+        target = filedialog.asksaveasfilename(title="Save the EEPROM backup first", defaultextension=".bin",
+                                              initialfile=stem + "-backup.bin")
+        if not target:
+            return None
+        hex_path = os.path.splitext(target)[0] + ".hex"
+        with open(target, "wb") as f:
+            f.write(data)
+        with open(hex_path, "w", encoding="ascii") as f:
+            f.write(dyson.eeprom_hex(data))
+        with open(hex_path, encoding="ascii") as f:
+            hex_back = dyson.eeprom_from_hex(f.read())
+        if dyson.load_eeprom(target) != data or hex_back != data:
+            raise IOError("The backup did not read back the same. Nothing else was done.")
+        return target
+
+    def _dyson_write_file(self, stem, image, before, done_text):
+        target = filedialog.asksaveasfilename(title="Save the file to program with the PICkit", defaultextension=".hex",
+                                              initialfile=stem + ".hex")
+        if not target:
+            return
+        with open(target, "w", encoding="ascii") as f:
+            f.write(dyson.eeprom_hex(image))
+        with open(target, encoding="ascii") as f:
+            if dyson.eeprom_from_hex(f.read()) != image:
+                raise IOError("The file did not read back the same. Do not program it.")
+        self.dyson_expected = (image, before)
+        self.profile_output(done_text % os.path.basename(target) + "\n\n" + dyson.WRITE_STEPS)
+
+    def dyson_clear(self):
+        read = self._dyson_ready()
+        if not read:
+            return
+        path, data = read
+        try:
+            cleared = dyson.clear_fault_log(data)
+        except ValueError as exc:
+            return self.profile_output("Not done. " + str(exc))
+        count = dyson.fault_count(data)
+        if not count:
+            return messagebox.showinfo("Dyson", "The fault log is already empty. Nothing to clear.")
+        try:
+            backup = self._dyson_backup(path, data)
+            if not backup:
+                return
+            faults = [line for line in dyson.decode_eeprom(data).splitlines() if line.startswith("#")]
+            if not messagebox.askyesno("Clear fault log", (
+                    "CLEAR FAULT LOG (FU-Dyson-BMS, authorised servicing only)\n\nBackup saved: %s\n\n"
+                    "These %d entries will be erased (EEPROM 0x20–0xFF set to FF, pointer 0x19 back to 0x20). Firmware "
+                    "name and runtime counter stay:\n%s\n\nClearing the log does not repair anything. The firmware "
+                    "checks cells, temperatures and current at every wake, so a fault that is still there comes back. "
+                    "Fix the cause first.\n\nThe app makes a file; you write it with the PICkit, EEPROM only. Continue?")
+                    % (os.path.basename(backup), count, "\n".join(faults[:12]))):
+                return
+            stem = os.path.splitext(os.path.basename(path))[0] + "-cleared"
+            self._dyson_write_file(stem, cleared, data, "Cleared EEPROM saved as %s. Nothing was written to the pack yet.")
+        except Exception as exc:
+            self.profile_output("Not done. " + str(exc))
+
+    def dyson_hex(self):
+        read = self._dyson_ready()
+        if not read:
+            return
+        path, data = read
+        from hex_editor_ui import HexEditor
+
+        def apply(edited, buf):
+            try:
+                backup = self._dyson_backup(path, data)
+                if not backup:
+                    return False
+                if not messagebox.askyesno("Edited EEPROM", (
+                        "EDITED EEPROM (authorised servicing only)\n\nBackup saved: %s\n\n%s\n\nOnly change bytes you "
+                        "understand. Dyson's own layout is not public; a wrong value can stop the pack working until "
+                        "you restore the backup.\n\nThe app makes a file; you write it with the PICkit, EEPROM only. "
+                        "Continue?") % (os.path.basename(backup), buf.summary(12))):
+                    return False
+                stem = os.path.splitext(os.path.basename(path))[0] + "-edited"
+                self._dyson_write_file(stem, edited, data, "Edited EEPROM saved as %s. Nothing was written to the pack yet.\n\n"
+                                       + buf.summary())
+            except Exception as exc:
+                self.profile_output("Not done. " + str(exc))
+                return False
+        HexEditor(self.root, "Dyson PIC EEPROM • " + os.path.basename(path), data, apply,
+                  "PIC16LF1847 data EEPROM, 256 bytes. FU-Dyson-BMS: 0x00–0x17 firmware name, 0x19 next log address, "
+                  "0x1C–0x1F runtime, 0x20–0xFF fault log. Stock packs: layout not public. Edits stay in this window "
+                  "until you press Apply.")
+
+    def dyson_restore(self):
+        read = self._dyson_ready()
+        if not read:
+            return
+        path, data = read
+        source = filedialog.askopenfilename(title="Backup of this pack, or a known-good EEPROM for the same PCB", filetypes=[
+            ("EEPROM backup", "*.bin *.hex *.txt"), ("All files", "*.*")])
+        if not source:
+            return
+        try:
+            image = dyson.load_eeprom(source)
+            if len(image) != dyson.EEPROM_SIZE:
+                raise ValueError("The backup must hold all 256 EEPROM bytes")
+            diff = dyson.changes(data, image)
+            if not diff:
+                return messagebox.showinfo("Dyson", "The backup is the same as the pack's EEPROM now. Nothing to restore.")
+            import hashlib
+            section, entry = dyson.known(None, hashlib.sha256(image).hexdigest())
+            known_text = ""
+            if section == "stock_eeprom":
+                known_text = ("\n\nThis is the known-good stock EEPROM for PCB %s (%s, %s). Check the PCB number on "
+                              "your board matches." % (entry["pcb"], entry["model"], entry["tag"]))
+            now, then = dyson.stock_tag(data), dyson.stock_tag(image)
+            if now and then and now != then:
+                known_text += ("\n\nWARNING: the pack reports %s but the image is %s. Different Dyson firmware may "
+                               "read this data differently." % (now, then))
+            backup = self._dyson_backup(path, data)
+            if not backup:
+                return
+            if not messagebox.askyesno("Restore EEPROM backup", (
+                    "RESTORE EEPROM (authorised servicing only)\n\nCurrent EEPROM saved: %s\n\n%d bytes will change "
+                    "to the values in %s.\n\nUse a backup from THIS pack, or a known-good stock image for the same PCB "
+                    "number. On a stock pack this is the reported way to undo the 32-blink lockout without new "
+                    "firmware, and only after the cells are fixed and balanced.\n\nThe app makes a file; you write it with the PICkit, "
+                    "EEPROM only. Continue?%s") % (os.path.basename(backup), len(diff), os.path.basename(source),
+                                                  known_text)):
+                return
+            stem = os.path.splitext(os.path.basename(path))[0] + "-restore"
+            self._dyson_write_file(stem, image, data, "Restore file saved as %s. Nothing was written to the pack yet.")
+        except Exception as exc:
+            self.profile_output("Not done. " + str(exc))
+
+    def dyson_verify(self):
+        expected = getattr(self, "dyson_expected", None)
+        if not expected:
+            return messagebox.showinfo("Dyson", "Make a Clear fault log or Restore backup file first.")
+        path = filedialog.askopenfilename(title="New PICkit read after writing", filetypes=[
+            ("PICkit read", "*.hex *.HEX *.txt *.csv *.tsv *.bin *.BIN"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            got = dyson.load_eeprom(path)
+            ok, text = dyson.verify_readback(expected[0], got, expected[1])
+            self.dyson_read = (path, got)
+            if ok:
+                self._notify_found()
+            self.profile_output(text + "\n\n" + dyson.decode_eeprom(got))
+        except Exception as exc:
+            self.profile_output("Cannot verify. " + str(exc))
 
     def makita_clear(self):
         port = self.obi_port.get().strip()

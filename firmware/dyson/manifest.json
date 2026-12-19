@@ -1,0 +1,40 @@
+{
+  "note": "Dyson files the app recognises by SHA-256. Only the GPL-3 replacement firmware is bundled; Dyson's own data and unknown-origin images stay in the owner's private folder (this repository is public).",
+  "firmware": [
+    {"packs": ["V6 SV04/SV09 PCB 61462", "V6 SV03/SV04 PCB 188002", "V7 SV11 PCB 279857", "V7 PCB 228499", "V8 SV10 PCB 180207 (not listed upstream)"],
+     "chip": "PIC16LF1847", "project": "tinfever FU-Dyson-BMS", "release": "V1",
+     "source": "https://github.com/tinfever/FW-Dyson-BMS/releases/tag/release-v1", "commit": "2896c545479820574e1bc24079202a594ed4dd00",
+     "licence": "GPL-3.0 plus hardware addendum (schematics and BOM); see tinfever-FU-Dyson-BMS/COPYING",
+     "tool": "PICkit 3/4, PICkit 3 Programmer App v3.10", "bundled": true,
+     "file": "tinfever-FU-Dyson-BMS/FW-Dyson-BMS_V1.hex",
+     "sha256": "8560a5b12688e93dd49b1258ed334ddf118c97d83010b03212f6d735b33280e3",
+     "eeprom_sha256": "5ade8b963d8be641627b1a3b32da78f6438bbbfa974a5f68e5a9f502663a2a1c",
+     "origin": "Owner's Drive, Dyson repair/FW-Dyson-BMS_V1.hex"},
+    {"packs": ["V10 SV12"], "chip": "ATSAMD20", "project": "davidmpye V10_Dyson_BMS", "release": "v1.2",
+     "source": "https://codeberg.org/davidmpye/V10_Dyson_BMS", "commit": "330ce3e23d87c0ad1b4f39baa591c8329e427c0b",
+     "licence": "GPL-3.0-or-later", "tool": "SWD probe + OpenOCD (chip-erase first)", "bundled": false, "file": null, "sha256": null},
+    {"packs": ["V11", "V15"], "chip": "ATSAMD20", "project": "vladislav1983 V11_Dyson_BMS", "release": "v1.0.1",
+     "source": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1", "commit": "d8fe77b776bbbdbcf752e1d439d039398334af06",
+     "licence": "GPL-3.0-or-later", "tool": "SWD probe + OpenOCD (chip-erase first)", "bundled": false, "file": null, "sha256": null}
+  ],
+  "stock_eeprom": [
+    {"pcb": "61462", "model": "V6 DC59", "tag": "PS1 V10.002.00", "name": "DC59 working 61462-0107.hex",
+     "sha256": "b2303ca0cfc09a138bf8e9a65e34070ab17f13e4077dcbb2438422e7a3ce14f2", "eeprom_sha256": "adb424f1687a505eab2ce5a2e1f1d58c19d0759073d1d18b38c0e90e7c76bb5c"},
+    {"pcb": "188002", "model": "V6 SV03", "tag": "PS1 V15.000.01", "name": "SV03 WORKING.hex",
+     "sha256": "93f4c95712da07b6fd76ea46cc50380b656bcf8b494107ac0819ef635537aa4b", "eeprom_sha256": "f48dc09228b01a612785dcc22fe874c5c65b170a1534bfcd8bd59f3104a7f4b2"},
+    {"pcb": "188002", "model": "V6 SV04", "tag": "PS1 V15.000.00", "name": "SV04 0104.hex",
+     "sha256": "80d1210116eb09e8249da74d985d44a4eb5819fc941e924a3b716fd6092f49bd", "eeprom_sha256": "f9d40d3262d9f0dda70e31952071feaf18d6f564bb31b6735284241fb8545831"},
+    {"pcb": "180207", "model": "V8 SV10", "tag": "PS1 V14.000.09", "name": "SV10 180207-0104.hex",
+     "sha256": "b85aab48ecce0574a2ba8da53b9e58e3048cb6441529f612694ed56c38f04fdb", "eeprom_sha256": "c7cc044320ae7fe67b7a53e853c0818bf11b9f8d7a127c120a398dbecaf75092"},
+    {"pcb": "228499", "model": "V7 SV11 (HH11)", "tag": "PS1 V16.000.09", "name": "HH11 228499 0103 V7.hex",
+     "sha256": "cd8a1dcd9b070468a47e8634faa33870aaee70ec60cb0dea06bd51773562097f", "eeprom_sha256": "f25aaa62a93603e233e15f68924e31ea74ab4dd2936a08b848ca6767f2a32b94"},
+    {"pcb": "228499", "model": "V7 (full device read, program memory protected)", "tag": "PS1 V16.000.09", "name": "V7-Dyson pcb228499.hex",
+     "sha256": "205c2ed52dcf1b8bfaaecde4979fd1c92c31bc8cc53ab9da2e6e320e51db783a", "eeprom_sha256": "6b0ce645de903df271ca93c4058b8ac38f3097d26e10b1e1dd94e7b27c37a866"}
+  ],
+  "other_images": [
+    {"name": "v10/v10pp.mot", "chip": "ATSAMD20", "note": "V10 S-record image from v10.7z with a J-Link unlock script; origin not documented. Not bundled.",
+     "sha256": "db943ab3183a0b2ed197a8836863a7e6dab4143c9a6c59a7d8771b1a608c0d94"},
+    {"name": "v10 (14.08.2023).mot", "chip": "ATSAMD20", "note": "Second V10 S-record image, differs from v10pp.mot; origin not documented. Not bundled.",
+     "sha256": "19c790a0e717a69eb637470c35144738e447cc64a9759a5897191d931eef3e37"}
+  ]
+}

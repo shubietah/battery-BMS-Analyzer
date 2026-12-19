@@ -101,7 +101,7 @@ Check the [bench guide](docs/PROFILES.md) for model-specific limits and adapter 
 | BQ8030/8055/9000, RAJ240, PIC and other OEM firmware | OEM | Standard SBS only where confirmed: no documented reset |
 | Makita LXT | ArduinoOBI | Diagnostics + **Clear errors** after a cell swap (open-battery-information, MIT). F0513 type: read only |
 | Dyson V11 / V15 | 3.3 V USB-serial, RX only | Listen-only data-line read: charge, runtime, charger, trigger. See [docs/DYSON.md](docs/DYSON.md) |
-| Dyson V6 / V7 / V8 | PICkit 3/4 read of the PIC EEPROM | Decodes the read (FU-Dyson-BMS fault log; stock layout shown raw) + LED codes |
+| Dyson V6 / V7 / V8 | PICkit 3/4 read of the PIC EEPROM | Decodes the read, hex editor, **Clear fault log** (FU-Dyson-BMS) / restore backup as a PICkit file with backup first and read-back check, LED codes, wiring, firmware list |
 | Custom 4S–23S | CSV | Offline cell analysis |
 
 TI sequences (bq40z50 family, written to ManufacturerAccess `0x00`, low byte first, back-to-back within 4 s):

@@ -61,13 +61,69 @@ without an address column, text with a zero byte after each value, and a raw 256
 
 **LED codes** lists the stock 32-red-blink lockout and the FU-Dyson-BMS colour and error codes.
 
+### Clear fault log, restore a backup, or edit bytes
+
+All three work the same way. The app never talks to the PIC itself: it makes an EEPROM-only HEX file that you
+write with the PICkit, then checks your next read.
+
+1. Open the pack's EEPROM read (above). Tick **Authorised for this pack**.
+2. Choose one:
+   * **Clear fault log…** (FU-Dyson-BMS packs only): sets 0x20–0xFF to `FF` and the next-log pointer at 0x19 back
+     to 0x20. Firmware name and runtime counter stay. Refused on stock packs, whose layout is not public.
+   * **Restore backup…**: puts back a full EEPROM read taken from this same pack earlier. On a stock pack this is
+     the one reported way (EEVblog, tinfever) to undo the 32-blink lockout without new firmware.
+   * **Edit EEPROM (hex)…**: offset / 16 bytes / ASCII editor. Double-click a byte or type an offset and bytes.
+     Changed bytes are marked and listed.
+3. The app first saves a backup of the current read as `.bin` and `.hex` and reads it back. It then shows exactly
+   which bytes change and asks before saving the file to program.
+4. Write the file with the **PICkit 3 Programmer App v3.10**: Import Hex, untick Program Memory, keep EEPROM Data,
+   Write. Do not erase or write program memory on a stock pack: Dyson's firmware is read-protected and would be lost.
+5. Read the pack again and press **Verify read-back…**. The app compares every byte; only the runtime counter may
+   move if the pack woke up.
+
+What clearing does **not** do:
+
+* FU-Dyson-BMS does not lock the pack. Its fault log is history; the firmware rechecks cells, temperatures and
+  current at every wake, so a fault that is still there comes back.
+* A stock pack with 32 red blinks is not unlocked by clearing a log. The lockout lives in Dyson's own EEPROM data,
+  whose layout is not public. Forum users unlocked packs by restoring a pre-lockout read of the same pack, or by
+  changing two EEPROM bytes they did not publish. Otherwise the fix is replacement firmware. Either way, replace or
+  balance the cells first: a pack that locked itself usually has a bad cell group.
+
 **V10 (SV12)** uses the same delimited frames, but its data reply has not been decoded by anyone yet, so the reader
 would keep listening without a result. V10 is not offered until a V10 capture can be decoded and checked.
 
+## How to connect
+
+The **How to connect** button in each Dyson entry shows the wiring in the app. In short:
+
+| Tool | Pack | Wiring | Pack state |
+|---|---|---|---|
+| 3.3 V USB-serial | V11/V15 read | RX via 1 kΩ to the data line, GND to B−, TX and supply pins open | on the vacuum, trigger pulled or docked |
+| PICkit 3/4 | V6/V7/V8 | 1 VPP, 3 GND, 4 ICSPDAT, 5 ICSPCLK; pin 2 VDD left open | opened, cells above 3.0 V, board awake (V7: magnet on reed switch) |
+| SWD probe | V10/V11/V15 firmware | SWDIO (PA31), SWCLK (PA30), RESET, GND, VTref sense only | opened, board awake |
+
+## Replacement firmware
+
+**Firmware** lists the matching file for each pack (also in `firmware/dyson/manifest.json`) with steps.
+**Check firmware file…** shows a file's SHA-256 and what it is (PIC firmware, PIC EEPROM image, SAMD20 image) and
+compares it with the manifest. Flashing is one-way and stays outside the app.
+
+* Bundled: tinfever FU-Dyson-BMS V1 (`firmware/dyson/tinfever-FU-Dyson-BMS/`), GPL-3 with its COPYING.
+* Recognised by checksum, not bundled: known-good stock EEPROM images for PCB 61462, 188002 (SV03, SV04), 180207
+  and 228499. On a stock pack, **Restore backup…** with the image for the same PCB is the EEPROM fix for the
+  32-blink lockout; the app warns when the pack's firmware tag (for example `PS1 V16.000.09`) differs.
+
+* V6/V7/V8: PICkit 3 Programmer App v3.10, target not powered by the PICkit, board awake, Import the FU-Dyson-BMS
+  `.hex`, Write. Back up the EEPROM first.
+* V10/V11/V15: SWD probe and OpenOCD with the project's `openocd_samd20` config for your probe. The security bit
+  forces `at91samd chip-erase` first, which removes Dyson's firmware for good; then `program <file> verify reset`.
+* The stock firmware cannot be extracted first: the PIC's program memory reads as zeros (code protection) and the
+  SAMD20's security bit blocks reads.
+
 ## Not in this app
 
-* Firmware replacement (FU-Dyson-BMS on V6/V7/V8, the open V10/V11 firmware over SWD). It is one-way: the stock
-  firmware cannot be restored. It would only be added with the owner's explicit go-ahead.
+* Flashing firmware. It is one-way and would only be added with the owner's explicit go-ahead.
 * Clearing the stock lockout by command. Dyson packs have no such command.
 
 ## Safety
