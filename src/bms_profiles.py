@@ -4,6 +4,7 @@ import re
 from bms_diagnostics import PF, SAFETY
 from bms_sbs import STATUS_BITS, SBS_ERRORS, FLAG_HELP
 from bms_core import decode_sec
+from bms_dyson import LINE as DYSON_LINE, PIC as DYSON_PIC
 
 BLOCK = {"BQ40Z80": "SLUUBT5C", "BQ4050": "SLUUAQ3A", "BQ78350-R1": "SLUUBD3E"}
 LEGACY = {"BQ20Z45": "SLUU313A", "BQ20Z65-R1": "SLUU386",
@@ -18,7 +19,9 @@ PROFILES = {**BLOCK, **LEGACY, **OFFLINE, **DIRECT,
 DEFAULT = "BQ40Z50 family (R4 diagnostics)"
 MAKITA = "Makita LXT • OBI"
 CUSTOM = "Custom 4S–23S • CSV"
-CHOICES = (DEFAULT, *PROFILES, MAKITA, CUSTOM)
+CHOICES = (DEFAULT, *PROFILES, MAKITA, DYSON_LINE, DYSON_PIC, CUSTOM)
+DYSON = (DYSON_LINE, DYSON_PIC)
+NO_SBS = (MAKITA, *DYSON, CUSTOM)   # profiles that never use the SBS reader
 
 
 def mapped(table, reserved=(), changes=None):

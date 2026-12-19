@@ -23,6 +23,7 @@ jobs:
           python -I tests/test_profiles.py
           python -I tests/test_bench.py
           python -I tests/test_service.py
+          python -I tests/test_dyson.py
           python -I tests/test_wizard.py
           python -I tests/test_pinout_finder.py
           python -I tests/test_dyson_service.py
