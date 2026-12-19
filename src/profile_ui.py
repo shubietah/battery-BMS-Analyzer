@@ -14,7 +14,8 @@ import bms_service as svc
 import hw_firmware as hw
 
 # Profiles that can run the documented TI cell-replacement service, and the service-table chip they use.
-SERVICE_CHIP = {p.DEFAULT: "bq40z50", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350"}
+SERVICE_CHIP = {p.DEFAULT: "bq40z50", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
+                "BQ30Z554-R1": "bq30z554", "BQ28Z610": "bq28z610"}
 SERVICE_WARNING = (
     "CELL REPLACEMENT SERVICE (authorised servicing only)\n\n"
     "Use this only on a pack you own or are authorised to repair, AFTER the faulty cells are replaced with matched, "
@@ -276,24 +277,60 @@ class ProfileUI:
             self._post(finish)
         threading.Thread(target=worker, daemon=True).start()
 
+    def _service_keys(self, chip):
+        """Keys for the service: typed in the Service tab, or asked for here. Never stored unless the user saves them."""
+        import bms_core as core
+        c = core.SVC[chip]
+        if c.get("auth") == "hmac":
+            got = {}
+            for name, label in (("unseal_key", "unseal"), ("full_key", "full-access")):
+                text = simpledialog.askstring("Service", "%s: the pack's 128-bit %s key (32 hex digits).\n"
+                                              "The TI manual prints no default key." % (c["name"], label))
+                if not text:
+                    return None
+                got[name] = core.parse_key128(text)
+            return got
+        keys = self._collect_keys() if self.profile.get() == p.DEFAULT else {}
+        if c.get("needs_keys") and not keys.get("unseal"):
+            for name, label in (("unseal", "unseal"), ("full", "full-access")):
+                text = simpledialog.askstring("Service", "%s: the pack's %s key (two 16-bit words, e.g. 1234 5678)."
+                                              % (c["name"], label))
+                if not text:
+                    return None
+                keys[name] = core.parse_key(text)
+        return keys
+
     def cell_service(self):
         chip = SERVICE_CHIP.get(self.profile.get())
-        if self.profile.get() == p.DEFAULT and self.chip.get() == "tibqcustom":
-            chip = "tibqcustom"
+        if self.profile.get() == p.DEFAULT:
+            chip = getattr(self, "svc_chip", None) and self.svc_chip.get() or chip
+            if self.chip.get() == "tibqcustom":
+                chip = "tibqcustom"
         if not chip:
             return messagebox.showinfo("Service", "No documented service for this controller.")
         if not self.accepted.get():
             return messagebox.showwarning("Service", "Open the About tab and accept the authorised-servicing notice first.")
         if not self._need_adapter() or not messagebox.askyesno("Service", SERVICE_WARNING):
             return
+        target = self.adapter
+        demo = isinstance(self.adapter, adapters.SimAdapter) and chip in ("bq30z554", "bq78z100", "bq28z610")
         try:
-            keys = self._collect_keys()
+            if demo:
+                # simulated pack of the right kind; the SHA-1 demo uses the simulator's own non-real key
+                target = adapters.SimAdapter(swapped=chip in ("bq30z554", "bq78z100"), hmac=chip == "bq30z554")
+                k = adapters.SimAdapter.DEMO_HMAC_KEY
+                keys = ({"unseal_key": k, "full_key": k} if chip == "bq30z554"
+                        else {"unseal": [0x1234, 0x5678], "full": [0xFFFF, 0xFFFF]})
+            else:
+                keys = self._service_keys(chip)
         except ValueError as exc:
             return messagebox.showerror("Service", str(exc))
+        if keys is None:
+            return
         out = self.service_txt if self.profile.get() == p.DEFAULT else None
         def worker():
             try:
-                r = svc.run_cell_service(self.adapter, chip, keys)
+                r = svc.run_cell_service(target, chip, keys)
                 text = "\n".join(r["log"] + ["", "Result: " + ("DONE, gauge reports clean and SEALED" if r["done"]
                                                                   else "NOT finished"), "Source: " + r["source"]])
             except Exception as exc:

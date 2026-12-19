@@ -311,6 +311,10 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
             ttk.Button(btns, text=label, command=lambda a=action: self.do_action(a)).pack(side="left", padx=2)
         ttk.Button(btns, text="Read lock status", command=self.do_lock).pack(side="left", padx=10)
         ttk.Button(btns, text="Cell replacement service…", command=self.cell_service).pack(side="left", padx=2)
+        self.svc_chip = ttk.Combobox(btns, width=12, state="readonly",
+                                     values=[k for k in core.SVC if k != "tibqcustom"])
+        self.svc_chip.set("bq40z50")
+        self.svc_chip.pack(side="left", padx=2)
         ttk.Label(f, text="Cell replacement service = unseal, PF clear, reset, reseal and test, each step read back.",
                   foreground="#6b7280").pack(anchor="w")
         self.service_txt = tk.Text(f, wrap="word", height=12)

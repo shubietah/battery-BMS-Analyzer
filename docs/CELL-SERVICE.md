@@ -26,16 +26,6 @@ Key words are never written to the log.
 | bq40z80 | TI SLUUBT5C 18.1 |
 | bq78350-R1 | TI SLUUBD3E 11.5 + 17.2; the TRM prints no default keys, the defaults are from a TI engineer on TI E2E thread 1086215 |
 
-### Documented, not built yet
-
-* **bq30z554-R1**: TI SLUUA79 9.3–9.5 and 10.1.26/27 document the SHA-1/HMAC unseal: write 0x0031 (unseal) or
-  0x0032 (full access) to ManufacturerAccess, read the 160-bit message M from ManufacturerInput 0x2F (first byte is
-  the least significant), write H[KD || H(KD || M)] back to 0x2F, wait 250 ms, read OperationStatus. The TRM prints
-  no default key, so the technician supplies the pack's 128-bit key. The HMAC math is in `bms_core.hmac_bq30z`; the
-  bridge firmware and drivers only write ManufacturerAccess 0x00 today, so a 0x2F block write must be added and
-  bench-tested first. Its OperationStatus security bits are swapped compared with bq40z50 (0,1 Unsealed, 1,0 Full Access).
-* **bq28z610**: same two-word key scheme, but through AltManufacturerAccess 0x3E on I2C (TI SLUUA65E 9.5), with no
-  default keys printed. Needs an adapter path that can write 0x3E.
 
 ## Makita LXT (BMS profiles → Makita LXT → *Clear errors after cell swap…*)
 
@@ -54,4 +44,6 @@ F0513-type packs are read-only in OBI and stay read-only here.
 ## Reference only (no documented procedure)
 
 Milwaukee M18 (the public protocol research has no licence and only reads), DeWalt, Bosch, Ryobi, Sanyo bq8030/8055,
-Renesas RAJ240, legacy bq20z. The tool does not guess keys or commands for them.
+Renesas RAJ240, legacy bq20z (keys not printed by TI). TI bq28z620-R1: its TRM (SLUUCO9B) lists the OperationStatus
+security bits at both 14:13 and 9:8, so a read-back could not be trusted. TI bq3060: no PF Data Reset command in its
+TRM (SLUU319B). The tool does not guess keys or commands for any of them.

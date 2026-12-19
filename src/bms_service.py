@@ -6,6 +6,7 @@ which writes ONLY to ManufacturerAccess (SMBus command 0x00).
 """
 import time
 import bms_core as core
+from bms_gauges import gauge_for
 
 # Owner gate. PF clear and the full cell-replacement service run on REAL packs only when this is True.
 # Owner approved real writes for the documented chips on 19 Dec 2026.
@@ -34,6 +35,7 @@ def run_action(adapter, chip, action, keys=None):
     """Keep credentials out of logs and never treat a reserved SEC as success."""
     from bms_adapters import SimAdapter
     words, _ = core.plan_action(chip, action, keys)
+    adapter = gauge_for(adapter, core.SVC[chip])
     if not isinstance(adapter, SimAdapter):
         if action in ("pfclear", "service") and not REAL_SERVICE_WRITES:
             raise ValueError("PF clear on a real pack is switched off in this build (simulator only).")
@@ -130,6 +132,7 @@ def read_security_mode(adapter, chip="bq40z50"):
     c = core.SVC.get(chip)
     if not c:
         raise ValueError("no documented security read for this chip")
+    adapter = gauge_for(adapter, c)
     op = adapter.read_mac_block(c["op"])
     sec, mode = core.decode_sec(op, chip)
     return {"op": op, "sec": sec, "mode": mode, "locked": sec == 3,
@@ -168,6 +171,33 @@ UNSEAL_HELP = (
     "delay between the two writes, or how the status was read). This is a hint list, not a diagnosis of that post.")
 
 
+def hmac_access(adapter, c, key, cmd, want, status, sleep, settle, prefer=None):
+    """TI SLUUA79 9.5: write 0x0031/0x0032 to ManufacturerAccess, read the 160-bit message M from 0x2F,
+    answer H[KD || H(KD || M)] on 0x2F, wait 250 ms, read OperationStatus. The TRM does not say in which byte
+    order a typed key enters the hash, so the key is tried as typed and then reversed. A wrong answer leaves the
+    gauge in SEC 0,0, so before the second try the gauge is reset (back to SEALED). Returns (ok, order)."""
+    for adapter_needs in ("read_input_block", "write_input_block"):
+        if not hasattr(adapter, adapter_needs):
+            raise ValueError("This adapter cannot write ManufacturerInput 0x2F. Use the DIY bridge (firmware v4) or CP2112.")
+    orders = [("as typed", bytes(key)), ("byte-reversed", bytes(key)[::-1])]
+    if prefer == "byte-reversed":
+        orders.reverse()
+    for i, (name, k) in enumerate(orders):
+        adapter.write_mac_word(cmd)
+        sleep(0.25)
+        m = adapter.read_input_block()
+        adapter.write_input_block(core.hmac_bq30z(k, m))
+        sleep(0.3)
+        if status()[1][0] in want:
+            return True, name
+        if i == 0 and cmd == c["unseal_cmd"]:
+            adapter.write_mac_word(c["reset"])          # leave SEC 0,0 and come back SEALED
+            sleep(settle)
+        elif i == 0:
+            return False, None                           # full access: do not reset away the unseal
+    return False, None
+
+
 def run_cell_service(adapter, chip, keys=None, settle=1.0, sleep=time.sleep):
     """After replacing cells: unseal -> full access -> PF Data Reset -> Device Reset -> reseal -> test.
     Every step is read back; the run stops at the first step that does not confirm. Returns a report dict."""
@@ -178,8 +208,16 @@ def run_cell_service(adapter, chip, keys=None, settle=1.0, sleep=time.sleep):
     c = core.SVC.get(chip)
     if not c:
         raise ValueError("no documented service for this chip (reference only): %s" % chip)
-    un, _ = core.plan_action(chip, "unseal", keys)
-    fa, _ = core.plan_action(chip, "fullaccess", keys)
+    hmac = c.get("auth") == "hmac"
+    if hmac:
+        keys = keys or {}
+        if len(keys.get("unseal_key") or b"") != 16 or len(keys.get("full_key") or b"") != 16:
+            raise ValueError("enter the pack's 128-bit unseal key and full-access key (32 hex digits each)")
+        un = fa = None
+    else:
+        un, _ = core.plan_action(chip, "unseal", keys)
+        fa, _ = core.plan_action(chip, "fullaccess", keys)
+    adapter = gauge_for(adapter, c)
     log, steps = [], []
 
     def step(name, ok, text):
@@ -198,17 +236,31 @@ def run_cell_service(adapter, chip, keys=None, settle=1.0, sleep=time.sleep):
     if not step("check", sec != 0, "%s, PFStatus 0x%08X, SafetyStatus 0x%08X" % (mode, pf0, sf0)):
         return report
     if sec == 3:
-        for w in un:
-            adapter.write_mac_word(w)
-        op, (sec, mode) = status()
-        if not step("unseal", sec in (1, 2), "now %s (key words hidden)" % mode):
-            return report
+        if hmac:
+            ok_, how = hmac_access(adapter, c, keys["unseal_key"], c["unseal_cmd"], (1, 2), status, sleep, settle)
+            op, (sec, mode) = status()
+            report["key_order"] = how
+            if not step("unseal", ok_, "now %s (SHA-1 handshake, key %s)" % (mode, how or "rejected in both byte orders")):
+                return report
+        else:
+            for w in un:
+                adapter.write_mac_word(w)
+            op, (sec, mode) = status()
+            if not step("unseal", sec in (1, 2), "now %s (key words hidden)" % mode):
+                return report
     if sec != 1:
-        for w in fa:
-            adapter.write_mac_word(w)
-        op, (sec, mode) = status()
-        if not step("fullaccess", sec == 1, "now %s" % mode):
-            return report
+        if hmac:
+            ok_, how = hmac_access(adapter, c, keys["full_key"], c["full_cmd"], (1,), status, sleep, settle,
+                                   prefer=report.get("key_order"))
+            op, (sec, mode) = status()
+            if not step("fullaccess", ok_, "now %s (SHA-1 handshake)" % mode):
+                return report
+        else:
+            for w in fa:
+                adapter.write_mac_word(w)
+            op, (sec, mode) = status()
+            if not step("fullaccess", sec == 1, "now %s" % mode):
+                return report
     adapter.write_mac_word(c["pf"])
     pf1 = adapter.read_mac_block(c["pfstatus"])
     if not step("pfclear", pf1 == 0, "PFStatus 0x%08X -> 0x%08X" % (pf0, pf1)):
