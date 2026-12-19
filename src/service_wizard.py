@@ -17,6 +17,7 @@ import bms_keysfile as keysfile
 import bms_obi as obi
 import bms_profiles as p
 import bms_service as svc
+import dyson_service as dy
 import hw_firmware as hw
 from bms_gauges import gauge_for
 
@@ -57,6 +58,12 @@ def planned_writes(chip):
     if chip == "makita":
         return ["Test mode command (open-battery-information, MIT)", "Clear errors command",
                 "Then read the lock state again"]
+    if chip == "dyson":
+        return ["Nothing is sent to the pack by this app. It saves two files next to your PICkit read:",
+                "a backup HEX of the read, unchanged",
+                "a patched EEPROM-only HEX: only bytes 0x1E-0x21 change, to 00 00 7F 00",
+                "You write the patched file with the PICkit, EEPROM only (Program Memory unticked)",
+                "You read the EEPROM again and open it here: the app checks the bytes and the header"]
     c = core.SVC[chip]
     via = "AltManufacturerAccess 0x3E (I2C)" if c.get("transport") == "i2c_altmac" else "ManufacturerAccess 0x00"
     if c.get("auth") == "hmac":
@@ -152,6 +159,22 @@ class ServiceWizard:
 
     # ---- step 1: identify ----
     def _wz_identify(self):
+        dbox = self._wz_box("Dyson V6 / V7 / V8 pack?")
+        is_dy = tk.BooleanVar(value=self.wz.get("chip") == "dyson")
+
+        def toggle():
+            self.wz["chip"] = "dyson" if is_dy.get() else None
+            self.wz_show(0)
+        tk.Checkbutton(dbox, variable=is_dy, bg="white", command=toggle,
+                       text="Yes: Dyson V6, V7 or V8 battery (PIC16LF1847 + ISL94208), stock firmware, 31/32 red "
+                            "blinks after a cell swap").pack(anchor="w")
+        if is_dy.get():
+            self._wz_line(dbox, "File-based: you read and write the PIC's EEPROM with a PICkit 3 or 4 (wiring: "
+                                "Connect > Adapter & wiring, docs/HARDWARE.md). The app checks the read, makes the "
+                                "patched file and verifies your re-read. It never drives the chip.")
+            self._wz_line(dbox, "Procedure source: " + dy.SOURCE + " Dyson has not published what the bytes mean.",
+                          SLATE)
+            return self._wz_ready(True)
         model = self.profile.get()
         box = self._wz_box("Controller: " + model)
         if model == p.MAKITA:
@@ -210,6 +233,8 @@ class ServiceWizard:
         chip = self.wz["chip"]
         box = self._wz_box("Pre-checks (read-only, nothing is written)")
         self.wz_manual = tk.BooleanVar(value=False)
+        if chip == "dyson":
+            return self._wz_dyson_checks(box)
         if chip == "makita":
             self._wz_line(box, "The clear step reads the pack first and refuses to run if any cell is under 3.0 V or "
                                "the cells differ by more than 100 mV.")
@@ -284,8 +309,9 @@ class ServiceWizard:
         box = self._wz_box("Keys", AMBER)
         self.wz_key_entries = {}
         self.wz_save_key = tk.BooleanVar(value=False)
-        if chip == "makita":
-            self._wz_line(box, "Makita LXT packs have no unseal or seal step, so no key is needed.")
+        if chip in ("makita", "dyson"):
+            self._wz_line(box, "Makita LXT packs have no unseal or seal step, so no key is needed." if chip == "makita"
+                          else "Dyson packs have no key. The PICkit writes the EEPROM directly.")
             return self._wz_ready(True)
         c = core.SVC[chip]
         hmac = c.get("auth") == "hmac"
@@ -319,7 +345,7 @@ class ServiceWizard:
 
     def _wz_take_keys(self):
         chip = self.wz["chip"]
-        if chip == "makita":
+        if chip in ("makita", "dyson"):
             self.wz["keys"] = {}
             return True
         hmac = core.SVC[chip].get("auth") == "hmac"
@@ -349,11 +375,16 @@ class ServiceWizard:
     # ---- step 4: confirm ----
     def _wz_confirm(self):
         chip = self.wz["chip"]
-        box = self._wz_box("These writes will run, in this order", AMBER)
+        box = self._wz_box("What happens next" if chip == "dyson" else "These writes will run, in this order", AMBER)
         for n, line in enumerate(planned_writes(chip), 1):
             self._wz_line(box, "%d. %s" % (n, line))
-        self._wz_line(box, "Clearing PF does not repair hardware. A blown fuse, failed FET or damaged AFE will trip "
-                           "again. Bench-test the pack (charge, load, temperature) before it goes back in use.", SLATE)
+        if chip == "dyson":
+            self._wz_line(box, "Clearing the lockout does not repair hardware. A weak cell group, a failed FET or a "
+                               "damaged ISL94208 will lock the pack again. Bench-test it before it goes back in use.",
+                          SLATE)
+        else:
+            self._wz_line(box, "Clearing PF does not repair hardware. A blown fuse, failed FET or damaged AFE will trip "
+                               "again. Bench-test the pack (charge, load, temperature) before it goes back in use.", SLATE)
         ok_box = self._wz_box("Confirm")
         auth = tk.Label(ok_box, bg="white", anchor="w")
         auth.pack(fill="x")
@@ -372,7 +403,7 @@ class ServiceWizard:
             self._wz_ready(ready, "" if ready else "Tick Authorised and type %s" % word)
         typed.bind("<KeyRelease>", check)
         self._wz_auth_trace = self.accepted.trace_add("write", check)
-        self.wz_next.config(text="Start service ▶")
+        self.wz_next.config(text="Make the files ▶" if chip == "dyson" else "Start service ▶")
         check()
 
     def _wz_target(self):
@@ -394,7 +425,7 @@ class ServiceWizard:
         chip = self.wz["chip"]
         if not self.accepted.get():
             return
-        if chip != "makita" and not self._need_adapter():
+        if chip not in ("makita", "dyson") and not self._need_adapter():
             return
         self.wz_show(4)
 
@@ -407,7 +438,7 @@ class ServiceWizard:
         self.wz_log.insert("end", "Started %s\n" % time.strftime("%Y-%m-%d %H:%M:%S"))
         self.wz_running = True
         self.wz_back.config(state="disabled")
-        target, demo_keys = (None, None) if chip == "makita" else self._wz_target()
+        target, demo_keys = (None, None) if chip in ("makita", "dyson") else self._wz_target()
         keys = demo_keys or self.wz.get("keys") or {}
         port = self.wz.get("port")
         if chip == "makita":
@@ -415,7 +446,15 @@ class ServiceWizard:
 
         def worker():
             try:
-                if chip == "makita":
+                if chip == "dyson":
+                    files = dy.save_job(self.wz["dy_before"], self.wz["dy_src"], serial=self.wz.get("serial") or "")
+                    r = {"log": ["Saved backup (unchanged read): " + files[0],
+                                 "Saved patched EEPROM-only HEX: " + files[1],
+                                 "Changed bytes: " + ", ".join("0x%02X %02X->%02X" % c for c in dy.changed(
+                                     self.wz["dy_before"], dy.patch(self.wz["dy_before"]))),
+                                 "Nothing was sent to the pack. Write the patched file with the PICkit, then verify."],
+                         "source": dy.SOURCE, "done": False, "files": list(files)}
+                elif chip == "makita":
                     r = obi.clear_errors(port, True)
                     r = {"log": r["log"], "source": r["source"], "done": bool(r.get("ok", r.get("unlocked")))}
                 else:
@@ -437,7 +476,7 @@ class ServiceWizard:
                     if saved:
                         self.wz["saved_job"] = str(saved)
                         self.refresh_recent()
-                if r.get("done") and chip != "makita":
+                if r.get("done") and chip not in ("makita", "dyson"):
                     self.update_lock_chip("SEALED")
                     self.set_chip("pf", "PF: clear", "good")
                     if self.wz.get("save_key") and self.wz.get("typed_unseal") and not demo_keys:
@@ -449,6 +488,8 @@ class ServiceWizard:
 
     # ---- step 6: verify & report ----
     def _wz_report(self):
+        if self.wz["chip"] == "dyson":
+            return self._wz_dyson_report()
         r = self.wz.get("report") or {}
         done = r.get("done")
         box = self._wz_box("DONE: gauge reports clean" + (" and sealed" if self.wz["chip"] != "makita" else "")
@@ -473,17 +514,122 @@ class ServiceWizard:
     def wz_text(self):
         r = self.wz.get("report") or {}
         chip = self.wz.get("chip")
-        name = "Makita LXT" if chip == "makita" else core.SVC[chip]["name"]
+        name = ("Makita LXT" if chip == "makita" else "Dyson V6/V7/V8 (PIC16LF1847, PICkit EEPROM)" if chip == "dyson"
+                else core.SVC[chip]["name"])
         lines = ["Shubietah Battery BMS Analyzer: cell replacement service report",
                  "Gauge: %s   Controller profile: %s" % (name, self.profile.get()),
                  "Serial: %s   Finished: %s" % (self.wz.get("serial") or "not read", self.wz.get("finished", "")),
                  "", "BEFORE (pre-checks)", self.wz.get("pre", "not run"), "", "SERVICE LOG"] + list(r.get("log", []))
+        if chip == "dyson":
+            lines += ["", "VERIFY (re-read after the PICkit write)"] + (self.wz.get("dy_verify") or ["not done yet"])
         lines += ["", "Result: " + ("DONE" if r.get("done") else "NOT finished"), "Source: " + r.get("source", "")]
         if self.wz.get("saved_to"):
             lines.append("Key saved to " + self.wz["saved_to"])
         if self.wz.get("saved_job"):
             lines.append("Report saved to " + self.wz["saved_job"])
         return "\n".join(lines) + "\n"
+
+    # ---- Dyson V6/V7/V8: file-based steps ----
+    def _wz_dyson_checks(self, box):
+        self._wz_line(box, "1. Measure every cell group with a meter (6 groups) and type the voltages, e.g. "
+                           "3.91 3.90 3.92 3.91 3.89 3.90")
+        cells = ttk.Entry(box, width=50)
+        cells.insert(0, self.wz.get("dy_cells_text", ""))
+        cells.pack(anchor="w", pady=2)
+        self._wz_line(box, "2. Pack serial number from its label (optional; you will type it to confirm)")
+        serial = ttk.Entry(box, width=24)
+        serial.insert(0, self.wz.get("serial") or "")
+        serial.pack(anchor="w", pady=2)
+        self._wz_line(box, "3. Read the EEPROM with the PICkit (target power off, Program Memory unticked, EEPROM "
+                           "ticked), export the HEX and open it here.")
+        out = tk.Frame(box, bg="white")
+
+        def update(*_):
+            for child in out.winfo_children():
+                child.destroy()
+            self.wz["serial"] = serial.get().strip() or None
+            self.wz["dy_cells_text"] = cells.get().strip()
+            try:
+                cok, ctext = dy.cells_verdict(dy.parse_cells(cells.get()))
+            except ValueError:
+                cok, ctext = False, "cell voltages: numbers only"
+            rows = [(cok, "Cells: " + ctext)]
+            c = self.wz.get("dy_check")
+            if c is None:
+                rows.append((None, "EEPROM read: not opened yet"))
+            else:
+                rows.append((c["ok"] and not c["cleared"], "EEPROM read %s: %s" % (self.wz["dy_src"], c["why"])))
+                if c["cleared"]:
+                    rows.append((False, "The lockout bytes are already cleared, so the lock comes from something "
+                                        "else: check the cells, the fuse and the ISL94208."))
+            for ok, text in rows:
+                mark, color = ("✔", GOOD) if ok else ("✖", BAD) if ok is False else ("?", AMBER)
+                tk.Label(out, text="%s  %s" % (mark, text), bg="white", fg=color, anchor="w", justify="left",
+                         wraplength=800).pack(fill="x")
+            self.wz["pre"] = "\n".join("%s %s" % ("OK" if ok else "FAIL" if ok is False else "?", t) for ok, t in rows)
+            ready = all(ok for ok, _ in rows)
+            self._wz_ready(ready, "" if ready else "Fix the failed check first")
+
+        def open_read():
+            path = filedialog.askopenfilename(title="PICkit EEPROM read", filetypes=[
+                ("PICkit / IPE export", "*.hex *.txt *.bin"), ("All files", "*.*")])
+            if not path:
+                return
+            try:
+                data = dy.load_eeprom(path)
+            except (OSError, dy.EepromError) as exc:
+                return messagebox.showerror("EEPROM read", str(exc))
+            self.wz.update(dy_before=data, dy_src=path, dy_check=dy.check(data))
+            update()
+        ttk.Button(box, text="Open PICkit EEPROM read…", command=open_read).pack(anchor="w", pady=4)
+        out.pack(fill="x")
+        cells.bind("<KeyRelease>", update)
+        serial.bind("<KeyRelease>", update)
+        update()
+
+    def _wz_dyson_report(self):
+        r = self.wz.get("report") or {}
+        done = r.get("done")
+        box = self._wz_box("DONE: re-read verified" if done else "Files ready: write with the PICkit, then verify",
+                           GOOD if done else AMBER)
+        if not done:
+            for line in ("1. Keep the PICkit on the ICSP pads, target power off, board awake on its own cells.",
+                         "2. PICkit 3 app: untick Program Memory, keep EEPROM ticked, File > Import Hex, pick the "
+                         "_lockclear_ file, Write. MPLAB IPE: Advanced mode, select only the EEPROM memory, then "
+                         "Program. Program memory must not be written.",
+                         "3. Read the EEPROM again, export it, and open that read here."):
+                self._wz_line(box, line)
+            if r.get("files"):
+                self._wz_line(box, "Patched file: " + r["files"][1], SLATE)
+        else:
+            self._wz_line(box, "Disconnect the PICkit, reassemble, then bench-test: charge, discharge under load, "
+                               "watch the temperature and the LED.")
+        text = ScrolledText(self.wz_body, height=10, wrap="word")
+        text.pack(fill="both", expand=True)
+        text.insert("end", self.wz_text())
+        text.config(state="disabled")
+        row = tk.Frame(box, bg="white")
+        row.pack(anchor="w", pady=4)
+        ttk.Button(row, text="Open re-read and verify…", command=self._wz_dyson_verify).pack(side="left")
+        ttk.Button(row, text="Save report…", command=self.wz_save).pack(side="left", padx=4)
+        self._wz_ready(True)
+        self.wz_next.config(text="Finished: back to Home")
+
+    def _wz_dyson_verify(self):
+        path = filedialog.askopenfilename(title="EEPROM re-read after the write", filetypes=[
+            ("PICkit / IPE export", "*.hex *.txt *.bin"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            after = dy.load_eeprom(path)
+        except (OSError, dy.EepromError) as exc:
+            return messagebox.showerror("EEPROM re-read", str(exc))
+        ok, lines = dy.verify(self.wz["dy_before"], after)
+        self.wz["dy_verify"] = ["Re-read: " + path] + lines
+        rep = self.wz.setdefault("report", {"log": [], "source": dy.SOURCE})
+        rep["done"] = ok
+        self.wz["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        self.wz_show(5)
 
     def wz_save(self):
         name = "service-%s-%s.txt" % (self.wz.get("serial") or "pack", time.strftime("%Y%m%d-%H%M"))
