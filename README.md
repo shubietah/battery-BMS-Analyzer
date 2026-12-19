@@ -6,6 +6,14 @@
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
+## EV Workshop
+
+Select **EV BMS Analyzer** in the top bar to switch to **Identify → Analyze → Advanced diagnostics → Repair & verify**. The existing **BMS Analyzer** opens by default. Stop and disconnect any pack session first. This feature is in source and requires a build containing the change.
+
+[Workshop manual and screenshots](docs/EV-Workshop/README.md) · [Interfaces and captures](docs/EV-Workshop/INTERFACES.md) · [Repair decision guide](docs/EV-Workshop/REPAIR.md) · [Supplementary engineering requirements](docs/EV-Workshop/REQUIREMENTS.md) · [Sources and coverage](docs/EV-Workshop/SOURCES.md)
+
+Start with **Identify → Demo**. The EV workspace supports offline comparisons and experimental voltage reads on specific compatible smart packs. The vehicle list helps identify models. J2534 currently inventories installed Windows drivers only. No EV coding, reset or vehicle safety release is performed.
+
 ### Desktop overview
 
 **Diagnose → Overview** shows live values, identity, capacity, cell voltage bars, state of charge (SOC) and estimated state of health (SOH). SOH is full-charge capacity divided by design capacity. An empty gauge with a dash indicates missing data.

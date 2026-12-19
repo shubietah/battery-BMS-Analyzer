@@ -26,6 +26,7 @@ from profile_ui import ProfileUI
 from eeprom_ui import EEPROMUI
 from workbench_ui import Workbench
 from nav_ui import SideNav
+from ev_workshop import Workshop
 from home_ui import HomeUI
 from service_wizard import ServiceWizard
 from diagnose_ui import DiagnoseUI
@@ -108,7 +109,15 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         self.header = header = tk.Frame(self.root,bg=ink,padx=12,pady=7)
         header.pack(fill="x")
         tk.Label(header,text="SHUBIETAH",bg=ink,fg="#68e4ce",font=("TkDefaultFont",10,"bold")).pack(side="left")
-        tk.Label(header,text="Battery BMS Analyzer",bg=ink,fg="white",font=("TkDefaultFont",13,"bold")).pack(side="left",padx=14)
+        self.mode_buttons = []
+        self.ev = None
+        for i, name in enumerate(("BMS Analyzer", "EV BMS Analyzer")):
+            btn = ttk.Button(header, text=name, command=lambda n=i: self.switch_mode(n))
+            btn.pack(side="left", padx=(10, 0))
+            self.mode_buttons.append(btn)
+        self.mode_buttons[0].configure(style="Accent.TButton")
+        self.legacy_tools = tk.Frame(header, bg=ink)
+        self.legacy_tools.pack(side="right")
         tk.Label(header,text=APP.split()[-1],bg=ink,fg="#cde3f1").pack(side="right")
 
     # ---- shared top bar ----
@@ -190,11 +199,33 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
                              (ref, ("Chips", "Notes & about"))):
             nav.reorder(group, order)
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
-            ttk.Button(self.header, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
+            ttk.Button(self.legacy_tools, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
         self.refresh_recent()
         home.select(self.home_page)
+        self.legacy_parts = [(w, w.pack_info()) for w in self.root.pack_slaves() if w is not self.header]
+
+    def switch_mode(self, index):
+        if index:
+            if self.adapter is not None or self.board_busy or self.monitoring or self._reader_active() or self.sc_running:
+                return messagebox.showinfo("EV Workshop", "Stop pack tasks and disconnect the pack adapter first.")
+            if self.ev is None:
+                self.ev = Workshop(self.root)
+            for widget, _ in self.legacy_parts:
+                widget.pack_forget()
+            self.legacy_tools.pack_forget()
+            self.ev.pack(fill="both", expand=True)
+        elif self.ev is not None:
+            if self.ev.worker:
+                return messagebox.showinfo("EV Workshop", "Cancel the read or wait for it to finish.")
+            self.ev.pack_forget()
+            for widget, options in self.legacy_parts:
+                widget.pack(**options)
+            self.legacy_tools.pack(side="right")
+        for i, btn in enumerate(self.mode_buttons):
+            btn.configure(style="Accent.TButton" if i == index else "TButton")
+
 
     def go(self, page):
         """Open any page by its frame, also one inside a combined page (used by Home and the header buttons)."""
@@ -1796,6 +1827,14 @@ def main():
             hwfw.verify_image(app.fw_man, "esp32c3")
         for board in obi.IMAGES:
             obi.image(board)
+        app.switch_mode(1)
+        app.ev.demo()
+        app.ev.show(2)
+        app.ev.show(3)
+        app.ev.demo_after()
+        if "G042" not in app.ev.summary() or not app.ev.models:
+            raise RuntimeError("EV Workshop comparison failed")
+        app.switch_mode(0)
         app.connect()
         if not isinstance(app.adapter, adapters.SimAdapter):
             raise RuntimeError("Simulator unavailable")

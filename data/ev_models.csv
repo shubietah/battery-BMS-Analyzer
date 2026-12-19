@@ -1,0 +1,2468 @@
+make,model,year,type,source
+ACURA,ILX Hybrid,2013,Hybrid,DOE
+ACURA,ILX Hybrid,2014,Hybrid,DOE
+ACURA,MDX Hybrid AWD,2017,Hybrid,DOE
+ACURA,MDX Hybrid AWD,2018,Hybrid,DOE
+ACURA,MDX Hybrid AWD,2019,Hybrid,DOE
+ACURA,MDX Hybrid AWD,2020,Hybrid,DOE
+ACURA,NSX Hybrid,2017,Hybrid,DOE
+ACURA,NSX Hybrid,2018,Hybrid,DOE
+ACURA,NSX Hybrid,2019,Hybrid,DOE
+ACURA,RLX Hybrid,2014,Hybrid,DOE
+ACURA,RLX Hybrid,2016,Hybrid,DOE
+ACURA,RLX Hybrid,2017,Hybrid,DOE
+ACURA,RLX Hybrid,2018,Hybrid,DOE
+ACURA,RLX Hybrid,2019,Hybrid,DOE
+ACURA,RLX Hybrid,2020,Hybrid,DOE
+ACURA,ZDX AWD,2024,Electric test,EPA
+ACURA,ZDX AWD,2026,Electric test,EPA
+ACURA,ZDX AWD TYPE S,2024,Electric test,EPA
+ACURA,ZDX AWD TYPE S,2026,Electric test,EPA
+ACURA,ZDX RWD,2024,Electric test,EPA
+ACURA,ZDX RWD,2026,Electric test,EPA
+ALFA ROMEO,Tonale eAWD,2024,Hybrid,Trends
+AUDI,A3,2024,Hybrid,Trends
+AUDI,A3 e-tron,2016,PHEV,DOE
+AUDI,A3 e-tron,2017,PHEV,DOE
+AUDI,A3 e-tron,2018,PHEV,DOE
+AUDI,A3 e-tron ultra,2016,PHEV,DOE
+AUDI,A3 quattro,2024,Hybrid,Trends
+AUDI,A4 S line quattro,2024,Hybrid,Trends
+AUDI,A4 allroad quattro,2024,Hybrid,Trends
+AUDI,A4 quattro,2024,Hybrid,Trends
+AUDI,A5 Cabriolet quattro,2024,Hybrid,Trends
+AUDI,A5 Coupe quattro,2024,Hybrid,Trends
+AUDI,A5 Sportback S line quattro,2024,Hybrid,Trends
+AUDI,A5 Sportback quattro,2024,Hybrid,Trends
+AUDI,A6 55 e-tron,2027,Electric test,EPA
+AUDI,A6 55 e-tron Ultra,2027,Electric test,EPA
+AUDI,A6 allroad quattro,2024,Hybrid,Trends
+AUDI,A6 e-tron,2025,Electric test,EPA
+AUDI,A6 e-tron quattro,2025,Electric test,EPA
+AUDI,A6 e-tron quattro,2027,Electric test,EPA
+AUDI,A6 e-tron quattro ultra,2027,Electric test,EPA
+AUDI,A6 e-tron ultra,2025,Electric test,EPA
+AUDI,A6 e-tron ultra quattro,2025,Electric test,EPA
+AUDI,A6 quattro,2019,Hybrid,DOE
+AUDI,A6 quattro,2020,Hybrid,DOE
+AUDI,A6 quattro,2024,Hybrid,Trends
+AUDI,A7 quattro,2019,Hybrid,DOE
+AUDI,A7 quattro,2024,Hybrid,Trends
+AUDI,A8 L,2019,Hybrid,DOE
+AUDI,A8 quattro,2024,Hybrid,Trends
+AUDI,Audi Q8 Sportback e-tron,2025,Electric test,EPA
+AUDI,Audi Q8 e-tron 21in,2025,Electric test,EPA
+AUDI,Audi e-tron 55 quattro Sportback,2020,Electric test,EPA
+AUDI,Audi e-tron 55 quattro Sportback,2021,Electric test,EPA
+AUDI,Audi e-tron 55 quattro Sportback,2022,Electric test,EPA
+AUDI,Q4 45 e-tron,2025,Electric test,EPA
+AUDI,Q4 45 e-tron,2026,Electric test,EPA
+AUDI,Q4 55 e-tron quattro,2024,Electric test,EPA
+AUDI,Q4 55 e-tron quattro,2025,Electric test,EPA
+AUDI,Q4 55 e-tron quattro,2026,Electric test,EPA
+AUDI,Q4 55 sportback e-tron quattro,2026,Electric test,EPA
+AUDI,Q4 Sportback 55 e-tron quattro,2024,Electric test,EPA
+AUDI,Q4 Sportback 55 e-tron quattro,2025,Electric test,EPA
+AUDI,Q4 e-tron 40,2022,Electric test,EPA
+AUDI,Q4 e-tron 50,2022,Electric test,EPA
+AUDI,Q4 e-tron 50,2023,Electric test,EPA
+AUDI,Q4 e-tron 50,2024,Electric test,EPA
+AUDI,Q4 e-tron 50 Sportback,2023,Electric test,EPA
+AUDI,Q4 e-tron 50 Sportback,2024,Electric test,EPA
+AUDI,Q4e40,2023,Electric test,EPA
+AUDI,Q4e40,2024,Electric test,EPA
+AUDI,Q5 Hybrid,2013,Hybrid,DOE
+AUDI,Q5 Hybrid,2014,Hybrid,DOE
+AUDI,Q5 Hybrid,2015,Hybrid,DOE
+AUDI,Q5 Hybrid,2016,Hybrid,DOE
+AUDI,Q5 Plug-In Hybrid quattro,2024,Hybrid,Trends
+AUDI,Q5 S line quattro,2024,Hybrid,Trends
+AUDI,Q5 Sportback S line quattro,2024,Hybrid,Trends
+AUDI,Q5 quattro,2024,Hybrid,Trends
+AUDI,Q6 e-tron,2025,Electric test,EPA
+AUDI,Q6 e-tron quattro,2025,Electric test,EPA
+AUDI,Q6 e-tron quattro,2027,Electric test,EPA
+AUDI,Q6 e-tron ultra,2025,Electric test,EPA
+AUDI,Q7 quattro,2024,Hybrid,Trends
+AUDI,Q8,2019,Hybrid,DOE
+AUDI,Q8 Sportback e-tron quattro,2024,Electric test,EPA
+AUDI,Q8 Sportback e-tron quattro,2025,Electric test,EPA
+AUDI,Q8 Sportback e-tron ultra quattro,2024,Electric test,EPA
+AUDI,Q8 e-tron quattro,2024,Electric test,EPA
+AUDI,Q8 e-tron quattro,2025,Electric test,EPA
+AUDI,Q8 quattro,2024,Hybrid,Trends
+AUDI,RS 6 Avant,2024,Hybrid,Trends
+AUDI,RS 7,2024,Hybrid,Trends
+AUDI,RS Q8,2024,Hybrid,Trends
+AUDI,RS e-tron GT,2022,Electric test,EPA
+AUDI,RS e-tron GT,2023,Electric test,EPA
+AUDI,RS e-tron GT,2024,Electric test,EPA
+AUDI,RS e-tron GT Performance,2025,Electric test,EPA
+AUDI,RS e-tron GT Performance,2026,Electric test,EPA
+AUDI,RS e-tron GT Performance,2027,Electric test,EPA
+AUDI,S e-tron GT,2025,Electric test,EPA
+AUDI,S e-tron GT,2026,Electric test,EPA
+AUDI,S e-tron GT,2027,Electric test,EPA
+AUDI,S3,2024,Hybrid,Trends
+AUDI,S6,2024,Hybrid,Trends
+AUDI,S6 e-tron,2025,Electric test,EPA
+AUDI,S6 e-tron,2027,Electric test,EPA
+AUDI,S7,2024,Hybrid,Trends
+AUDI,S8,2024,Hybrid,Trends
+AUDI,SQ6 e-tron,2025,Electric test,EPA
+AUDI,SQ6 e-tron,2027,Electric test,EPA
+AUDI,SQ8 e-tron,2024,Electric test,EPA
+AUDI,SQ8 e-tron,2025,Electric test,EPA
+AUDI,"SQ8 e-tron 20""",2024,Electric test,EPA
+AUDI,"SQ8 e-tron 20""",2025,Electric test,EPA
+AUDI,"SQ8 e-tron Sportback 20""",2024,Electric test,EPA
+AUDI,"SQ8 e-tron Sportback 20""",2025,Electric test,EPA
+AUDI,"SQ8 e-tron Sportback 21""/22""",2024,Electric test,EPA
+AUDI,"SQ8 e-tron Sportback 21""/22""",2025,Electric test,EPA
+AUDI,e-tron,2019,BEV,DOE
+AUDI,e-tron,2023,Electric test,EPA
+AUDI,e-tron 55 quattro,2019,Electric test,EPA
+AUDI,e-tron GT,2022,Electric test,EPA
+AUDI,e-tron GT,2023,Electric test,EPA
+AUDI,e-tron GT,2024,Electric test,EPA
+AUDI,e-tron S,2022,Electric test,EPA
+AUDI,e-tron S,2023,Electric test,EPA
+AUDI,e-tron Sportback,2023,Electric test,EPA
+AZURE DYNAMICS,Transit Connect Electric Van,2012,BEV,DOE
+AZURE DYNAMICS,Transit Connect Electric Wagon,2012,BEV,DOE
+BENTLEY,Bentayga Hybrid,2024,Hybrid,Trends
+BENTLEY,Flying Spur Hybrid,2024,Hybrid,Trends
+BMW,330e,2016,PHEV,DOE
+BMW,330e,2017,PHEV,DOE
+BMW,330e,2018,PHEV,DOE
+BMW,330e Sedan,2024,Hybrid,Trends
+BMW,330e xDrive Sedan,2024,Hybrid,Trends
+BMW,530e,2018,PHEV,DOE
+BMW,530e,2019,Electric test,EPA
+BMW,530e,2019,PHEV,DOE
+BMW,530e,2020,Electric test,EPA
+BMW,530e,2020,PHEV,DOE
+BMW,530e xDrive,2018,PHEV,DOE
+BMW,530e xDrive,2019,Electric test,EPA
+BMW,530e xDrive,2019,PHEV,DOE
+BMW,530e xDrive,2020,Electric test,EPA
+BMW,530e xDrive,2020,PHEV,DOE
+BMW,530i Sedan,2024,Hybrid,Trends
+BMW,530i xDrive Sedan,2024,Hybrid,Trends
+BMW,540i xDrive Sedan,2024,Hybrid,Trends
+BMW,740e xDrive,2017,PHEV,DOE
+BMW,740e xDrive,2018,PHEV,DOE
+BMW,740e xDrive,2019,Electric test,EPA
+BMW,740e xDrive,2019,PHEV,DOE
+BMW,740i Sedan,2024,Hybrid,Trends
+BMW,740i xDrive Sedan,2024,Hybrid,Trends
+BMW,745e xDrive,2020,Electric test,EPA
+BMW,745e xDrive,2020,PHEV,DOE
+BMW,750e xDrive Sedan,2024,Hybrid,Trends
+BMW,760i xDrive Sedan,2024,Hybrid,Trends
+BMW,ALPINA XB7,2024,Hybrid,Trends
+BMW,Active E,2011,BEV,DOE
+BMW,ActiveHybrid 3,2013,Hybrid,DOE
+BMW,ActiveHybrid 3,2014,Hybrid,DOE
+BMW,ActiveHybrid 3,2015,Hybrid,DOE
+BMW,ActiveHybrid 5,2012,Hybrid,DOE
+BMW,ActiveHybrid 5,2013,Hybrid,DOE
+BMW,ActiveHybrid 5,2014,Hybrid,DOE
+BMW,ActiveHybrid 5,2015,Hybrid,DOE
+BMW,ActiveHybrid 5,2016,Hybrid,DOE
+BMW,ActiveHybrid 7,2012,Hybrid,DOE
+BMW,ActiveHybrid 7L,2012,Hybrid,DOE
+BMW,ActiveHybrid 7L,2013,Hybrid,DOE
+BMW,ActiveHybrid 7L,2014,Hybrid,DOE
+BMW,ActiveHybrid 7L,2015,Hybrid,DOE
+BMW,ActiveHybrid 7Li,2011,Hybrid,DOE
+BMW,ActiveHybrid 7i,2011,Hybrid,DOE
+BMW,ActiveHybrid X6,2010,Hybrid,DOE
+BMW,ActiveHybrid X6,2011,Hybrid,DOE
+BMW,"Black Badge Spectre (23"" Wheels)",2024,Electric test,EPA
+BMW,"Black Badge Spectre (23"" Wheels)",2025,Electric test,EPA
+BMW,"Black Badge Spectre (23"" Wheels)",2026,Electric test,EPA
+BMW,Countryman SE ALL4 (18'' Wheels),2025,Electric test,EPA
+BMW,Countryman SE ALL4 (18'' Wheels),2026,Electric test,EPA
+BMW,"Countryman SE ALL4 (19"" Wheels)",2025,Electric test,EPA
+BMW,"Countryman SE ALL4 (19"" Wheels)",2026,Electric test,EPA
+BMW,I3s,2019,Electric test,EPA
+BMW,I3s,2020,Electric test,EPA
+BMW,I3s,2021,Electric test,EPA
+BMW,I3s REX,2019,Electric test,EPA
+BMW,I3s REX,2020,Electric test,EPA
+BMW,I8 Coupe,2019,PHEV,DOE
+BMW,I8 Roadster,2019,Electric test,EPA
+BMW,I8 Roadster,2019,PHEV,DOE
+BMW,I8 Roadster,2020,Electric test,EPA
+BMW,M340i Sedan,2024,Hybrid,Trends
+BMW,M340i xDrive Sedan,2024,Hybrid,Trends
+BMW,M440i Convertible,2024,Hybrid,Trends
+BMW,M440i Coupe,2024,Hybrid,Trends
+BMW,M440i Gran Coupe,2024,Hybrid,Trends
+BMW,M440i xDrive Convertible,2024,Hybrid,Trends
+BMW,M440i xDrive Coupe,2024,Hybrid,Trends
+BMW,M440i xDrive Gran Coupe,2024,Hybrid,Trends
+BMW,MINI COOPER SE HARDTOP 2 DOOR,2020,Electric test,EPA
+BMW,MINI COOPER SE HARDTOP 2 DOOR,2021,Electric test,EPA
+BMW,MINI COOPER SE HARDTOP 2 DOOR,2022,Electric test,EPA
+BMW,MINI COOPER SE HARDTOP 2 DOOR,2023,Electric test,EPA
+BMW,MINI COOPER SE HARDTOP 2 DOOR,2024,Electric test,EPA
+BMW,X3 M40i,2024,Hybrid,Trends
+BMW,X3 xDrive30e,2020,Electric test,EPA
+BMW,X4 M40i,2024,Hybrid,Trends
+BMW,X5 M Competition,2024,Hybrid,Trends
+BMW,X5 M60i xDrive,2024,Hybrid,Trends
+BMW,X5 sDrive40i,2024,Hybrid,Trends
+BMW,X5 xDrive40e,2016,PHEV,DOE
+BMW,X5 xDrive40e,2017,PHEV,DOE
+BMW,X5 xDrive40e,2018,PHEV,DOE
+BMW,X5 xDrive40i,2024,Hybrid,Trends
+BMW,X5 xDrive50e,2024,Hybrid,Trends
+BMW,X6 M Competition,2024,Hybrid,Trends
+BMW,X6 M60i xDrive,2024,Hybrid,Trends
+BMW,X6 xDrive40i,2024,Hybrid,Trends
+BMW,X7 M60i xDrive,2024,Hybrid,Trends
+BMW,X7 xDrive40i,2024,Hybrid,Trends
+BMW,XM,2024,Hybrid,Trends
+BMW,XM Label,2024,Hybrid,Trends
+BMW,i3,2019,BEV,DOE
+BMW,i3 (94Ah),2018,BEV,DOE
+BMW,i3 (94Ah) with Range Extender,2018,PHEV,DOE
+BMW,i3 BEV,2014,BEV,DOE
+BMW,i3 BEV,2015,BEV,DOE
+BMW,i3 BEV,2016,BEV,DOE
+BMW,i3 BEV (60 Amp-hour battery),2017,BEV,DOE
+BMW,i3 BEV (94 Amp-hour battery),2017,BEV,DOE
+BMW,i3 REX,2014,PHEV,DOE
+BMW,i3 REX,2015,PHEV,DOE
+BMW,i3 REX,2016,PHEV,DOE
+BMW,i3 REX (94 Amp-hour battery),2017,PHEV,DOE
+BMW,i3 with Range Extender,2019,PHEV,DOE
+BMW,i3s,2019,BEV,DOE
+BMW,i3s (94Ah),2018,BEV,DOE
+BMW,i3s (94Ah) with Range Extender,2018,PHEV,DOE
+BMW,i3s with Range Extender,2019,PHEV,DOE
+BMW,"i4 M50 Gran Coupe (19"" Wheels)",2022,Electric test,EPA
+BMW,"i4 M50 Gran Coupe (19"" Wheels)",2023,Electric test,EPA
+BMW,"i4 M50 Gran Coupe (19"" Wheels)",2024,Electric test,EPA
+BMW,"i4 M50 Gran Coupe (20"" Wheels)",2022,Electric test,EPA
+BMW,"i4 M50 Gran Coupe (20"" Wheels)",2023,Electric test,EPA
+BMW,"i4 M50 Gran Coupe (20"" Wheels)",2024,Electric test,EPA
+BMW,i4 M50 xDrive Gran Coupe (19'' Wheels),2025,Electric test,EPA
+BMW,i4 M50 xDrive Gran Coupe (20'' Wheels),2025,Electric test,EPA
+BMW,"i4 M60 xDrive Gran Coupe (19"" Wheels)",2026,Electric test,EPA
+BMW,"i4 M60 xDrive Gran Coupe (20"" Wheels)",2026,Electric test,EPA
+BMW,"i4 eDrive 35 Gran Coupe (18"" Wheels)",2023,Electric test,EPA
+BMW,i4 eDrive 35 Gran Coupe (18'' Wheels),2024,Electric test,EPA
+BMW,i4 eDrive 35 Gran Coupe (18'' Wheels),2025,Electric test,EPA
+BMW,"i4 eDrive 35 Gran Coupe (19"" Wheels)",2023,Electric test,EPA
+BMW,i4 eDrive 35 Gran Coupe (19'' Wheels),2024,Electric test,EPA
+BMW,i4 eDrive 35 Gran Coupe (19'' Wheels),2025,Electric test,EPA
+BMW,"i4 eDrive 40 Gran Coupe (18"" Wheels)",2022,Electric test,EPA
+BMW,"i4 eDrive 40 Gran Coupe (18"" Wheels)",2023,Electric test,EPA
+BMW,"i4 eDrive 40 Gran Coupe (18"" Wheels)",2024,Electric test,EPA
+BMW,i4 eDrive 40 Gran Coupe (18'' Wheels),2025,Electric test,EPA
+BMW,"i4 eDrive 40 Gran Coupe (19"" Wheels)",2022,Electric test,EPA
+BMW,"i4 eDrive 40 Gran Coupe (19"" Wheels)",2023,Electric test,EPA
+BMW,"i4 eDrive 40 Gran Coupe (19"" Wheels)",2024,Electric test,EPA
+BMW,i4 eDrive 40 Gran Coupe (19'' Wheels),2025,Electric test,EPA
+BMW,i4 eDrive35 Gran Coupe (18'' Wheels),2026,Electric test,EPA
+BMW,i4 eDrive35 Gran Coupe (19'' Wheels),2026,Electric test,EPA
+BMW,i4 eDrive40 Gran Coupe (18'' Wheels),2026,Electric test,EPA
+BMW,i4 eDrive40 Gran Coupe (19'' Wheels),2026,Electric test,EPA
+BMW,"i4 xDrive40 Gran Coupe (18"" Wheels)",2024,Electric test,EPA
+BMW,i4 xDrive40 Gran Coupe (18'' Wheels),2025,Electric test,EPA
+BMW,i4 xDrive40 Gran Coupe (18'' Wheels),2026,Electric test,EPA
+BMW,"i4 xDrive40 Gran Coupe (19"" Wheels)",2024,Electric test,EPA
+BMW,i4 xDrive40 Gran Coupe (19'' Wheels),2025,Electric test,EPA
+BMW,i4 xDrive40 Gran Coupe (19'' Wheels),2026,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (19"" Wheels)",2024,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (19"" Wheels)",2025,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (19"" Wheels)",2026,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (19"" Wheels)",2027,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (20"" Wheels)",2024,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (20"" Wheels)",2025,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (20"" Wheels)",2026,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (20"" Wheels)",2027,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (21"" Wheels)",2024,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (21"" Wheels)",2025,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (21"" Wheels)",2026,Electric test,EPA
+BMW,"i5 M60 xDrive Sedan (21"" Wheels)",2027,Electric test,EPA
+BMW,"i5 eDrive40 Sedan (19"" Wheels)",2026,Electric test,EPA
+BMW,"i5 eDrive40 Sedan (19"" Wheels)",2027,Electric test,EPA
+BMW,i5 eDrive40 Sedan (19'' Wheels),2024,Electric test,EPA
+BMW,i5 eDrive40 Sedan (19'' Wheels),2025,Electric test,EPA
+BMW,"i5 eDrive40 Sedan (20"" Wheels)",2026,Electric test,EPA
+BMW,"i5 eDrive40 Sedan (20"" Wheels)",2027,Electric test,EPA
+BMW,i5 eDrive40 Sedan (20'' Wheels),2024,Electric test,EPA
+BMW,i5 eDrive40 Sedan (20'' Wheels),2025,Electric test,EPA
+BMW,"i5 eDrive40 Sedan (21"" Wheels)",2026,Electric test,EPA
+BMW,"i5 eDrive40 Sedan (21"" Wheels)",2027,Electric test,EPA
+BMW,i5 eDrive40 Sedan (21'' Wheels),2024,Electric test,EPA
+BMW,i5 eDrive40 Sedan (21'' Wheels),2025,Electric test,EPA
+BMW,"i5 xDrive40 Sedan (19"" Wheels)",2025,Electric test,EPA
+BMW,"i5 xDrive40 Sedan (19"" Wheels)",2026,Electric test,EPA
+BMW,"i5 xDrive40 Sedan (19"" Wheels)",2027,Electric test,EPA
+BMW,"i5 xDrive40 Sedan (20"" Wheels)",2025,Electric test,EPA
+BMW,"i5 xDrive40 Sedan (20"" Wheels)",2026,Electric test,EPA
+BMW,"i5 xDrive40 Sedan (20"" Wheels)",2027,Electric test,EPA
+BMW,"i5 xDrive40 Sedan (21"" Wheels)",2025,Electric test,EPA
+BMW,"i5 xDrive40 Sedan (21"" Wheels)",2026,Electric test,EPA
+BMW,"i5 xDrive40 Sedan (21"" Wheels)",2027,Electric test,EPA
+BMW,"i7 M70 xDrive Sedan (20"" Wheels)",2024,Electric test,EPA
+BMW,"i7 M70 xDrive Sedan (20"" Wheels)",2025,Electric test,EPA
+BMW,"i7 M70 xDrive Sedan (20"" Wheels)",2026,Electric test,EPA
+BMW,"i7 M70 xDrive Sedan (21"" Wheels)",2024,Electric test,EPA
+BMW,"i7 M70 xDrive Sedan (21"" Wheels)",2025,Electric test,EPA
+BMW,"i7 M70 xDrive Sedan (21"" Wheels)",2026,Electric test,EPA
+BMW,"i7 eDrive50 Sedan (19"" Wheels)",2024,Electric test,EPA
+BMW,"i7 eDrive50 Sedan (19"" Wheels)",2025,Electric test,EPA
+BMW,"i7 eDrive50 Sedan (19"" Wheels)",2026,Electric test,EPA
+BMW,"i7 eDrive50 Sedan (20"" Wheels)",2024,Electric test,EPA
+BMW,"i7 eDrive50 Sedan (20"" Wheels)",2025,Electric test,EPA
+BMW,"i7 eDrive50 Sedan (20"" Wheels)",2026,Electric test,EPA
+BMW,"i7 eDrive50 Sedan (21"" Wheels)",2024,Electric test,EPA
+BMW,"i7 eDrive50 Sedan (21"" Wheels)",2025,Electric test,EPA
+BMW,"i7 eDrive50 Sedan (21"" Wheels)",2026,Electric test,EPA
+BMW,"i7 xDrive50 Sedan (20"" Summer Tires)",2027,Electric test,EPA
+BMW,"i7 xDrive50 Sedan (21"" All-Season Tires)",2027,Electric test,EPA
+BMW,"i7 xDrive50 Sedan (21"" Summer Tires)",2027,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (19"" Wheels)",2023,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (19"" Wheels)",2024,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (19"" Wheels)",2025,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (19"" Wheels)",2026,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (20"" Summer Tires)",2027,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (20"" Wheels)",2023,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (20"" Wheels)",2024,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (20"" Wheels)",2025,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (20"" Wheels)",2026,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (21"" All-Season Tires)",2027,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (21"" Summer Tires)",2027,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (21"" Wheels)",2023,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (21"" Wheels)",2024,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (21"" Wheels)",2025,Electric test,EPA
+BMW,"i7 xDrive60 Sedan (21"" Wheels)",2026,Electric test,EPA
+BMW,i8,2014,PHEV,DOE
+BMW,i8,2015,PHEV,DOE
+BMW,i8,2016,PHEV,DOE
+BMW,i8,2017,PHEV,DOE
+BMW,"iX M60 (21"" Wheels)",2023,Electric test,EPA
+BMW,"iX M60 (21"" Wheels)",2024,Electric test,EPA
+BMW,"iX M60 (21"" Wheels)",2025,Electric test,EPA
+BMW,"iX M60 (22"" Wheels)",2023,Electric test,EPA
+BMW,"iX M60 (22"" Wheels)",2024,Electric test,EPA
+BMW,"iX M60 (22"" Wheels)",2025,Electric test,EPA
+BMW,iX M70 (21'' Wheels),2026,Electric test,EPA
+BMW,iX M70 (22'' Wheels),2026,Electric test,EPA
+BMW,iX M70 (23'' Wheels),2026,Electric test,EPA
+BMW,"iX xDrive40 (20"" Wheels)",2024,Electric test,EPA
+BMW,"iX xDrive40 (20"" Wheels)",2025,Electric test,EPA
+BMW,"iX xDrive40 (21"" Wheels)",2024,Electric test,EPA
+BMW,"iX xDrive40 (21"" Wheels)",2025,Electric test,EPA
+BMW,"iX xDrive40 (22"" Wheels)",2024,Electric test,EPA
+BMW,"iX xDrive40 (22"" Wheels)",2025,Electric test,EPA
+BMW,iX xDrive45 (20'' Wheels),2026,Electric test,EPA
+BMW,iX xDrive45 (21'' Wheels),2026,Electric test,EPA
+BMW,iX xDrive45 (22'' Wheels),2026,Electric test,EPA
+BMW,iX xDrive45 (23'' Wheels),2026,Electric test,EPA
+BMW,"iX xDrive50 (20"" Wheels)",2022,Electric test,EPA
+BMW,"iX xDrive50 (20"" Wheels)",2023,Electric test,EPA
+BMW,"iX xDrive50 (20"" Wheels)",2024,Electric test,EPA
+BMW,"iX xDrive50 (20"" Wheels)",2025,Electric test,EPA
+BMW,"iX xDrive50 (21"" Wheels)",2022,Electric test,EPA
+BMW,"iX xDrive50 (21"" Wheels)",2023,Electric test,EPA
+BMW,"iX xDrive50 (21"" Wheels)",2024,Electric test,EPA
+BMW,"iX xDrive50 (21"" Wheels)",2025,Electric test,EPA
+BMW,"iX xDrive50 (22"" Wheels)",2022,Electric test,EPA
+BMW,"iX xDrive50 (22"" Wheels)",2023,Electric test,EPA
+BMW,"iX xDrive50 (22"" Wheels)",2024,Electric test,EPA
+BMW,"iX xDrive50 (22"" Wheels)",2025,Electric test,EPA
+BMW,iX xDrive60 (20'' Wheels),2026,Electric test,EPA
+BMW,iX xDrive60 (21'' Wheels),2026,Electric test,EPA
+BMW,iX xDrive60 (22'' Wheels),2026,Electric test,EPA
+BMW,iX xDrive60 (23'' Wheels),2026,Electric test,EPA
+BUGATTI RIMAC,Nevera,2022,Electric test,EPA
+BUGATTI RIMAC,Nevera,2023,Electric test,EPA
+BUGATTI RIMAC,Nevera,2024,Electric test,EPA
+BUGATTI RIMAC,Nevera,2025,Electric test,EPA
+BUGATTI RIMAC,Nevera R,2025,Electric test,EPA
+BUGATTI RIMAC,Nevera R,2026,Electric test,EPA
+BUICK,LaCrosse eAssist,2012,Hybrid,DOE
+BUICK,LaCrosse eAssist,2013,Hybrid,DOE
+BUICK,LaCrosse eAssist,2014,Hybrid,DOE
+BUICK,LaCrosse eAssist,2015,Hybrid,DOE
+BUICK,LaCrosse eAssist,2016,Hybrid,DOE
+BUICK,LaCrosse eAssist,2018,Hybrid,DOE
+BUICK,LaCrosse eAssist,2019,Hybrid,DOE
+BUICK,Regal eAssist,2012,Hybrid,DOE
+BUICK,Regal eAssist,2013,Hybrid,DOE
+BUICK,Regal eAssist,2014,Hybrid,DOE
+BUICK,Regal eAssist,2015,Hybrid,DOE
+BUICK,Regal eAssist,2016,Hybrid,DOE
+BYD,ATTO 3,—,Verify variant,Search aid
+BYD,Dolphin,—,Verify variant,Search aid
+BYD,Han,—,Verify variant,Search aid
+BYD,Qin Plus,—,Verify variant,Search aid
+BYD,Seagull,—,Verify variant,Search aid
+BYD,Seal,—,Verify variant,Search aid
+BYD,Seal U DM-i,—,Verify variant,Search aid
+BYD,Sealion 7,—,Verify variant,Search aid
+BYD,Song Plus,—,Verify variant,Search aid
+BYD,Tang,—,Verify variant,Search aid
+BYD,Yuan Plus,—,Verify variant,Search aid
+BYD,e6,2012,BEV,DOE
+BYD,e6,2013,BEV,DOE
+BYD,e6,2014,BEV,DOE
+BYD,e6,2016,BEV,DOE
+BYD,e6,2017,BEV,DOE
+BYD,e6,2018,BEV,DOE
+BYD,e6,2019,BEV,DOE
+BYD,e6,2019,Electric test,EPA
+BYD,e6,2020,BEV,DOE
+BYD,e6,2020,Electric test,EPA
+CADILLAC,CELESTIQ,2025,Electric test,EPA
+CADILLAC,CELESTIQ,2026,Electric test,EPA
+CADILLAC,CT6 Plug-In,2017,PHEV,DOE
+CADILLAC,CT6 Plug-In,2018,PHEV,DOE
+CADILLAC,ELR,2014,PHEV,DOE
+CADILLAC,ELR,2015,PHEV,DOE
+CADILLAC,ELR,2016,PHEV,DOE
+CADILLAC,ELR Sport,2016,PHEV,DOE
+CADILLAC,Escalade Hybrid 2WD,2009,Hybrid,DOE
+CADILLAC,Escalade Hybrid 2WD,2010,Hybrid,DOE
+CADILLAC,Escalade Hybrid 2WD,2011,Hybrid,DOE
+CADILLAC,Escalade Hybrid 2WD,2012,Hybrid,DOE
+CADILLAC,Escalade Hybrid 2WD,2013,Hybrid,DOE
+CADILLAC,Escalade Hybrid 4WD,2011,Hybrid,DOE
+CADILLAC,Escalade Hybrid 4WD,2012,Hybrid,DOE
+CADILLAC,Escalade Hybrid 4WD,2013,Hybrid,DOE
+CADILLAC,LYRIQ,2024,Electric test,EPA
+CADILLAC,LYRIQ,2025,Electric test,EPA
+CADILLAC,LYRIQ,2026,Electric test,EPA
+CADILLAC,LYRIQ,2027,Electric test,EPA
+CADILLAC,LYRIQ AWD,2023,Electric test,EPA
+CADILLAC,LYRIQ AWD,2024,Electric test,EPA
+CADILLAC,LYRIQ AWD,2025,Electric test,EPA
+CADILLAC,LYRIQ AWD,2026,Electric test,EPA
+CADILLAC,LYRIQ AWD,2027,Electric test,EPA
+CADILLAC,LYRIQ AWD V SERIES,2026,Electric test,EPA
+CADILLAC,LYRIQ AWD V SERIES,2027,Electric test,EPA
+CADILLAC,LYRIQ EV,2023,Electric test,EPA
+CADILLAC,LYRIQ HEARSE,2027,Electric test,EPA
+CADILLAC,OPTIQ AWD,2025,Electric test,EPA
+CADILLAC,OPTIQ AWD,2026,Electric test,EPA
+CADILLAC,OPTIQ AWD,2027,Electric test,EPA
+CADILLAC,OPTIQ AWD V SERIES,2026,Electric test,EPA
+CADILLAC,OPTIQ AWD V SERIES,2027,Electric test,EPA
+CADILLAC,OPTIQ RWD,2026,Electric test,EPA
+CADILLAC,OPTIQ RWD,2027,Electric test,EPA
+CADILLAC,Vistiq,2026,Electric test,EPA
+CADILLAC,Vistiq,2027,Electric test,EPA
+CANOO,LDV 130,2023,Electric test,EPA
+CANOO,LDV 130,2024,Electric test,EPA
+CANOO,LDV 190,2024,Electric test,EPA
+CHANGAN,Deepal S07,—,Verify variant,Search aid
+CHANGAN,Lumin,—,Verify variant,Search aid
+CHERY,Tiggo 8 Pro e+,—,Verify variant,Search aid
+CHERY,eQ1,—,Verify variant,Search aid
+CHEVROLET,BLAZER EV AWD,2024,Electric test,EPA
+CHEVROLET,BLAZER EV AWD,2025,Electric test,EPA
+CHEVROLET,BLAZER EV AWD,2026,Electric test,EPA
+CHEVROLET,BLAZER EV AWD,2027,Electric test,EPA
+CHEVROLET,BLAZER EV FWD,2025,Electric test,EPA
+CHEVROLET,BLAZER EV FWD,2026,Electric test,EPA
+CHEVROLET,BLAZER EV FWD,2027,Electric test,EPA
+CHEVROLET,BLAZER EV RWD,2024,Electric test,EPA
+CHEVROLET,BLAZER EV RWD,2025,Electric test,EPA
+CHEVROLET,BOLT,2019,Electric test,EPA
+CHEVROLET,BOLT,2027,Electric test,EPA
+CHEVROLET,BOLT EUV,2022,Electric test,EPA
+CHEVROLET,BOLT EUV,2023,Electric test,EPA
+CHEVROLET,BOLT EV,2020,Electric test,EPA
+CHEVROLET,BOLT EV,2021,Electric test,EPA
+CHEVROLET,BOLT EV,2022,Electric test,EPA
+CHEVROLET,BOLT EV,2023,Electric test,EPA
+CHEVROLET,Bolt EV,2017,BEV,DOE
+CHEVROLET,Bolt EV,2018,BEV,DOE
+CHEVROLET,Bolt EV,2019,BEV,DOE
+CHEVROLET,CORVETTE E-RAY,2024,Hybrid,Trends
+CHEVROLET,EQUINOX EV AWD,2024,Electric test,EPA
+CHEVROLET,EQUINOX EV AWD,2025,Electric test,EPA
+CHEVROLET,EQUINOX EV AWD,2026,Electric test,EPA
+CHEVROLET,EQUINOX EV AWD,2027,Electric test,EPA
+CHEVROLET,EQUINOX EV FWD,2024,Electric test,EPA
+CHEVROLET,EQUINOX EV FWD,2025,Electric test,EPA
+CHEVROLET,EQUINOX EV FWD,2026,Electric test,EPA
+CHEVROLET,EQUINOX EV FWD,2027,Electric test,EPA
+CHEVROLET,Impala eAssist,2014,Hybrid,DOE
+CHEVROLET,Malibu Hybrid,2008,Hybrid,DOE
+CHEVROLET,Malibu Hybrid,2009,Hybrid,DOE
+CHEVROLET,Malibu Hybrid,2010,Hybrid,DOE
+CHEVROLET,Malibu Hybrid,2016,Hybrid,DOE
+CHEVROLET,Malibu Hybrid,2017,Hybrid,DOE
+CHEVROLET,Malibu Hybrid,2018,Hybrid,DOE
+CHEVROLET,Malibu Hybrid,2019,Hybrid,DOE
+CHEVROLET,Malibu eAssist,2013,Hybrid,DOE
+CHEVROLET,Malibu eAssist,2014,Hybrid,DOE
+CHEVROLET,S10 Electric,1998,BEV,DOE
+CHEVROLET,SILVERADO EV,2024,Electric test,EPA
+CHEVROLET,SILVERADO EV,2025,Electric test,EPA
+CHEVROLET,SILVERADO EV,2026,Electric test,EPA
+CHEVROLET,SILVERADO EV,2027,Electric test,EPA
+CHEVROLET,Silverado 15 Hybrid 2WD,2004,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2005,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2006,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2009,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2010,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2011,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2012,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2013,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2016,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2017,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 2WD,2018,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2004,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2005,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2006,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2009,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2010,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2011,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2012,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2013,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2016,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2017,Hybrid,DOE
+CHEVROLET,Silverado 15 Hybrid 4WD,2018,Hybrid,DOE
+CHEVROLET,Silverado Classic 15 Hybrid 2WD,2007,Hybrid,DOE
+CHEVROLET,Silverado Classic 15 Hybrid 4WD,2007,Hybrid,DOE
+CHEVROLET,Spark EV,2014,BEV,DOE
+CHEVROLET,Spark EV,2015,BEV,DOE
+CHEVROLET,Spark EV,2016,BEV,DOE
+CHEVROLET,Tahoe Hybrid 2WD,2008,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 2WD,2009,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 2WD,2010,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 2WD,2011,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 2WD,2012,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 2WD,2013,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 4WD,2008,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 4WD,2009,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 4WD,2010,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 4WD,2011,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 4WD,2012,Hybrid,DOE
+CHEVROLET,Tahoe Hybrid 4WD,2013,Hybrid,DOE
+CHEVROLET,VOLT,2019,Electric test,EPA
+CHEVROLET,Volt,2011,PHEV,DOE
+CHEVROLET,Volt,2012,PHEV,DOE
+CHEVROLET,Volt,2013,PHEV,DOE
+CHEVROLET,Volt,2014,PHEV,DOE
+CHEVROLET,Volt,2015,PHEV,DOE
+CHEVROLET,Volt,2016,PHEV,DOE
+CHEVROLET,Volt,2017,PHEV,DOE
+CHEVROLET,Volt,2018,PHEV,DOE
+CHEVROLET,Volt,2019,PHEV,DOE
+CHRYSLER,Aspen HEV,2009,Hybrid,DOE
+CHRYSLER,Pacifica Hybrid,2017,PHEV,DOE
+CHRYSLER,Pacifica Hybrid,2018,PHEV,DOE
+CHRYSLER,Pacifica Hybrid,2019,PHEV,DOE
+CHRYSLER,Pacifica Hybrid,2020,PHEV,DOE
+CHRYSLER,Pacifica Hybrid,2024,Hybrid,Trends
+CODA AUTOMOTIVE,CODA,2012,BEV,DOE
+CODA AUTOMOTIVE,CODA,2013,BEV,DOE
+CRUISE,AV,2022,Electric test,EPA
+CRUISE,AV,2023,Electric test,EPA
+CRUISE,ORIGIN,2024,Electric test,EPA
+DODGE,Caravan/Grand Caravan 2WD,1999,BEV,DOE
+DODGE,Charger 2-Dr Daytona R/T AWD 20in Nexen,2024,Electric test,EPA
+DODGE,Charger 2-Dr Daytona R/T AWD 20in Nexen,2025,Electric test,EPA
+DODGE,Charger 2-Dr Daytona Scat Pack Track Pack AWD A/S,2024,Electric test,EPA
+DODGE,Charger 2-Dr Daytona Scat Pack Track Pack AWD A/S,2025,Electric test,EPA
+DODGE,Charger 2-Dr Daytona Scat Pack Track Pack AWD A/S,2026,Electric test,EPA
+DODGE,Charger 2-Dr Daytona Scat Pack Track Pack AWD A/S,2027,Electric test,EPA
+DODGE,Charger Daytona R/T AWD 255/45R20,2026,Electric test,EPA
+DODGE,Charger Daytona Scat Pack AWD 305/35ZR20,2026,Electric test,EPA
+DODGE,Charger Daytona Scat Pack AWD 305/35ZR20,2027,Electric test,EPA
+DODGE,Charger Daytona Scat Pack AWD 325/35ZR20 Rear,2026,Electric test,EPA
+DODGE,Charger Daytona Scat Pack AWD 325/35ZR20 Rear,2027,Electric test,EPA
+DODGE,Durango HEV,2009,Hybrid,DOE
+DODGE,Hornet PHEV AWD,2024,Hybrid,Trends
+FARADAY,FF 91,2023,Electric test,EPA
+FERRARI,296 GTB,2024,Hybrid,Trends
+FERRARI,296 GTS,2024,Hybrid,Trends
+FERRARI,F173 HFC,2024,Hybrid,Trends
+FERRARI,F173 HGC,2024,Hybrid,Trends
+FERRARI,LaFerrari Aperta,2017,Hybrid,DOE
+FERRARI,LaFerrari Hybrid,2014,Hybrid,DOE
+FERRARI,SF90 Spider,2024,Hybrid,Trends
+FERRARI,SF90 Stradale,2024,Hybrid,Trends
+FIAT,500e,2013,BEV,DOE
+FIAT,500e,2014,BEV,DOE
+FIAT,500e,2015,BEV,DOE
+FIAT,500e,2016,BEV,DOE
+FIAT,500e,2017,BEV,DOE
+FIAT,500e,2018,BEV,DOE
+FIAT,500e,2019,BEV,DOE
+FIAT,500e,2019,Electric test,EPA
+FIAT,500e,2024,Electric test,EPA
+FIAT,500e,2025,Electric test,EPA
+FIAT,500e,2026,Electric test,EPA
+FIAT,500e,2027,Electric test,EPA
+FIAT,500e All Season,2024,Electric test,EPA
+FIAT,500e All Season,2025,Electric test,EPA
+FIAT,500e All Season,2026,Electric test,EPA
+FIAT,500e All Season,2027,Electric test,EPA
+FISKER,Karma,2012,PHEV,DOE
+FISKER,Ocean,2023,Electric test,EPA
+FISKER,Ocean,2024,Electric test,EPA
+FORD,C-MAX Energi Plug-In Hybrid,2017,PHEV,DOE
+FORD,C-MAX Energi Plug-in Hybrid,2013,PHEV,DOE
+FORD,C-MAX Energi Plug-in Hybrid,2014,PHEV,DOE
+FORD,C-MAX Energi Plug-in Hybrid,2015,PHEV,DOE
+FORD,C-MAX Energi Plug-in Hybrid,2016,PHEV,DOE
+FORD,C-MAX Hybrid FWD,2013,Hybrid,DOE
+FORD,C-MAX Hybrid FWD,2014,Hybrid,DOE
+FORD,C-MAX Hybrid FWD,2015,Hybrid,DOE
+FORD,C-MAX Hybrid FWD,2016,Hybrid,DOE
+FORD,C-MAX Hybrid FWD,2017,Hybrid,DOE
+FORD,C-MAX Hybrid FWD,2018,Hybrid,DOE
+FORD,ESCAPE AWD HEV,2024,Hybrid,Trends
+FORD,ESCAPE FWD HEV,2024,Hybrid,Trends
+FORD,ESCAPE FWD PHEV,2024,Hybrid,Trends
+FORD,Escape Hybrid 2WD,2005,Hybrid,DOE
+FORD,Escape Hybrid 4WD,2005,Hybrid,DOE
+FORD,Escape Hybrid 4WD,2006,Hybrid,DOE
+FORD,Escape Hybrid 4WD,2007,Hybrid,DOE
+FORD,Escape Hybrid 4WD,2008,Hybrid,DOE
+FORD,Escape Hybrid 4WD,2009,Hybrid,DOE
+FORD,Escape Hybrid 4WD,2010,Hybrid,DOE
+FORD,Escape Hybrid 4WD,2011,Hybrid,DOE
+FORD,Escape Hybrid AWD,2012,Hybrid,DOE
+FORD,Escape Hybrid FWD,2006,Hybrid,DOE
+FORD,Escape Hybrid FWD,2007,Hybrid,DOE
+FORD,Escape Hybrid FWD,2008,Hybrid,DOE
+FORD,Escape Hybrid FWD,2009,Hybrid,DOE
+FORD,Escape Hybrid FWD,2010,Hybrid,DOE
+FORD,Escape Hybrid FWD,2011,Hybrid,DOE
+FORD,Escape Hybrid FWD,2012,Hybrid,DOE
+FORD,Explorer HEV AWD,2020,Hybrid,DOE
+FORD,Explorer HEV RWD,2020,Hybrid,DOE
+FORD,Explorer USPS Electric,2001,BEV,DOE
+FORD,Explorer USPS Electric,2002,BEV,DOE
+FORD,F-150 Lightning,2022,Electric test,EPA
+FORD,F-150 Lightning,2023,Electric test,EPA
+FORD,F-150 Lightning,2024,Electric test,EPA
+FORD,F-150 Lightning,2025,Electric test,EPA
+FORD,F-150 Lightning Platinum,2022,Electric test,EPA
+FORD,F-150 Lightning Platinum,2023,Electric test,EPA
+FORD,F-150 Lightning Platinum,2024,Electric test,EPA
+FORD,F-150 Lightning Platinum,2025,Electric test,EPA
+FORD,F150 LIGHTNING 4WD ER2,2025,Electric test,EPA
+FORD,F150 PICKUP 4WD HEV,2024,Hybrid,Trends
+FORD,Focus Electric,2012,BEV,DOE
+FORD,Focus Electric,2013,BEV,DOE
+FORD,Focus Electric,2014,BEV,DOE
+FORD,Focus Electric,2015,BEV,DOE
+FORD,Focus Electric,2016,BEV,DOE
+FORD,Focus Electric,2017,BEV,DOE
+FORD,Focus Electric,2018,BEV,DOE
+FORD,Fusion Energi Plug-in Hybrid,2013,PHEV,DOE
+FORD,Fusion Energi Plug-in Hybrid,2014,PHEV,DOE
+FORD,Fusion Energi Plug-in Hybrid,2015,PHEV,DOE
+FORD,Fusion Energi Plug-in Hybrid,2016,PHEV,DOE
+FORD,Fusion Energi Plug-in Hybrid,2017,PHEV,DOE
+FORD,Fusion Energi Plug-in Hybrid,2018,PHEV,DOE
+FORD,Fusion Energi Plug-in Hybrid,2019,PHEV,DOE
+FORD,Fusion Energi Plug-in Hybrid,2020,PHEV,DOE
+FORD,Fusion Hybrid FWD,2010,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2011,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2012,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2013,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2014,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2015,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2016,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2017,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2018,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2019,Hybrid,DOE
+FORD,Fusion Hybrid FWD,2020,Hybrid,DOE
+FORD,Fusion Hybrid Taxi,2019,Hybrid,DOE
+FORD,Fusion Hybrid Taxi,2020,Hybrid,DOE
+FORD,Fusion Special Service PHEV,2020,PHEV,DOE
+FORD,Fusion Special Service Vehicle PHEV,2019,PHEV,DOE
+FORD,MAVERICK HEV FWD,2024,Hybrid,Trends
+FORD,MUSTANG MACH-E AWD EXTENDED,2024,Electric test,EPA
+FORD,MUSTANG MACH-E RWD,2024,Electric test,EPA
+FORD,MUSTANG MACH-E RWD,2025,Electric test,EPA
+FORD,MUSTANG MACH-E RWD,2026,Electric test,EPA
+FORD,MUSTANG MACH-E RWD EXTENDED,2024,Electric test,EPA
+FORD,Mach-E,2021,Electric test,EPA
+FORD,Mach-E,2022,Electric test,EPA
+FORD,Mach-E,2023,Electric test,EPA
+FORD,Mach-E,2024,Electric test,EPA
+FORD,Mach-E,2025,Electric test,EPA
+FORD,Mach-E,2026,Electric test,EPA
+FORD,Mach-E California Route 1,2021,Electric test,EPA
+FORD,Mach-E California Route 1,2022,Electric test,EPA
+FORD,Mach-E Extended Range AWD,2022,Electric test,EPA
+FORD,Mach-E Extended Range AWD,2023,Electric test,EPA
+FORD,Mach-E GT Base,2021,Electric test,EPA
+FORD,Mach-E GT Base,2022,Electric test,EPA
+FORD,Mach-E GT Base,2023,Electric test,EPA
+FORD,Mach-E GT Performance Edition,2021,Electric test,EPA
+FORD,Mach-E GT Performance Edition,2022,Electric test,EPA
+FORD,Mach-E GT Performance Edition,2023,Electric test,EPA
+FORD,Mach-E RWD,2022,Electric test,EPA
+FORD,Mach-E RWD,2023,Electric test,EPA
+FORD,Mustang Mach-E AWD,2021,Electric test,EPA
+FORD,Mustang Mach-E AWD,2022,Electric test,EPA
+FORD,Mustang Mach-E AWD,2023,Electric test,EPA
+FORD,Mustang Mach-E Extended Range AWD,2025,Electric test,EPA
+FORD,Mustang Mach-E Extended Range AWD,2026,Electric test,EPA
+FORD,Mustang Mach-E GT,2024,Electric test,EPA
+FORD,Mustang Mach-E GT,2025,Electric test,EPA
+FORD,Mustang Mach-E GT,2026,Electric test,EPA
+FORD,Mustang Mach-E GT Rally,2024,Electric test,EPA
+FORD,Mustang Mach-E GT Rally,2025,Electric test,EPA
+FORD,Mustang Mach-E GT Rally,2026,Electric test,EPA
+FORD,Mustang Mach-E RWD Extended,2025,Electric test,EPA
+FORD,Mustang Mach-E RWD Extended,2026,Electric test,EPA
+FORD,Mustang Mach-E Special Service Vehicle,2026,Electric test,EPA
+FORD,Ranger Pickup 2WD,1999,BEV,DOE
+FORD,Ranger Pickup 2WD,2000,BEV,DOE
+FORD,Ranger Pickup 2WD,2001,BEV,DOE
+FORD,Th!nk,2001,BEV,DOE
+GAC AION,S Plus,—,Verify variant,Search aid
+GAC AION,Y Plus,—,Verify variant,Search aid
+GEELY,EX5,—,Verify variant,Search aid
+GEELY,Galaxy E5,—,Verify variant,Search aid
+GEELY,Geometry C,—,Verify variant,Search aid
+GENESIS,Electrified G80,2023,Electric test,EPA
+GENESIS,Electrified G80,2024,Electric test,EPA
+GENESIS,Electrified G80,2025,Electric test,EPA
+GENESIS,Electrified G80,2026,Electric test,EPA
+GENESIS,Electrified GV70,2023,Electric test,EPA
+GENESIS,Electrified GV70,2024,Electric test,EPA
+GENESIS,Electrified GV70,2025,Electric test,EPA
+GENESIS,Electrified GV70 AWD,2026,Electric test,EPA
+GENESIS,Electrified GV70 AWD,2027,Electric test,EPA
+GENESIS,G90 MHEV,2024,Hybrid,Trends
+GENESIS,GV60 AWD Advanced with 20'',2026,Electric test,EPA
+GENESIS,GV60 AWD Advanced with 20'',2027,Electric test,EPA
+GENESIS,GV60 AWD Performance,2026,Electric test,EPA
+GENESIS,GV60 AWD with 19'',2026,Electric test,EPA
+GENESIS,GV60 AWD with 19'',2027,Electric test,EPA
+GENESIS,GV60 Advanced (19'' Wheels),2023,Electric test,EPA
+GENESIS,GV60 Advanced (19'' Wheels),2024,Electric test,EPA
+GENESIS,GV60 Advanced (19'' Wheels),2025,Electric test,EPA
+GENESIS,GV60 Advanced (20'' Wheels),2023,Electric test,EPA
+GENESIS,GV60 Advanced (20'' Wheels),2024,Electric test,EPA
+GENESIS,GV60 Advanced (20'' Wheels),2025,Electric test,EPA
+GENESIS,GV60 Magma,2027,Electric test,EPA
+GENESIS,GV60 Performance,2023,Electric test,EPA
+GENESIS,GV60 Performance,2024,Electric test,EPA
+GENESIS,GV60 Performance,2025,Electric test,EPA
+GENESIS,GV60 RWD,2026,Electric test,EPA
+GENESIS,GV60 RWD,2027,Electric test,EPA
+GENESIS,GV60 Standard,2023,Electric test,EPA
+GENESIS,GV60 Standard,2024,Electric test,EPA
+GENESIS,GV60 Standard,2025,Electric test,EPA
+GMC,EV1,1999,BEV,DOE
+GMC,HUMMER EV PICKUP,2024,Electric test,EPA
+GMC,HUMMER EV PICKUP,2025,Electric test,EPA
+GMC,HUMMER EV SUV,2024,Electric test,EPA
+GMC,HUMMER EV SUV,2025,Electric test,EPA
+GMC,SIERRA EV,2025,Electric test,EPA
+GMC,SIERRA EV,2026,Electric test,EPA
+GMC,SIERRA EV,2027,Electric test,EPA
+GMC,Sierra 15 Hybrid 2WD,2004,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2005,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2006,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2009,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2010,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2011,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2012,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2013,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2016,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2017,Hybrid,DOE
+GMC,Sierra 15 Hybrid 2WD,2018,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2004,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2005,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2006,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2009,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2010,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2011,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2012,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2013,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2016,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2017,Hybrid,DOE
+GMC,Sierra 15 Hybrid 4WD,2018,Hybrid,DOE
+GMC,Sierra Classic 15 Hybrid 2WD,2007,Hybrid,DOE
+GMC,Sierra Classic 15 Hybrid 4WD,2007,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 2WD,2008,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 2WD,2009,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 2WD,2010,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 2WD,2011,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 2WD,2012,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 2WD,2013,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 4WD,2008,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 4WD,2009,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 4WD,2010,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 4WD,2011,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 4WD,2012,Hybrid,DOE
+GMC,Yukon 1500 Hybrid 4WD,2013,Hybrid,DOE
+GMC,Yukon Denali 1500 Hybrid 4WD,2011,Hybrid,DOE
+GMC,Yukon Denali 1500 Hybrid 4WD,2012,Hybrid,DOE
+GMC,Yukon Denali 1500 Hybrid 4WD,2013,Hybrid,DOE
+HONDA,ACCORD,2024,Hybrid,Trends
+HONDA,ACCORD SPORT/TOURING,2024,Hybrid,Trends
+HONDA,Accord Hybrid,2005,Hybrid,DOE
+HONDA,Accord Hybrid,2006,Hybrid,DOE
+HONDA,Accord Hybrid,2007,Hybrid,DOE
+HONDA,Accord Hybrid,2014,Hybrid,DOE
+HONDA,Accord Hybrid,2015,Hybrid,DOE
+HONDA,Accord Hybrid,2017,Hybrid,DOE
+HONDA,Accord Hybrid,2018,Hybrid,DOE
+HONDA,Accord Hybrid,2019,Hybrid,DOE
+HONDA,Accord Hybrid,2020,Hybrid,DOE
+HONDA,Accord Plug-in Hybrid,2014,PHEV,DOE
+HONDA,CR-V AWD,2024,Hybrid,Trends
+HONDA,CR-V FWD,2024,Hybrid,Trends
+HONDA,CR-Z,2011,Hybrid,DOE
+HONDA,CR-Z,2012,Hybrid,DOE
+HONDA,CR-Z,2013,Hybrid,DOE
+HONDA,CR-Z,2014,Hybrid,DOE
+HONDA,CR-Z,2015,Hybrid,DOE
+HONDA,CR-Z,2016,Hybrid,DOE
+HONDA,Civic Hybrid,2003,Hybrid,DOE
+HONDA,Civic Hybrid,2004,Hybrid,DOE
+HONDA,Civic Hybrid,2005,Hybrid,DOE
+HONDA,Civic Hybrid,2006,Hybrid,DOE
+HONDA,Civic Hybrid,2007,Hybrid,DOE
+HONDA,Civic Hybrid,2008,Hybrid,DOE
+HONDA,Civic Hybrid,2009,Hybrid,DOE
+HONDA,Civic Hybrid,2010,Hybrid,DOE
+HONDA,Civic Hybrid,2011,Hybrid,DOE
+HONDA,Civic Hybrid,2012,Hybrid,DOE
+HONDA,Civic Hybrid,2013,Hybrid,DOE
+HONDA,Civic Hybrid,2014,Hybrid,DOE
+HONDA,Civic Hybrid,2015,Hybrid,DOE
+HONDA,Clarity,2019,Electric test,EPA
+HONDA,Clarity EV,2017,BEV,DOE
+HONDA,Clarity EV,2018,BEV,DOE
+HONDA,Clarity EV,2019,BEV,DOE
+HONDA,Clarity Plug-in Hybrid,2018,PHEV,DOE
+HONDA,Clarity Plug-in Hybrid,2019,Electric test,EPA
+HONDA,Clarity Plug-in Hybrid,2019,PHEV,DOE
+HONDA,Clarity Plug-in Hybrid,2020,Electric test,EPA
+HONDA,Clarity Plug-in Hybrid,2021,Electric test,EPA
+HONDA,EV Plus,1998,BEV,DOE
+HONDA,EV Plus,1999,BEV,DOE
+HONDA,Fit EV,2013,BEV,DOE
+HONDA,Fit EV,2014,BEV,DOE
+HONDA,Insight,2000,Hybrid,DOE
+HONDA,Insight,2001,Hybrid,DOE
+HONDA,Insight,2002,Hybrid,DOE
+HONDA,Insight,2003,Hybrid,DOE
+HONDA,Insight,2004,Hybrid,DOE
+HONDA,Insight,2005,Hybrid,DOE
+HONDA,Insight,2006,Hybrid,DOE
+HONDA,Insight,2010,Hybrid,DOE
+HONDA,Insight,2011,Hybrid,DOE
+HONDA,Insight,2012,Hybrid,DOE
+HONDA,Insight,2013,Hybrid,DOE
+HONDA,Insight,2014,Hybrid,DOE
+HONDA,Insight,2019,Hybrid,DOE
+HONDA,Insight,2020,Hybrid,DOE
+HONDA,Insight Touring,2019,Hybrid,DOE
+HONDA,Insight Touring,2020,Hybrid,DOE
+HONDA,PROLOGUE AWD,2024,Electric test,EPA
+HONDA,PROLOGUE AWD,2025,Electric test,EPA
+HONDA,PROLOGUE AWD,2026,Electric test,EPA
+HONDA,PROLOGUE FWD,2024,Electric test,EPA
+HONDA,PROLOGUE FWD,2025,Electric test,EPA
+HONDA,PROLOGUE FWD,2026,Electric test,EPA
+HONDA,e:NS1,—,Verify variant,Search aid
+HYUNDAI,Elantra Hybrid,2024,Hybrid,Trends
+HYUNDAI,Elantra Hybrid Blue,2024,Hybrid,Trends
+HYUNDAI,IONIQ,2019,Electric test,EPA
+HYUNDAI,IONIQ 5,—,Verify variant,Search aid
+HYUNDAI,IONIQ PHEV,2019,Electric test,EPA
+HYUNDAI,IONIQ PHEV,2020,Electric test,EPA
+HYUNDAI,Ioniq,2017,Hybrid,DOE
+HYUNDAI,Ioniq,2018,Hybrid,DOE
+HYUNDAI,Ioniq,2019,Hybrid,DOE
+HYUNDAI,Ioniq 5,2022,Electric test,EPA
+HYUNDAI,Ioniq 5,2023,Electric test,EPA
+HYUNDAI,Ioniq 5,2024,Electric test,EPA
+HYUNDAI,Ioniq 5,2025,Electric test,EPA
+HYUNDAI,Ioniq 5,2026,Electric test,EPA
+HYUNDAI,Ioniq 5,2027,Electric test,EPA
+HYUNDAI,Ioniq 5 N,2025,Electric test,EPA
+HYUNDAI,Ioniq 5 N,2026,Electric test,EPA
+HYUNDAI,Ioniq 5 Robotaxi,2024,Electric test,EPA
+HYUNDAI,Ioniq 5 Robotaxi,2025,Electric test,EPA
+HYUNDAI,Ioniq 5 Robotaxi,2026,Electric test,EPA
+HYUNDAI,Ioniq 5 Robotaxi,2027,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range AWD (18'' Wheels),2023,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range AWD (18'' Wheels),2024,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range AWD (18'' Wheels),2025,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range AWD (20'' Wheels),2023,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range AWD (20'' Wheels),2024,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range AWD (20'' Wheels),2025,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range RWD (18'' Wheels),2023,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range RWD (18'' Wheels),2024,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range RWD (18'' Wheels),2025,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range RWD (20'' Wheels),2023,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range RWD (20'' Wheels),2024,Electric test,EPA
+HYUNDAI,Ioniq 6 Long range RWD (20'' Wheels),2025,Electric test,EPA
+HYUNDAI,Ioniq 6 N,2027,Electric test,EPA
+HYUNDAI,Ioniq 6 Standard Range RWD,2023,Electric test,EPA
+HYUNDAI,Ioniq 6 Standard Range RWD,2024,Electric test,EPA
+HYUNDAI,Ioniq 6 Standard Range RWD,2025,Electric test,EPA
+HYUNDAI,Ioniq 9 AWD,2026,Electric test,EPA
+HYUNDAI,Ioniq 9 AWD,2027,Electric test,EPA
+HYUNDAI,Ioniq 9 AWD Performance,2026,Electric test,EPA
+HYUNDAI,Ioniq 9 AWD Performance,2027,Electric test,EPA
+HYUNDAI,Ioniq 9 RWD,2026,Electric test,EPA
+HYUNDAI,Ioniq 9 RWD,2027,Electric test,EPA
+HYUNDAI,Ioniq Blue,2017,Hybrid,DOE
+HYUNDAI,Ioniq Blue,2018,Hybrid,DOE
+HYUNDAI,Ioniq Blue,2019,Hybrid,DOE
+HYUNDAI,Ioniq Electric,2017,BEV,DOE
+HYUNDAI,Ioniq Electric,2018,BEV,DOE
+HYUNDAI,Ioniq Electric,2019,BEV,DOE
+HYUNDAI,Ioniq Electric,2020,Electric test,EPA
+HYUNDAI,Ioniq Electric,2021,Electric test,EPA
+HYUNDAI,Ioniq Plug-in Hybrid,2018,PHEV,DOE
+HYUNDAI,Ioniq Plug-in Hybrid,2019,PHEV,DOE
+HYUNDAI,Kona Electric,2019,BEV,DOE
+HYUNDAI,Kona Electric,2019,Electric test,EPA
+HYUNDAI,Kona Electric,2020,BEV,DOE
+HYUNDAI,Kona Electric,2020,Electric test,EPA
+HYUNDAI,Kona Electric,2021,Electric test,EPA
+HYUNDAI,Kona Electric,2022,Electric test,EPA
+HYUNDAI,Kona Electric,2023,Electric test,EPA
+HYUNDAI,Kona Electric,—,Verify variant,Search aid
+HYUNDAI,Kona Electric (19” Wheels),2025,Electric test,EPA
+HYUNDAI,Kona Electric Long range,2024,Electric test,EPA
+HYUNDAI,Kona Electric Long range,2025,Electric test,EPA
+HYUNDAI,Kona Electric Standard range,2024,Electric test,EPA
+HYUNDAI,Kona Electric Standard range,2025,Electric test,EPA
+HYUNDAI,SONATA PLUG-IN HYBRID,2019,Electric test,EPA
+HYUNDAI,Santa Fe Hybrid AWD,2024,Hybrid,Trends
+HYUNDAI,Santa Fe Hybrid FWD,2024,Hybrid,Trends
+HYUNDAI,Sonata Hybrid,2011,Hybrid,DOE
+HYUNDAI,Sonata Hybrid,2012,Hybrid,DOE
+HYUNDAI,Sonata Hybrid,2013,Hybrid,DOE
+HYUNDAI,Sonata Hybrid,2014,Hybrid,DOE
+HYUNDAI,Sonata Hybrid,2015,Hybrid,DOE
+HYUNDAI,Sonata Hybrid,2016,Hybrid,DOE
+HYUNDAI,Sonata Hybrid,2017,Hybrid,DOE
+HYUNDAI,Sonata Hybrid,2018,Hybrid,DOE
+HYUNDAI,Sonata Hybrid,2019,Hybrid,DOE
+HYUNDAI,Sonata Hybrid,2024,Hybrid,Trends
+HYUNDAI,Sonata Hybrid Limited,2013,Hybrid,DOE
+HYUNDAI,Sonata Hybrid Limited,2014,Hybrid,DOE
+HYUNDAI,Sonata Hybrid Limited,2015,Hybrid,DOE
+HYUNDAI,Sonata Hybrid SE,2016,Hybrid,DOE
+HYUNDAI,Sonata Hybrid SE,2017,Hybrid,DOE
+HYUNDAI,Sonata Hybrid SE,2018,Hybrid,DOE
+HYUNDAI,Sonata Hybrid SE,2019,Hybrid,DOE
+HYUNDAI,Sonata Plug-in Hybrid,2016,PHEV,DOE
+HYUNDAI,Sonata Plug-in Hybrid,2017,PHEV,DOE
+HYUNDAI,Sonata Plug-in Hybrid,2018,PHEV,DOE
+HYUNDAI,Sonata Plug-in Hybrid,2019,PHEV,DOE
+HYUNDAI,Tucson Hybrid,2024,Hybrid,Trends
+HYUNDAI,Tucson Hybrid Blue,2024,Hybrid,Trends
+HYUNDAI,Tucson Plug-in Hybrid,2024,Hybrid,Trends
+INFINITI,M35h,2012,Hybrid,DOE
+INFINITI,M35h,2013,Hybrid,DOE
+INFINITI,Q50 Hybrid,2014,Hybrid,DOE
+INFINITI,Q50 Hybrid,2015,Hybrid,DOE
+INFINITI,Q50 Hybrid,2016,Hybrid,DOE
+INFINITI,Q50 Hybrid,2017,Hybrid,DOE
+INFINITI,Q50 Hybrid,2018,Hybrid,DOE
+INFINITI,Q50 Hybrid AWD,2014,Hybrid,DOE
+INFINITI,Q50 Hybrid AWD,2015,Hybrid,DOE
+INFINITI,Q50 Hybrid AWD,2016,Hybrid,DOE
+INFINITI,Q50 Hybrid AWD,2017,Hybrid,DOE
+INFINITI,Q50 Hybrid AWD,2018,Hybrid,DOE
+INFINITI,Q50S Hybrid,2014,Hybrid,DOE
+INFINITI,Q50S Hybrid,2015,Hybrid,DOE
+INFINITI,Q50S Hybrid AWD,2014,Hybrid,DOE
+INFINITI,Q50S Hybrid AWD,2015,Hybrid,DOE
+INFINITI,Q70 Hybrid,2014,Hybrid,DOE
+INFINITI,Q70 Hybrid,2015,Hybrid,DOE
+INFINITI,Q70 Hybrid,2016,Hybrid,DOE
+INFINITI,Q70 Hybrid,2017,Hybrid,DOE
+INFINITI,Q70 Hybrid,2018,Hybrid,DOE
+INFINITI,QX60 Hybrid AWD,2014,Hybrid,DOE
+INFINITI,QX60 Hybrid AWD,2015,Hybrid,DOE
+INFINITI,QX60 Hybrid AWD,2016,Hybrid,DOE
+INFINITI,QX60 Hybrid AWD,2017,Hybrid,DOE
+INFINITI,QX60 Hybrid FWD,2014,Hybrid,DOE
+INFINITI,QX60 Hybrid FWD,2015,Hybrid,DOE
+INFINITI,QX60 Hybrid FWD,2016,Hybrid,DOE
+INFINITI,QX60 Hybrid FWD,2017,Hybrid,DOE
+JAGUAR,F-PACE P400 MHEV,2024,Hybrid,Trends
+JAGUAR,I-PACE,2019,Electric test,EPA
+JAGUAR,I-PACE,2020,Electric test,EPA
+JAGUAR,I-PACE,2021,Electric test,EPA
+JAGUAR,I-PACE SE,2022,Electric test,EPA
+JAGUAR,I-Pace,2019,BEV,DOE
+JAGUAR,I-Pace,2020,BEV,DOE
+JAGUAR,I-Pace EV400,2022,Electric test,EPA
+JAGUAR,I-Pace EV400 (20 inch tires),2023,Electric test,EPA
+JAGUAR,I-Pace EV400 (20 inch tires),2024,Electric test,EPA
+JAGUAR,I-Pace EV400 (22 inch tires),2023,Electric test,EPA
+JAGUAR,I-Pace EV400 (22 inch tires),2024,Electric test,EPA
+JAGUAR,I-Pace EV400 (Autonomous),2022,Electric test,EPA
+JAGUAR,I-Pace EV400 (Autonomous),2024,Electric test,EPA
+JEEP,Grand Cherokee 4xe,2024,Hybrid,Trends
+JEEP,New Wrangler 4WD,2018,Hybrid,DOE
+JEEP,New Wrangler Unlimited 4WD,2018,Hybrid,DOE
+JEEP,Recon 4x4,2026,Electric test,EPA
+JEEP,Wagoneer S AWD (Falken tire),2024,Electric test,EPA
+JEEP,Wagoneer S AWD (Falken tire),2025,Electric test,EPA
+JEEP,Wagoneer S AWD (Falken tire),2026,Electric test,EPA
+JEEP,Wagoneer S AWD (Pirelli tire),2026,Electric test,EPA
+JEEP,Wrangler 4WD,2019,Hybrid,DOE
+JEEP,Wrangler 4dr 4xe,2024,Hybrid,Trends
+JEEP,Wrangler Unlimited 4WD,2019,Hybrid,DOE
+JEEP,Wrangler Unlimited 4WD,2020,Hybrid,DOE
+KANDI,K23,2021,Electric test,EPA
+KARMA,Revero,2018,PHEV,DOE
+KARMA,Revero,2019,Electric test,EPA
+KARMA,Revero,2019,PHEV,DOE
+KIA,EV3,2027,Electric test,EPA
+KIA,EV6,2022,Electric test,EPA
+KIA,EV6,2025,Electric test,EPA
+KIA,EV6,2026,Electric test,EPA
+KIA,EV6,2027,Electric test,EPA
+KIA,EV6,—,Verify variant,Search aid
+KIA,EV6 AWD GT,2023,Electric test,EPA
+KIA,EV6 AWD GT,2024,Electric test,EPA
+KIA,EV6 AWD GT,2025,Electric test,EPA
+KIA,EV6 AWD GT,2026,Electric test,EPA
+KIA,EV6 Long Range AWD (19inch tire),2022,Electric test,EPA
+KIA,EV6 Long Range AWD (19inch tire),2023,Electric test,EPA
+KIA,EV6 Long Range AWD (19inch tire),2024,Electric test,EPA
+KIA,EV6 Long Range AWD (20inch tire),2023,Electric test,EPA
+KIA,EV6 Long Range AWD (20inch tire),2024,Electric test,EPA
+KIA,EV6 Long Range RWD,2022,Electric test,EPA
+KIA,EV6 Long Range RWD,2023,Electric test,EPA
+KIA,EV6 Long Range RWD,2024,Electric test,EPA
+KIA,EV6 Standard Range RWD,2022,Electric test,EPA
+KIA,EV6 Standard Range RWD,2023,Electric test,EPA
+KIA,EV6 Standard Range RWD,2024,Electric test,EPA
+KIA,EV9 GT,2026,Electric test,EPA
+KIA,EV9 Long Range AWD,2024,Electric test,EPA
+KIA,EV9 Long Range AWD,2025,Electric test,EPA
+KIA,EV9 Long Range AWD,2026,Electric test,EPA
+KIA,EV9 Long Range AWD,2027,Electric test,EPA
+KIA,EV9 Long Range AWD GT-Line,2024,Electric test,EPA
+KIA,EV9 Long Range AWD GT-Line,2025,Electric test,EPA
+KIA,EV9 Long Range AWD GT-Line,2026,Electric test,EPA
+KIA,EV9 Long Range AWD GT-Line,2027,Electric test,EPA
+KIA,EV9 Long Range RWD,2024,Electric test,EPA
+KIA,EV9 Long Range RWD,2025,Electric test,EPA
+KIA,EV9 Long Range RWD,2026,Electric test,EPA
+KIA,EV9 Long Range RWD,2027,Electric test,EPA
+KIA,EV9 Standard Range RWD,2024,Electric test,EPA
+KIA,EV9 Standard Range RWD,2025,Electric test,EPA
+KIA,EV9 Standard Range RWD,2026,Electric test,EPA
+KIA,EV9 Standard Range RWD,2027,Electric test,EPA
+KIA,Niro,2017,Hybrid,DOE
+KIA,Niro,2018,Hybrid,DOE
+KIA,Niro,2019,Hybrid,DOE
+KIA,Niro,2024,Hybrid,Trends
+KIA,Niro Electric,2019,BEV,DOE
+KIA,Niro Electric,2019,Electric test,EPA
+KIA,Niro Electric,2020,Electric test,EPA
+KIA,Niro Electric,2021,Electric test,EPA
+KIA,Niro Electric,2022,Electric test,EPA
+KIA,Niro Electric,2023,Electric test,EPA
+KIA,Niro Electric,2024,Electric test,EPA
+KIA,Niro Electric,2025,Electric test,EPA
+KIA,Niro Electric,2026,Electric test,EPA
+KIA,Niro FE,2017,Hybrid,DOE
+KIA,Niro FE,2018,Hybrid,DOE
+KIA,Niro FE,2019,Hybrid,DOE
+KIA,Niro FE,2024,Hybrid,Trends
+KIA,Niro Hybrid,—,Verify variant,Search aid
+KIA,Niro Plug-in,2019,Electric test,EPA
+KIA,Niro Plug-in,2020,Electric test,EPA
+KIA,Niro Plug-in Hybrid,2018,PHEV,DOE
+KIA,Niro Plug-in Hybrid,2019,PHEV,DOE
+KIA,Niro Plug-in Hybrid,2024,Hybrid,Trends
+KIA,Niro Touring,2017,Hybrid,DOE
+KIA,Niro Touring,2018,Hybrid,DOE
+KIA,Niro Touring,2019,Hybrid,DOE
+KIA,OPTIMA PLUG-IN HYBRID,2019,Electric test,EPA
+KIA,OPTIMA PLUG-IN HYBRID,2020,Electric test,EPA
+KIA,Optima Hybrid,2011,Hybrid,DOE
+KIA,Optima Hybrid,2012,Hybrid,DOE
+KIA,Optima Hybrid,2013,Hybrid,DOE
+KIA,Optima Hybrid,2014,Hybrid,DOE
+KIA,Optima Hybrid,2015,Hybrid,DOE
+KIA,Optima Hybrid,2016,Hybrid,DOE
+KIA,Optima Hybrid,2017,Hybrid,DOE
+KIA,Optima Hybrid,2018,Hybrid,DOE
+KIA,Optima Hybrid,2019,Hybrid,DOE
+KIA,Optima Hybrid,2020,Hybrid,DOE
+KIA,Optima Hybrid EX,2013,Hybrid,DOE
+KIA,Optima Hybrid EX,2014,Hybrid,DOE
+KIA,Optima Hybrid EX,2015,Hybrid,DOE
+KIA,Optima Hybrid EX,2016,Hybrid,DOE
+KIA,Optima Plug-in Hybrid,2017,PHEV,DOE
+KIA,Optima Plug-in Hybrid,2018,PHEV,DOE
+KIA,Optima Plug-in Hybrid,2019,PHEV,DOE
+KIA,Optima Plug-in Hybrid,2020,PHEV,DOE
+KIA,Sorento Hybrid AWD,2024,Hybrid,Trends
+KIA,Sorento Hybrid FWD,2024,Hybrid,Trends
+KIA,Sorento Plug-in Hybrid,2024,Hybrid,Trends
+KIA,Soul Electric,2015,BEV,DOE
+KIA,Soul Electric,2016,BEV,DOE
+KIA,Soul Electric,2017,BEV,DOE
+KIA,Soul Electric,2018,BEV,DOE
+KIA,Soul Electric,2019,BEV,DOE
+KIA,Soul Electric,2019,Electric test,EPA
+KIA,Soul Electric,2020,BEV,DOE
+KIA,Soul Electric,2020,Electric test,EPA
+KIA,Soul Electric,2021,Electric test,EPA
+KIA,Sportage Hybrid AWD,2024,Hybrid,Trends
+KIA,Sportage Hybrid FWD,2024,Hybrid,Trends
+KIA,Sportage Plug-in Hybrid,2024,Hybrid,Trends
+LAMBORGHINI,Revuelto,2024,Hybrid,Trends
+LAND ROVER,Defender 110 MHEV,2024,Hybrid,Trends
+LAND ROVER,Defender 130 Outbound,2024,Hybrid,Trends
+LAND ROVER,Defender 130 P300 MHEV,2024,Hybrid,Trends
+LAND ROVER,Defender 130 P400 MHEV,2024,Hybrid,Trends
+LAND ROVER,Defender 90 MHEV,2024,Hybrid,Trends
+LAND ROVER,Discovery MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover LWB MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover MHEV,2020,Hybrid,DOE
+LAND ROVER,Range Rover MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover P400 LWB MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover P400 MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover P550 PHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover SV LWB MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover SV MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover Sport,2019,Electric test,EPA
+LAND ROVER,Range Rover Sport,2020,Electric test,EPA
+LAND ROVER,Range Rover Sport P360 MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover Sport P400 MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover Sport P550 PHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover Sport SVR MHEV,2024,Hybrid,Trends
+LAND ROVER,Range Rover Velar P400 MHEV,2024,Hybrid,Trends
+LEXUS,CT 200h,2011,Hybrid,DOE
+LEXUS,CT 200h,2012,Hybrid,DOE
+LEXUS,CT 200h,2013,Hybrid,DOE
+LEXUS,CT 200h,2014,Hybrid,DOE
+LEXUS,CT 200h,2015,Hybrid,DOE
+LEXUS,CT 200h,2016,Hybrid,DOE
+LEXUS,CT 200h,2017,Hybrid,DOE
+LEXUS,ES 300h,2013,Hybrid,DOE
+LEXUS,ES 300h,2014,Hybrid,DOE
+LEXUS,ES 300h,2015,Hybrid,DOE
+LEXUS,ES 300h,2016,Hybrid,DOE
+LEXUS,ES 300h,2017,Hybrid,DOE
+LEXUS,ES 300h,2018,Hybrid,DOE
+LEXUS,ES 300h,2019,Hybrid,DOE
+LEXUS,ES 300h,2020,Hybrid,DOE
+LEXUS,ES 300h,2024,Hybrid,Trends
+LEXUS,ES 350e (19inch Wheels),2026,Electric test,EPA
+LEXUS,ES 350e (19inch Wheels),2027,Electric test,EPA
+LEXUS,ES 350e (21inch Wheels),2026,Electric test,EPA
+LEXUS,ES 350e (21inch Wheels),2027,Electric test,EPA
+LEXUS,ES 500e AWD (19inch Wheels),2026,Electric test,EPA
+LEXUS,ES 500e AWD (19inch Wheels),2027,Electric test,EPA
+LEXUS,ES 500e AWD (21inch Wheels),2026,Electric test,EPA
+LEXUS,ES 500e AWD (21inch Wheels),2027,Electric test,EPA
+LEXUS,GS 450h,2007,Hybrid,DOE
+LEXUS,GS 450h,2008,Hybrid,DOE
+LEXUS,GS 450h,2009,Hybrid,DOE
+LEXUS,GS 450h,2010,Hybrid,DOE
+LEXUS,GS 450h,2011,Hybrid,DOE
+LEXUS,GS 450h,2013,Hybrid,DOE
+LEXUS,GS 450h,2014,Hybrid,DOE
+LEXUS,GS 450h,2015,Hybrid,DOE
+LEXUS,GS 450h,2016,Hybrid,DOE
+LEXUS,GS 450h,2017,Hybrid,DOE
+LEXUS,GS 450h,2018,Hybrid,DOE
+LEXUS,HS 250h,2010,Hybrid,DOE
+LEXUS,HS 250h,2011,Hybrid,DOE
+LEXUS,HS 250h,2012,Hybrid,DOE
+LEXUS,LC 500h,2018,Hybrid,DOE
+LEXUS,LC 500h,2019,Hybrid,DOE
+LEXUS,LC 500h,2020,Hybrid,DOE
+LEXUS,LC 500h,2024,Hybrid,Trends
+LEXUS,LS 500h,2018,Hybrid,DOE
+LEXUS,LS 500h,2019,Hybrid,DOE
+LEXUS,LS 500h,2020,Hybrid,DOE
+LEXUS,LS 500h AWD,2018,Hybrid,DOE
+LEXUS,LS 500h AWD,2019,Hybrid,DOE
+LEXUS,LS 500h AWD,2020,Hybrid,DOE
+LEXUS,LS 500h AWD,2024,Hybrid,Trends
+LEXUS,LS 600h L,2008,Hybrid,DOE
+LEXUS,LS 600h L,2009,Hybrid,DOE
+LEXUS,LS 600h L,2010,Hybrid,DOE
+LEXUS,LS 600h L,2011,Hybrid,DOE
+LEXUS,LS 600h L,2012,Hybrid,DOE
+LEXUS,LS 600h L,2013,Hybrid,DOE
+LEXUS,LS 600h L,2014,Hybrid,DOE
+LEXUS,LS 600h L,2015,Hybrid,DOE
+LEXUS,LS 600h L,2016,Hybrid,DOE
+LEXUS,NX 300h,2015,Hybrid,DOE
+LEXUS,NX 300h,2016,Hybrid,DOE
+LEXUS,NX 300h AWD,2015,Hybrid,DOE
+LEXUS,NX 300h AWD,2016,Hybrid,DOE
+LEXUS,NX 300h AWD,2017,Hybrid,DOE
+LEXUS,NX 300h AWD,2018,Hybrid,DOE
+LEXUS,NX 300h AWD,2019,Hybrid,DOE
+LEXUS,NX 300h AWD,2020,Hybrid,DOE
+LEXUS,NX 350h AWD,2024,Hybrid,Trends
+LEXUS,NX 450h+ AWD,2024,Hybrid,Trends
+LEXUS,RX 350h AWD,2024,Hybrid,Trends
+LEXUS,RX 400h 2WD,2006,Hybrid,DOE
+LEXUS,RX 400h 2WD,2007,Hybrid,DOE
+LEXUS,RX 400h 2WD,2008,Hybrid,DOE
+LEXUS,RX 400h 4WD,2006,Hybrid,DOE
+LEXUS,RX 400h 4WD,2007,Hybrid,DOE
+LEXUS,RX 400h 4WD,2008,Hybrid,DOE
+LEXUS,RX 450h,2010,Hybrid,DOE
+LEXUS,RX 450h,2011,Hybrid,DOE
+LEXUS,RX 450h,2012,Hybrid,DOE
+LEXUS,RX 450h,2013,Hybrid,DOE
+LEXUS,RX 450h,2014,Hybrid,DOE
+LEXUS,RX 450h,2015,Hybrid,DOE
+LEXUS,RX 450h,2016,Hybrid,DOE
+LEXUS,RX 450h AWD,2010,Hybrid,DOE
+LEXUS,RX 450h AWD,2011,Hybrid,DOE
+LEXUS,RX 450h AWD,2012,Hybrid,DOE
+LEXUS,RX 450h AWD,2013,Hybrid,DOE
+LEXUS,RX 450h AWD,2014,Hybrid,DOE
+LEXUS,RX 450h AWD,2015,Hybrid,DOE
+LEXUS,RX 450h AWD,2016,Hybrid,DOE
+LEXUS,RX 450h AWD,2017,Hybrid,DOE
+LEXUS,RX 450h AWD,2018,Hybrid,DOE
+LEXUS,RX 450h AWD,2019,Hybrid,DOE
+LEXUS,RX 450h AWD,2020,Hybrid,DOE
+LEXUS,RX 450h L AWD,2018,Hybrid,DOE
+LEXUS,RX 450h L AWD,2019,Hybrid,DOE
+LEXUS,RX 450h L AWD,2020,Hybrid,DOE
+LEXUS,RX 450h+ AWD,2024,Hybrid,Trends
+LEXUS,RX 500h AWD,2024,Hybrid,Trends
+LEXUS,RZ 300e (18inch Wheels),2024,Electric test,EPA
+LEXUS,RZ 300e (18inch Wheels),2025,Electric test,EPA
+LEXUS,RZ 300e (20inch Wheels),2024,Electric test,EPA
+LEXUS,RZ 300e (20inch Wheels),2025,Electric test,EPA
+LEXUS,RZ 350e,2026,Electric test,EPA
+LEXUS,RZ 450e AWD,2023,Electric test,EPA
+LEXUS,RZ 450e AWD,2024,Electric test,EPA
+LEXUS,RZ 450e AWD,2025,Electric test,EPA
+LEXUS,RZ 450e AWD,2026,Electric test,EPA
+LEXUS,RZ 450e LUXURY AWD,2026,Electric test,EPA
+LEXUS,RZ 550e F SPORT AWD,2026,Electric test,EPA
+LEXUS,TX 500h AWD,2024,Hybrid,Trends
+LEXUS,TX 550h+ AWD,2024,Hybrid,Trends
+LEXUS,TZ 450e (20 inch Wheels),2027,Electric test,EPA
+LEXUS,UX 250h,2019,Hybrid,DOE
+LEXUS,UX 250h,2024,Hybrid,Trends
+LEXUS,UX 250h AWD,2019,Hybrid,DOE
+LEXUS,UX 250h AWD,2024,Hybrid,Trends
+LI AUTO,L7,—,Verify variant,Search aid
+LI AUTO,L9,—,Verify variant,Search aid
+LINCOLN,CORSAIR AWD PHEV,2024,Hybrid,Trends
+LINCOLN,MKZ Hybrid FWD,2011,Hybrid,DOE
+LINCOLN,MKZ Hybrid FWD,2012,Hybrid,DOE
+LINCOLN,MKZ Hybrid FWD,2013,Hybrid,DOE
+LINCOLN,MKZ Hybrid FWD,2014,Hybrid,DOE
+LINCOLN,MKZ Hybrid FWD,2015,Hybrid,DOE
+LINCOLN,MKZ Hybrid FWD,2016,Hybrid,DOE
+LINCOLN,MKZ Hybrid FWD,2017,Hybrid,DOE
+LINCOLN,MKZ Hybrid FWD,2018,Hybrid,DOE
+LINCOLN,MKZ Hybrid FWD,2019,Hybrid,DOE
+LINCOLN,MKZ Hybrid FWD,2020,Hybrid,DOE
+LINCOLN,NAUTILUS HEV AWD,2024,Hybrid,Trends
+LORDSTOWN MOTORS,Endurance,2023,Electric test,EPA
+LOTUS,ELETRE R Long Range,2025,Electric test,EPA
+LOTUS,ELETRE R Performance,2025,Electric test,EPA
+LOTUS,ELETRE S Long Range,2025,Electric test,EPA
+LOTUS,ELETRE S Performance,2025,Electric test,EPA
+LUCID,"Air Pure RWD w/19"" wheels",2024,Electric test,EPA
+LUCID,"Air Pure RWD w/19"" wheels",2025,Electric test,EPA
+LUCID,"Air Pure RWD w/19"" wheels",2026,Electric test,EPA
+LUCID,"Air Pure RWD w/19"" wheels",2027,Electric test,EPA
+LUCID,"Air Pure RWD w/20"" wheels",2024,Electric test,EPA
+LUCID,"Air Pure RWD w/20"" wheels",2025,Electric test,EPA
+LUCID,"Air Pure RWD w/20"" wheels",2026,Electric test,EPA
+LUCID,"Air Pure RWD w/20"" wheels",2027,Electric test,EPA
+LUCID,Air Sapphire AWD,2024,Electric test,EPA
+LUCID,Air Sapphire AWD,2025,Electric test,EPA
+LUCID,Air Sapphire AWD,2026,Electric test,EPA
+LUCID,Air Sapphire AWD,2027,Electric test,EPA
+LUCID,Lucid Air Dream P,2022,Electric test,EPA
+LUCID,Lucid Air Dream P,2023,Electric test,EPA
+LUCID,Lucid Air Dream R,2022,Electric test,EPA
+LUCID,Lucid Air Grand Touring,2022,Electric test,EPA
+LUCID,Lucid Air Grand Touring,2023,Electric test,EPA
+LUCID,Lucid Air Grand Touring XR,2024,Electric test,EPA
+LUCID,Lucid Air Grand Touring XR,2025,Electric test,EPA
+LUCID,Lucid Air Grand Touring XR,2026,Electric test,EPA
+LUCID,Lucid Air Grand Touring XR,2027,Electric test,EPA
+LUCID,Lucid Air Touring,2023,Electric test,EPA
+LUCID,Lucid Air Touring AWD,2024,Electric test,EPA
+LUCID,Lucid Air Touring AWD,2025,Electric test,EPA
+LUCID,Lucid Air Touring AWD,2026,Electric test,EPA
+LUCID,Lucid Air Touring AWD,2027,Electric test,EPA
+MASERATI,Grancabrio Folgore,2024,Electric test,EPA
+MASERATI,Grancabrio Folgore,2025,Electric test,EPA
+MASERATI,Grancabrio Folgore,2026,Electric test,EPA
+MASERATI,Grancabrio Folgore,2027,Electric test,EPA
+MASERATI,Granturismo Folgore,2024,Electric test,EPA
+MASERATI,Granturismo Folgore,2025,Electric test,EPA
+MASERATI,Granturismo Folgore,2026,Electric test,EPA
+MASERATI,Granturismo Folgore,2027,Electric test,EPA
+MASERATI,Grecale Folgore,2025,Electric test,EPA
+MASERATI,Grecale Folgore (19 inch Wheels),2026,Electric test,EPA
+MASERATI,Grecale Folgore (19 inch Wheels),2027,Electric test,EPA
+MASERATI,"Grecale Folgore (21 inch Wheels, All Season Tires)",2026,Electric test,EPA
+MASERATI,"Grecale Folgore (21 inch Wheels, All Season Tires)",2027,Electric test,EPA
+MASERATI,Grecale GT,2024,Hybrid,Trends
+MASERATI,Grecale Modena,2024,Hybrid,Trends
+MAZDA,MAZDA CX-90 4WD,2024,Hybrid,Trends
+MAZDA,MX-30,2022,Electric test,EPA
+MAZDA,MX-30,2023,Electric test,EPA
+MAZDA,Tribute Hybrid 2WD,2008,Hybrid,DOE
+MAZDA,Tribute Hybrid 2WD,2009,Hybrid,DOE
+MAZDA,Tribute Hybrid 2WD,2010,Hybrid,DOE
+MAZDA,Tribute Hybrid 2WD,2011,Hybrid,DOE
+MAZDA,Tribute Hybrid 4WD,2006,Hybrid,DOE
+MAZDA,Tribute Hybrid 4WD,2008,Hybrid,DOE
+MAZDA,Tribute Hybrid 4WD,2009,Hybrid,DOE
+MAZDA,Tribute Hybrid 4WD,2010,Hybrid,DOE
+MAZDA,Tribute Hybrid 4WD,2011,Hybrid,DOE
+MCLAREN,Artura,2024,Hybrid,Trends
+MCLAREN,P1,2014,PHEV,DOE
+MCLAREN,P1,2015,PHEV,DOE
+MERCEDES-BENZ,AMG C 43 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG C 63 S E Performance,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG CLA 35 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG CLE 53 4MATIC+ (Coupe),2024,Hybrid,Trends
+MERCEDES-BENZ,AMG CLS53 4matic Plus,2019,Hybrid,DOE
+MERCEDES-BENZ,AMG CLS53 4matic Plus,2020,Hybrid,DOE
+MERCEDES-BENZ,AMG E53 4matic Plus,2019,Hybrid,DOE
+MERCEDES-BENZ,AMG E53 4matic Plus,2020,Hybrid,DOE
+MERCEDES-BENZ,AMG E53 4matic Plus Convertible,2019,Hybrid,DOE
+MERCEDES-BENZ,AMG E53 4matic Plus Convertible,2020,Hybrid,DOE
+MERCEDES-BENZ,AMG E53 4matic Plus Coupe,2019,Hybrid,DOE
+MERCEDES-BENZ,AMG E53 4matic Plus Coupe,2020,Hybrid,DOE
+MERCEDES-BENZ,AMG EQE 4MATIC+,2023,Electric test,EPA
+MERCEDES-BENZ,AMG EQE 4MATIC+,2024,Electric test,EPA
+MERCEDES-BENZ,AMG EQE 4MATIC+,2025,Electric test,EPA
+MERCEDES-BENZ,AMG EQE 4MATIC+,2026,Electric test,EPA
+MERCEDES-BENZ,AMG EQE 4MATIC+ (SUV),2024,Electric test,EPA
+MERCEDES-BENZ,AMG EQE 4MATIC+ (SUV),2025,Electric test,EPA
+MERCEDES-BENZ,AMG EQE 4MATIC+ (SUV),2026,Electric test,EPA
+MERCEDES-BENZ,AMG EQS 4MATIC+,2022,Electric test,EPA
+MERCEDES-BENZ,AMG EQS 4MATIC+,2023,Electric test,EPA
+MERCEDES-BENZ,AMG EQS 4MATIC+,2024,Electric test,EPA
+MERCEDES-BENZ,AMG EQS 4MATIC+,2025,Electric test,EPA
+MERCEDES-BENZ,AMG GLA 35 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GLB 35 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GLC 43 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GLC 43 4MATIC (coupe),2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GLE 53 4MATIC+,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GLE 53 4MATIC+ (coupe),2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GLE 63 S 4MATIC+,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GLE 63 S 4MATIC+ (coupe),2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GLS 63 4MATIC+,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GT 43 4MATIC+,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GT 53 4MATIC+,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG GT 53 4matic Plus,2019,Hybrid,DOE
+MERCEDES-BENZ,AMG GT 53 4matic Plus,2020,Hybrid,DOE
+MERCEDES-BENZ,AMG GT 63 4dr coupe,2027,Electric test,EPA
+MERCEDES-BENZ,AMG GT 63 S E Performance,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG S 63 E Performance,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG SL 43,2024,Hybrid,Trends
+MERCEDES-BENZ,AMG SL 63 S E Performance,2024,Hybrid,Trends
+MERCEDES-BENZ,B-Class Electric Drive,2014,BEV,DOE
+MERCEDES-BENZ,B-Class Electric Drive,2015,BEV,DOE
+MERCEDES-BENZ,B250e,2016,BEV,DOE
+MERCEDES-BENZ,B250e,2017,BEV,DOE
+MERCEDES-BENZ,C 300,2024,Hybrid,Trends
+MERCEDES-BENZ,C 300 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,C350e,2016,PHEV,DOE
+MERCEDES-BENZ,C350e,2017,PHEV,DOE
+MERCEDES-BENZ,C350e,2018,PHEV,DOE
+MERCEDES-BENZ,CLA 250,2024,Hybrid,Trends
+MERCEDES-BENZ,CLA 250 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,CLA 250+ with EQ Technology,2026,Electric test,EPA
+MERCEDES-BENZ,CLA 250+ with EQ Technology,2027,Electric test,EPA
+MERCEDES-BENZ,CLA 250+ with EQ Technology (R22),2026,Electric test,EPA
+MERCEDES-BENZ,CLA 250+ with EQ Technology (R22),2027,Electric test,EPA
+MERCEDES-BENZ,CLA 350 4MATIC with EQ Technology,2026,Electric test,EPA
+MERCEDES-BENZ,CLA 350 4MATIC with EQ Technology,2027,Electric test,EPA
+MERCEDES-BENZ,CLE 300 4MATIC (Convertible),2024,Hybrid,Trends
+MERCEDES-BENZ,CLE 300 4MATIC (Coupe),2024,Hybrid,Trends
+MERCEDES-BENZ,CLE 450 4MATIC (Convertible),2024,Hybrid,Trends
+MERCEDES-BENZ,CLE 450 4MATIC (Coupe),2024,Hybrid,Trends
+MERCEDES-BENZ,CLS450,2019,Hybrid,DOE
+MERCEDES-BENZ,CLS450,2020,Hybrid,DOE
+MERCEDES-BENZ,CLS450 4matic,2019,Hybrid,DOE
+MERCEDES-BENZ,CLS450 4matic,2020,Hybrid,DOE
+MERCEDES-BENZ,E 350 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,E 450 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,E 450 4MATIC AT (station wagon),2024,Hybrid,Trends
+MERCEDES-BENZ,E400 Hybrid,2013,Hybrid,DOE
+MERCEDES-BENZ,E400 Hybrid,2014,Hybrid,DOE
+MERCEDES-BENZ,E400 Hybrid,2015,Hybrid,DOE
+MERCEDES-BENZ,EQB 250+,2023,Electric test,EPA
+MERCEDES-BENZ,EQB 250+,2024,Electric test,EPA
+MERCEDES-BENZ,EQB 250+,2025,Electric test,EPA
+MERCEDES-BENZ,EQB 300 4MATIC,2022,Electric test,EPA
+MERCEDES-BENZ,EQB 300 4MATIC,2023,Electric test,EPA
+MERCEDES-BENZ,EQB 300 4MATIC,2024,Electric test,EPA
+MERCEDES-BENZ,EQB 300 4MATIC,2025,Electric test,EPA
+MERCEDES-BENZ,EQB 350 4MATIC,2022,Electric test,EPA
+MERCEDES-BENZ,EQB 350 4MATIC,2023,Electric test,EPA
+MERCEDES-BENZ,EQB 350 4MATIC,2024,Electric test,EPA
+MERCEDES-BENZ,EQB 350 4MATIC,2025,Electric test,EPA
+MERCEDES-BENZ,EQE 350 4MATIC,2023,Electric test,EPA
+MERCEDES-BENZ,EQE 350 4MATIC,2024,Electric test,EPA
+MERCEDES-BENZ,EQE 350 4MATIC,2025,Electric test,EPA
+MERCEDES-BENZ,EQE 350 4MATIC,2026,Electric test,EPA
+MERCEDES-BENZ,EQE 350 4MATIC (SUV),2023,Electric test,EPA
+MERCEDES-BENZ,EQE 350 4MATIC (SUV),2024,Electric test,EPA
+MERCEDES-BENZ,EQE 350 4MATIC (SUV),2025,Electric test,EPA
+MERCEDES-BENZ,EQE 350 4MATIC (SUV),2026,Electric test,EPA
+MERCEDES-BENZ,EQE 350 4MATIC (SUV),2027,Electric test,EPA
+MERCEDES-BENZ,EQE 350+,2023,Electric test,EPA
+MERCEDES-BENZ,EQE 350+,2024,Electric test,EPA
+MERCEDES-BENZ,EQE 350+,2025,Electric test,EPA
+MERCEDES-BENZ,EQE 350+,2026,Electric test,EPA
+MERCEDES-BENZ,EQE 350+ (SUV),2023,Electric test,EPA
+MERCEDES-BENZ,EQE 350+ (SUV),2024,Electric test,EPA
+MERCEDES-BENZ,EQE 350+ (SUV),2025,Electric test,EPA
+MERCEDES-BENZ,EQE 350+ (SUV),2026,Electric test,EPA
+MERCEDES-BENZ,EQE 350+ (SUV),2027,Electric test,EPA
+MERCEDES-BENZ,EQE 500 4MATIC,2023,Electric test,EPA
+MERCEDES-BENZ,EQE 500 4MATIC,2024,Electric test,EPA
+MERCEDES-BENZ,EQE 500 4MATIC,2025,Electric test,EPA
+MERCEDES-BENZ,EQE 500 4MATIC (SUV),2023,Electric test,EPA
+MERCEDES-BENZ,EQE 500 4MATIC+ (SUV),2024,Electric test,EPA
+MERCEDES-BENZ,EQE 500 4MATIC+ (SUV),2025,Electric test,EPA
+MERCEDES-BENZ,EQS 450 4MATIC,2023,Electric test,EPA
+MERCEDES-BENZ,EQS 450 4MATIC,2024,Electric test,EPA
+MERCEDES-BENZ,EQS 450 4MATIC,2025,Electric test,EPA
+MERCEDES-BENZ,EQS 450 4MATIC,2026,Electric test,EPA
+MERCEDES-BENZ,EQS 450 4MATIC (SUV),2023,Electric test,EPA
+MERCEDES-BENZ,EQS 450 4MATIC (SUV),2024,Electric test,EPA
+MERCEDES-BENZ,EQS 450 4MATIC (SUV),2025,Electric test,EPA
+MERCEDES-BENZ,EQS 450 4MATIC (SUV),2026,Electric test,EPA
+MERCEDES-BENZ,EQS 450 4MATIC (SUV),2027,Electric test,EPA
+MERCEDES-BENZ,EQS 450+,2022,Electric test,EPA
+MERCEDES-BENZ,EQS 450+,2023,Electric test,EPA
+MERCEDES-BENZ,EQS 450+,2024,Electric test,EPA
+MERCEDES-BENZ,EQS 450+,2025,Electric test,EPA
+MERCEDES-BENZ,EQS 450+,2026,Electric test,EPA
+MERCEDES-BENZ,EQS 450+,2027,Electric test,EPA
+MERCEDES-BENZ,EQS 450+ (SUV),2023,Electric test,EPA
+MERCEDES-BENZ,EQS 450+ (SUV),2024,Electric test,EPA
+MERCEDES-BENZ,EQS 450+ (SUV),2025,Electric test,EPA
+MERCEDES-BENZ,EQS 500 4MATIC,2027,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC,2022,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC,2023,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC,2024,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC,2025,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC,2026,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC,2027,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC (SUV),2023,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC (SUV),2024,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC (SUV),2025,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC (SUV),2026,Electric test,EPA
+MERCEDES-BENZ,EQS 580 4MATIC (SUV),2027,Electric test,EPA
+MERCEDES-BENZ,EQS 680 4MATIC Maybach (SUV),2024,Electric test,EPA
+MERCEDES-BENZ,EQS 680 4MATIC Maybach (SUV),2025,Electric test,EPA
+MERCEDES-BENZ,EQS 680 4MATIC Maybach (SUV),2026,Electric test,EPA
+MERCEDES-BENZ,G 580 with EQ Technology,2025,Electric test,EPA
+MERCEDES-BENZ,G 580 with EQ Technology,2026,Electric test,EPA
+MERCEDES-BENZ,G 580 with EQ Technology,2027,Electric test,EPA
+MERCEDES-BENZ,GLA 250,2024,Hybrid,Trends
+MERCEDES-BENZ,GLA 250 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,GLB 250,2024,Hybrid,Trends
+MERCEDES-BENZ,GLB 250 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,GLB 250+ electric,2027,Electric test,EPA
+MERCEDES-BENZ,GLB 250+ electric (83R,2027,Electric test,EPA
+MERCEDES-BENZ,GLB 350 4MATIC electric,2027,Electric test,EPA
+MERCEDES-BENZ,GLC 300,2024,Hybrid,Trends
+MERCEDES-BENZ,GLC 300 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,GLC 300 4MATIC (Coupe),2024,Hybrid,Trends
+MERCEDES-BENZ,GLC 400 4MATIC electric,2027,Electric test,EPA
+MERCEDES-BENZ,GLC350e 4matic,2018,PHEV,DOE
+MERCEDES-BENZ,GLC350e 4matic,2019,PHEV,DOE
+MERCEDES-BENZ,GLE 350 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,GLE 450 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,GLE 450 e 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,GLE 580 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,GLE450 4matic,2020,Hybrid,DOE
+MERCEDES-BENZ,GLE550e 4matic,2016,PHEV,DOE
+MERCEDES-BENZ,GLE550e 4matic,2017,PHEV,DOE
+MERCEDES-BENZ,GLE550e 4matic,2018,PHEV,DOE
+MERCEDES-BENZ,GLS 450 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,GLS 580 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,GLS 600 4MATIC Maybach,2024,Hybrid,Trends
+MERCEDES-BENZ,GLS450 4matic,2020,Hybrid,DOE
+MERCEDES-BENZ,ML450 Hybrid 4matic,2010,Hybrid,DOE
+MERCEDES-BENZ,ML450 Hybrid 4matic,2011,Hybrid,DOE
+MERCEDES-BENZ,S 500 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,S 580 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,S 580 4MATIC Maybach,2024,Hybrid,Trends
+MERCEDES-BENZ,S 580 e 4MATIC,2024,Hybrid,Trends
+MERCEDES-BENZ,S400 Hybrid,2010,Hybrid,DOE
+MERCEDES-BENZ,S400 Hybrid,2011,Hybrid,DOE
+MERCEDES-BENZ,S400 Hybrid,2012,Hybrid,DOE
+MERCEDES-BENZ,S400 Hybrid,2013,Hybrid,DOE
+MERCEDES-BENZ,S550e,2015,PHEV,DOE
+MERCEDES-BENZ,S550e,2016,PHEV,DOE
+MERCEDES-BENZ,S550e,2017,PHEV,DOE
+MERCEDES-BENZ,Smart Fortwo Electric Drive (convertible),2019,Electric test,EPA
+MERCEDES-BENZ,Smart Fortwo Electric Drive (coupe),2019,Electric test,EPA
+MERCURY,Mariner Hybrid 4WD,2006,Hybrid,DOE
+MERCURY,Mariner Hybrid 4WD,2007,Hybrid,DOE
+MERCURY,Mariner Hybrid 4WD,2008,Hybrid,DOE
+MERCURY,Mariner Hybrid 4WD,2009,Hybrid,DOE
+MERCURY,Mariner Hybrid 4WD,2010,Hybrid,DOE
+MERCURY,Mariner Hybrid 4WD,2011,Hybrid,DOE
+MERCURY,Mariner Hybrid FWD,2008,Hybrid,DOE
+MERCURY,Mariner Hybrid FWD,2009,Hybrid,DOE
+MERCURY,Mariner Hybrid FWD,2010,Hybrid,DOE
+MERCURY,Mariner Hybrid FWD,2011,Hybrid,DOE
+MERCURY,Milan Hybrid FWD,2010,Hybrid,DOE
+MERCURY,Milan Hybrid FWD,2011,Hybrid,DOE
+MG,HS PHEV,—,Verify variant,Search aid
+MG,MG4,—,Verify variant,Search aid
+MG,ZS EV,—,Verify variant,Search aid
+MINI,Cooper SE Countryman All4,2018,PHEV,DOE
+MINI,Cooper SE Countryman All4,2019,PHEV,DOE
+MINI,"Countryman SE ALL4 (18"" Wheels)",2027,Electric test,EPA
+MINI,"Countryman SE ALL4 (19"" Wheels)",2027,Electric test,EPA
+MINI,Mini Cooper SE Countryman ALL4,2019,Electric test,EPA
+MINI,Mini Cooper SE Countryman ALL4,2020,Electric test,EPA
+MINI,MiniE,2008,BEV,DOE
+MITSUBISHI,ECLIPSE SPORTBACK SE,2027,Electric test,EPA
+MITSUBISHI,OUTLANDER PHEV,2019,Electric test,EPA
+MITSUBISHI,OUTLANDER PHEV,2020,Electric test,EPA
+MITSUBISHI,Outlander PHEV,2018,PHEV,DOE
+MITSUBISHI,Outlander PHEV,2019,PHEV,DOE
+MITSUBISHI,Outlander PHEV,2020,PHEV,DOE
+MITSUBISHI,Outlander PHEV,2024,Hybrid,Trends
+MITSUBISHI,i-MiEV,2012,BEV,DOE
+MITSUBISHI,i-MiEV,2013,BEV,DOE
+MITSUBISHI,i-MiEV,2014,BEV,DOE
+MITSUBISHI,i-MiEV,2016,BEV,DOE
+MITSUBISHI,i-MiEV,2017,BEV,DOE
+MULLEN,ONE (UD1),2024,Electric test,EPA
+NIO,ES6,—,Verify variant,Search aid
+NIO,ET5,—,Verify variant,Search aid
+NISSAN,ARIYA ENGAGE,2023,Electric test,EPA
+NISSAN,ARIYA ENGAGE,2024,Electric test,EPA
+NISSAN,ARIYA ENGAGE,2025,Electric test,EPA
+NISSAN,ARIYA ENGAGE,2026,Electric test,EPA
+NISSAN,ARIYA ENGAGE e-4ORCE,2023,Electric test,EPA
+NISSAN,ARIYA ENGAGE e-4ORCE,2024,Electric test,EPA
+NISSAN,ARIYA ENGAGE e-4ORCE,2025,Electric test,EPA
+NISSAN,ARIYA ENGAGE e-4ORCE,2026,Electric test,EPA
+NISSAN,ARIYA EVOLVE,2023,Electric test,EPA
+NISSAN,ARIYA EVOLVE,2024,Electric test,EPA
+NISSAN,ARIYA EVOLVE,2025,Electric test,EPA
+NISSAN,ARIYA EVOLVE,2026,Electric test,EPA
+NISSAN,ARIYA EVOLVE+e-4ORCE,2023,Electric test,EPA
+NISSAN,ARIYA EVOLVE+e-4ORCE,2024,Electric test,EPA
+NISSAN,ARIYA EVOLVE+e-4ORCE,2025,Electric test,EPA
+NISSAN,ARIYA EVOLVE+e-4ORCE,2026,Electric test,EPA
+NISSAN,ARIYA PLATINUM+ e-4ORCE,2023,Electric test,EPA
+NISSAN,ARIYA PLATINUM+ e-4ORCE,2024,Electric test,EPA
+NISSAN,ARIYA PLATINUM+ e-4ORCE,2025,Electric test,EPA
+NISSAN,ARIYA PLATINUM+ e-4ORCE,2026,Electric test,EPA
+NISSAN,ARIYA VENTURE,2023,Electric test,EPA
+NISSAN,ARIYA VENTURE,2024,Electric test,EPA
+NISSAN,Altima Hybrid,2007,Hybrid,DOE
+NISSAN,Altima Hybrid,2008,Hybrid,DOE
+NISSAN,Altima Hybrid,2009,Hybrid,DOE
+NISSAN,Altima Hybrid,2010,Hybrid,DOE
+NISSAN,Altima Hybrid,2011,Hybrid,DOE
+NISSAN,Altra EV,2000,BEV,DOE
+NISSAN,Hyper-Mini,2001,BEV,DOE
+NISSAN,LEAF,2019,Electric test,EPA
+NISSAN,LEAF,2020,Electric test,EPA
+NISSAN,LEAF,2021,Electric test,EPA
+NISSAN,LEAF,2022,Electric test,EPA
+NISSAN,LEAF,2023,Electric test,EPA
+NISSAN,LEAF,2024,Electric test,EPA
+NISSAN,LEAF,2025,Electric test,EPA
+NISSAN,LEAF 75kWh (18 inch alloy wheels) SV+,2026,Electric test,EPA
+NISSAN,LEAF 75kWh (18 inch steel wheels) S+,2026,Electric test,EPA
+NISSAN,LEAF 75kWh (19 inch wheels) PLATINUM+,2026,Electric test,EPA
+NISSAN,LEAF SV/SL,2019,Electric test,EPA
+NISSAN,LEAF SV/SL,2020,Electric test,EPA
+NISSAN,LEAF SV/SL,2021,Electric test,EPA
+NISSAN,LEAF SV/SL,2022,Electric test,EPA
+NISSAN,LEAF SV/SL SV PLUS,2023,Electric test,EPA
+NISSAN,LEAF SV/SL SV PLUS,2024,Electric test,EPA
+NISSAN,LEAF SV/SL SV PLUS,2025,Electric test,EPA
+NISSAN,Leaf,2011,BEV,DOE
+NISSAN,Leaf,2012,BEV,DOE
+NISSAN,Leaf,2013,BEV,DOE
+NISSAN,Leaf,2014,BEV,DOE
+NISSAN,Leaf,2015,BEV,DOE
+NISSAN,Leaf,2017,BEV,DOE
+NISSAN,Leaf,2018,BEV,DOE
+NISSAN,Leaf (24 kW-hr battery pack),2016,BEV,DOE
+NISSAN,Leaf (30 kW-hr battery pack),2016,BEV,DOE
+NISSAN,Leaf (40 kW-hr battery pack),2019,BEV,DOE
+NISSAN,Leaf (62 kW-hr battery pack),2019,BEV,DOE
+NISSAN,Leaf SV/SL (62 kW-hr battery pack),2019,BEV,DOE
+NISSAN,Murano Hybrid AWD,2016,Hybrid,DOE
+NISSAN,Murano Hybrid FWD,2016,Hybrid,DOE
+NISSAN,Pathfinder Hybrid 2WD,2014,Hybrid,DOE
+NISSAN,Pathfinder Hybrid 2WD,2015,Hybrid,DOE
+NISSAN,Pathfinder Hybrid 4WD,2014,Hybrid,DOE
+NISSAN,Pathfinder Hybrid 4WD,2015,Hybrid,DOE
+NISSAN,Rogue Hybrid AWD,2017,Hybrid,DOE
+NISSAN,Rogue Hybrid AWD,2018,Hybrid,DOE
+NISSAN,Rogue Hybrid AWD,2019,Hybrid,DOE
+NISSAN,Rogue Hybrid FWD,2017,Hybrid,DOE
+NISSAN,Rogue Hybrid FWD,2018,Hybrid,DOE
+NISSAN,Rogue Hybrid FWD,2019,Hybrid,DOE
+NISSAN,e-POWER Note,—,Verify variant,Search aid
+PLYMOUTH,Voyager/Grand Voyager 2WD,1999,BEV,DOE
+POLESTAR,Polestar 2,2021,Electric test,EPA
+POLESTAR,Polestar 2 BST edition,2023,Electric test,EPA
+POLESTAR,Polestar 2 Dual Motor,2024,Electric test,EPA
+POLESTAR,Polestar 2 Dual Motor (19 Inch Wheels),2025,Electric test,EPA
+POLESTAR,Polestar 2 Dual Motor Performance Pack,2025,Electric test,EPA
+POLESTAR,Polestar 2 Single Motor,2024,Electric test,EPA
+POLESTAR,Polestar 2 Single Motor (19 Inch Wheels),2025,Electric test,EPA
+POLESTAR,Polestar 2 Single Motor (20 Inch Wheels),2025,Electric test,EPA
+POLESTAR,Polestar 3 Dual motor,2026,Electric test,EPA
+POLESTAR,Polestar 3 Long Range Dual M. Perf. SW Perfor mode,2025,Electric test,EPA
+POLESTAR,Polestar 3 Long Range Dual M. Perf. SW Range mode,2025,Electric test,EPA
+POLESTAR,Polestar 3 Long Range Dual Motor (21 Inch Wheels),2025,Electric test,EPA
+POLESTAR,Polestar 3 Long Range Single Motor 20 Inch Wheel,2025,Electric test,EPA
+POLESTAR,Polestar 3 Long Range Single Motor 21 Inch Wheel,2025,Electric test,EPA
+POLESTAR,Polestar 3 Long Range Single Motor 22 Inch Wheel,2025,Electric test,EPA
+POLESTAR,Polestar 4 Long Range Dual Motor,2026,Electric test,EPA
+POLESTAR,Polestar 4 Long Range Dual Motor Performance,2026,Electric test,EPA
+POLESTAR,Polestar 4 Long Range Single Motor,2026,Electric test,EPA
+POLESTAR,Polestar 4 long range dual motor,2025,Electric test,EPA
+POLESTAR,Polestar 4 long range single motor,2025,Electric test,EPA
+POLESTAR,Polestar2 Dual Motor,2022,Electric test,EPA
+POLESTAR,Polestar2 Dual Motor,2023,Electric test,EPA
+POLESTAR,Polestar2 Single Motor,2022,Electric test,EPA
+POLESTAR,Polestar2 Single Motor,2023,Electric test,EPA
+PORSCHE,918 Spyder,2015,PHEV,DOE
+PORSCHE,Cayenne E-Hybrid,2024,Hybrid,Trends
+PORSCHE,Cayenne E-Hybrid Coupe,2024,Hybrid,Trends
+PORSCHE,Cayenne Electric,2026,Electric test,EPA
+PORSCHE,Cayenne Electric Coupe,2026,Electric test,EPA
+PORSCHE,Cayenne S E-Hybrid,2024,Hybrid,Trends
+PORSCHE,Cayenne S E-Hybrid Coupe,2024,Hybrid,Trends
+PORSCHE,Cayenne S Electric,2026,Electric test,EPA
+PORSCHE,Cayenne S Hybrid,2011,Hybrid,DOE
+PORSCHE,Cayenne S Hybrid,2012,Hybrid,DOE
+PORSCHE,Cayenne S Hybrid,2013,Hybrid,DOE
+PORSCHE,Cayenne S Hybrid,2014,Hybrid,DOE
+PORSCHE,Cayenne S e-Hybrid,2015,PHEV,DOE
+PORSCHE,Cayenne S e-Hybrid,2016,PHEV,DOE
+PORSCHE,Cayenne S e-Hybrid,2017,PHEV,DOE
+PORSCHE,Cayenne S e-Hybrid,2018,PHEV,DOE
+PORSCHE,Cayenne Turbo E-Hybrid,2024,Hybrid,Trends
+PORSCHE,Cayenne Turbo E-Hybrid Coupe,2024,Hybrid,Trends
+PORSCHE,Cayenne Turbo Electric,2026,Electric test,EPA
+PORSCHE,Cayenne Turbo Electric Coupe,2026,Electric test,EPA
+PORSCHE,Cayenne e-Hybrid,2019,PHEV,DOE
+PORSCHE,Macan 4 Electric,2024,Electric test,EPA
+PORSCHE,Macan 4 Electric,2025,Electric test,EPA
+PORSCHE,Macan 4 electric,2024,Electric test,EPA
+PORSCHE,Macan 4 electric,2025,Electric test,EPA
+PORSCHE,Macan 4 electric,2026,Electric test,EPA
+PORSCHE,Macan 4 electric,2027,Electric test,EPA
+PORSCHE,Macan 4S electric,2025,Electric test,EPA
+PORSCHE,Macan 4S electric,2026,Electric test,EPA
+PORSCHE,Macan 4S electric,2027,Electric test,EPA
+PORSCHE,Macan Electric,2026,Electric test,EPA
+PORSCHE,Macan Electric,2027,Electric test,EPA
+PORSCHE,Macan Turbo Electric,2024,Electric test,EPA
+PORSCHE,Macan Turbo Electric,2025,Electric test,EPA
+PORSCHE,Macan Turbo electric,2024,Electric test,EPA
+PORSCHE,Macan Turbo electric,2025,Electric test,EPA
+PORSCHE,Macan Turbo electric,2026,Electric test,EPA
+PORSCHE,Macan Turbo electric,2027,Electric test,EPA
+PORSCHE,Macan electric,2025,Electric test,EPA
+PORSCHE,Panamera 4 e-Hybrid,2018,PHEV,DOE
+PORSCHE,Panamera 4 e-Hybrid,2019,PHEV,DOE
+PORSCHE,Panamera 4 e-Hybrid Executive,2018,PHEV,DOE
+PORSCHE,Panamera 4 e-Hybrid Executive,2019,PHEV,DOE
+PORSCHE,Panamera 4 e-Hybrid ST,2018,PHEV,DOE
+PORSCHE,Panamera 4 e-Hybrid ST,2019,PHEV,DOE
+PORSCHE,Panamera S E-Hybrid,2014,PHEV,DOE
+PORSCHE,Panamera S E-Hybrid,2015,PHEV,DOE
+PORSCHE,Panamera S E-Hybrid,2016,PHEV,DOE
+PORSCHE,Panamera S Hybrid,2012,Hybrid,DOE
+PORSCHE,Panamera S Hybrid,2013,Hybrid,DOE
+PORSCHE,Panamera Turbo S e-Hybrid,2018,PHEV,DOE
+PORSCHE,Panamera Turbo S e-Hybrid,2019,PHEV,DOE
+PORSCHE,Panamera Turbo S e-Hybrid,2020,PHEV,DOE
+PORSCHE,Panamera Turbo S e-Hybrid Executive,2018,PHEV,DOE
+PORSCHE,Panamera Turbo S e-Hybrid Executive,2019,PHEV,DOE
+PORSCHE,Panamera Turbo S e-Hybrid Executive,2020,PHEV,DOE
+PORSCHE,Panamera Turbo S e-Hybrid ST,2018,PHEV,DOE
+PORSCHE,Panamera Turbo S e-Hybrid ST,2019,PHEV,DOE
+PORSCHE,Panamera Turbo S e-Hybrid ST,2020,PHEV,DOE
+PORSCHE,Taycan,2025,Electric test,EPA
+PORSCHE,Taycan,2026,Electric test,EPA
+PORSCHE,Taycan,2027,Electric test,EPA
+PORSCHE,Taycan 4 Cross Turismo,2021,Electric test,EPA
+PORSCHE,Taycan 4 Cross Turismo,2022,Electric test,EPA
+PORSCHE,Taycan 4 Cross Turismo,2023,Electric test,EPA
+PORSCHE,Taycan 4 Cross Turismo,2024,Electric test,EPA
+PORSCHE,Taycan 4 Cross Turismo,2025,Electric test,EPA
+PORSCHE,Taycan 4 Cross Turismo,2026,Electric test,EPA
+PORSCHE,Taycan 4 Cross Turismo,2027,Electric test,EPA
+PORSCHE,Taycan 4S,2025,Electric test,EPA
+PORSCHE,Taycan 4S,2026,Electric test,EPA
+PORSCHE,Taycan 4S Cross Turismo,2021,Electric test,EPA
+PORSCHE,Taycan 4S Cross Turismo,2022,Electric test,EPA
+PORSCHE,Taycan 4S Cross Turismo,2023,Electric test,EPA
+PORSCHE,Taycan 4S Cross Turismo,2024,Electric test,EPA
+PORSCHE,Taycan 4S Cross Turismo,2025,Electric test,EPA
+PORSCHE,Taycan 4S Cross Turismo,2026,Electric test,EPA
+PORSCHE,Taycan 4S Cross Turismo,2027,Electric test,EPA
+PORSCHE,Taycan 4S Perf Battery,2021,Electric test,EPA
+PORSCHE,Taycan 4S Perf Battery,2022,Electric test,EPA
+PORSCHE,Taycan 4S Perf Battery,2023,Electric test,EPA
+PORSCHE,Taycan 4S Perf Battery,2024,Electric test,EPA
+PORSCHE,Taycan 4S Perf Battery Plus,2020,Electric test,EPA
+PORSCHE,Taycan 4S Perf Battery Plus,2021,Electric test,EPA
+PORSCHE,Taycan 4S Perf Battery Plus,2022,Electric test,EPA
+PORSCHE,Taycan 4S Perf Battery Plus,2023,Electric test,EPA
+PORSCHE,Taycan 4S Perf Battery Plus,2024,Electric test,EPA
+PORSCHE,Taycan GTS,2022,Electric test,EPA
+PORSCHE,Taycan GTS,2023,Electric test,EPA
+PORSCHE,Taycan GTS,2024,Electric test,EPA
+PORSCHE,Taycan GTS,2025,Electric test,EPA
+PORSCHE,Taycan GTS,2026,Electric test,EPA
+PORSCHE,Taycan GTS,2027,Electric test,EPA
+PORSCHE,Taycan GTS ST,2022,Electric test,EPA
+PORSCHE,Taycan GTS ST,2023,Electric test,EPA
+PORSCHE,Taycan GTS ST,2024,Electric test,EPA
+PORSCHE,Taycan Perf Battery,2021,Electric test,EPA
+PORSCHE,Taycan Perf Battery,2022,Electric test,EPA
+PORSCHE,Taycan Perf Battery Plus,2021,Electric test,EPA
+PORSCHE,Taycan Perf Battery Plus,2022,Electric test,EPA
+PORSCHE,Taycan Performance Battery,2023,Electric test,EPA
+PORSCHE,Taycan Performance Battery,2024,Electric test,EPA
+PORSCHE,Taycan Performance Battery Plus,2023,Electric test,EPA
+PORSCHE,Taycan Performance Battery Plus,2024,Electric test,EPA
+PORSCHE,Taycan Turbo,2020,Electric test,EPA
+PORSCHE,Taycan Turbo,2021,Electric test,EPA
+PORSCHE,Taycan Turbo,2022,Electric test,EPA
+PORSCHE,Taycan Turbo,2023,Electric test,EPA
+PORSCHE,Taycan Turbo,2024,Electric test,EPA
+PORSCHE,Taycan Turbo Cross Turismo,2021,Electric test,EPA
+PORSCHE,Taycan Turbo Cross Turismo,2022,Electric test,EPA
+PORSCHE,Taycan Turbo Cross Turismo,2023,Electric test,EPA
+PORSCHE,Taycan Turbo Cross Turismo,2024,Electric test,EPA
+PORSCHE,Taycan Turbo Cross Turismo,2025,Electric test,EPA
+PORSCHE,Taycan Turbo Cross Turismo,2026,Electric test,EPA
+PORSCHE,Taycan Turbo Cross Turismo,2027,Electric test,EPA
+PORSCHE,Taycan Turbo GT,2027,Electric test,EPA
+PORSCHE,Taycan Turbo GT with Weissach Package,2025,Electric test,EPA
+PORSCHE,Taycan Turbo GT with Weissach Package,2026,Electric test,EPA
+PORSCHE,Taycan Turbo GT with Weissach Package,2027,Electric test,EPA
+PORSCHE,Taycan Turbo S,2020,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turismo,2021,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turismo,2022,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turismo,2023,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turismo,2024,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turismo,2025,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turismo,2026,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turismo,2027,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turiso,2025,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turiso,2026,Electric test,EPA
+PORSCHE,Taycan Turbo S Cross Turiso,2027,Electric test,EPA
+RAM,1500 2WD,2019,Hybrid,DOE
+RAM,1500 2WD,2020,Hybrid,DOE
+RAM,1500 4WD,2019,Hybrid,DOE
+RAM,1500 4WD,2020,Hybrid,DOE
+RAM,1500 4X2,2024,Hybrid,Trends
+RAM,1500 4X4,2024,Hybrid,Trends
+RAM,1500 HFE 2WD,2019,Hybrid,DOE
+RAM,1500 HFE 2WD,2020,Hybrid,DOE
+RAM,1500 HFE 4X2,2024,Hybrid,Trends
+RIVIAN,R1S,2022,Electric test,EPA
+RIVIAN,R1S 20in,2023,Electric test,EPA
+RIVIAN,R1S 20in,2024,Electric test,EPA
+RIVIAN,R1S 20in All-Terrain,2023,Electric test,EPA
+RIVIAN,R1S 20in All-Terrain,2024,Electric test,EPA
+RIVIAN,R1S 20in All-Terrain Performance Dual Large,2023,Electric test,EPA
+RIVIAN,R1S 20in All-Terrain Performance Dual Large,2024,Electric test,EPA
+RIVIAN,R1S 20in All-Terrain Performance Dual Max,2023,Electric test,EPA
+RIVIAN,R1S 20in All-Terrain Performance Dual Max,2024,Electric test,EPA
+RIVIAN,R1S 21in,2024,Electric test,EPA
+RIVIAN,R1S 21in Performance Dual Large,2023,Electric test,EPA
+RIVIAN,R1S 21in Performance Dual Large,2024,Electric test,EPA
+RIVIAN,R1S 21in Performance Dual Max,2023,Electric test,EPA
+RIVIAN,R1S 21in Performance Dual Max,2024,Electric test,EPA
+RIVIAN,R1S 22in,2023,Electric test,EPA
+RIVIAN,R1S 22in,2024,Electric test,EPA
+RIVIAN,R1S 22in Performance Dual Large,2023,Electric test,EPA
+RIVIAN,R1S 22in Performance Dual Large,2024,Electric test,EPA
+RIVIAN,R1S All-Terrain Dual Standard Plus (20in),2024,Electric test,EPA
+RIVIAN,R1S All-Terrain Performance Dual Large (20in),2025,Electric test,EPA
+RIVIAN,R1S All-Terrain Performance Dual Large (20in),2026,Electric test,EPA
+RIVIAN,R1S All-Terrain Performance Dual Large (20in),2027,Electric test,EPA
+RIVIAN,R1S All-Terrain Performance Dual Large Plus (20in),2025,Electric test,EPA
+RIVIAN,R1S All-Terrain Performance Dual Large Plus (20in),2026,Electric test,EPA
+RIVIAN,R1S Dual Standard (20in),2025,Electric test,EPA
+RIVIAN,R1S Dual Standard (20in),2026,Electric test,EPA
+RIVIAN,R1S Dual Standard (21in),2024,Electric test,EPA
+RIVIAN,R1S Dual Standard (22in),2025,Electric test,EPA
+RIVIAN,R1S Dual Standard (22in),2026,Electric test,EPA
+RIVIAN,R1S Performance (20in),2027,Electric test,EPA
+RIVIAN,R1S Performance Dual Large Plus (22in),2025,Electric test,EPA
+RIVIAN,R1S Performance Dual Large Plus (22in),2026,Electric test,EPA
+RIVIAN,R1S Performance Dual Max (20in),2025,Electric test,EPA
+RIVIAN,R1S Performance Dual Max (20in),2026,Electric test,EPA
+RIVIAN,R1S Performance Dual Max (20in),2027,Electric test,EPA
+RIVIAN,R1S Performance Dual Max (22in),2025,Electric test,EPA
+RIVIAN,R1S Performance Dual Max (22in),2026,Electric test,EPA
+RIVIAN,R1S Performance Dual Max (22in),2027,Electric test,EPA
+RIVIAN,R1S Performance Dual Standard Plus (21in),2024,Electric test,EPA
+RIVIAN,R1S Performance Dual Standard Plus (22in),2024,Electric test,EPA
+RIVIAN,R1S Quad Max (20in AT),2026,Electric test,EPA
+RIVIAN,R1S Quad Max (20in AT),2027,Electric test,EPA
+RIVIAN,R1S Quad Max (22in UHP),2026,Electric test,EPA
+RIVIAN,R1S Quad Max (22in UHP),2027,Electric test,EPA
+RIVIAN,R1S Quad Max (22in),2026,Electric test,EPA
+RIVIAN,R1S Quad Max (22in),2027,Electric test,EPA
+RIVIAN,R1S Tri Max (22in),2025,Electric test,EPA
+RIVIAN,R1S Tri Max (22in),2026,Electric test,EPA
+RIVIAN,R1S Tri Max (22in),2027,Electric test,EPA
+RIVIAN,R1T,2022,Electric test,EPA
+RIVIAN,R1T 21,2023,Electric test,EPA
+RIVIAN,R1T 21,2024,Electric test,EPA
+RIVIAN,R1T 21in Performance Dual Max,2023,Electric test,EPA
+RIVIAN,R1T 21in Performance Dual Max,2024,Electric test,EPA
+RIVIAN,R1T 22in Performance Dual Large,2023,Electric test,EPA
+RIVIAN,R1T 22in Performance Dual Large,2024,Electric test,EPA
+RIVIAN,R1T 22in Performance Dual Max,2023,Electric test,EPA
+RIVIAN,R1T 22in Performance Dual Max,2024,Electric test,EPA
+RIVIAN,R1T All-Terrain Performance Dual Max (20in),2025,Electric test,EPA
+RIVIAN,R1T All-Terrain Performance Dual Max (20in),2026,Electric test,EPA
+RIVIAN,R1T All-Terrain Performance Dual Max (20in),2027,Electric test,EPA
+RIVIAN,R1T All-Terrain Tri Max (20in),2025,Electric test,EPA
+RIVIAN,R1T All-Terrain Tri Max (20in),2026,Electric test,EPA
+RIVIAN,R1T All-Terrain Tri Max (20in),2027,Electric test,EPA
+RIVIAN,R1T Dual Standard (22in),2024,Electric test,EPA
+RIVIAN,R1T Performance Dual Large (20in),2025,Electric test,EPA
+RIVIAN,R1T Performance Dual Large (20in),2026,Electric test,EPA
+RIVIAN,R1T Performance Dual Large (20in),2027,Electric test,EPA
+RIVIAN,R1T Performance Dual Large (22in),2025,Electric test,EPA
+RIVIAN,R1T Performance Dual Large (22in),2026,Electric test,EPA
+RIVIAN,R1T Performance Dual Large (22in),2027,Electric test,EPA
+RIVIAN,R1T Performance Dual Max (22in),2025,Electric test,EPA
+RIVIAN,R1T Performance Dual Max (22in),2026,Electric test,EPA
+RIVIAN,R1T Performance Dual Max (22in),2027,Electric test,EPA
+RIVIAN,R2 (20in AT),2027,Electric test,EPA
+RIVIAN,R2 (21in),2027,Electric test,EPA
+ROLLS ROYCE,"Black Badge Spectre (22"" Wheels)",2024,Electric test,EPA
+ROLLS ROYCE,"Black Badge Spectre (22"" Wheels)",2025,Electric test,EPA
+ROLLS ROYCE,"Black Badge Spectre (22"" Wheels)",2026,Electric test,EPA
+ROLLS ROYCE,"Black Badge Spectre (22"" Wheels)",2027,Electric test,EPA
+ROLLS ROYCE,"Black Badge Spectre (23"" Wheels)",2027,Electric test,EPA
+ROLLS ROYCE,"Spectre (22"" Wheels)",2024,Electric test,EPA
+ROLLS ROYCE,"Spectre (22"" Wheels)",2025,Electric test,EPA
+ROLLS ROYCE,"Spectre (22"" Wheels)",2026,Electric test,EPA
+ROLLS ROYCE,"Spectre (23"" Wheels)",2024,Electric test,EPA
+ROLLS ROYCE,"Spectre (23"" Wheels)",2025,Electric test,EPA
+ROLLS ROYCE,"Spectre (23"" Wheels)",2026,Electric test,EPA
+SATURN,Aura Hybrid,2007,Hybrid,DOE
+SATURN,Aura Hybrid,2008,Hybrid,DOE
+SATURN,Aura Hybrid,2009,Hybrid,DOE
+SATURN,Vue Hybrid,2007,Hybrid,DOE
+SATURN,Vue Hybrid,2008,Hybrid,DOE
+SATURN,Vue Hybrid,2009,Hybrid,DOE
+SATURN,Vue Hybrid,2010,Hybrid,DOE
+SCION,iQ EV,2013,BEV,DOE
+SMART,EQ fortwo (convertible),2019,BEV,DOE
+SMART,EQ fortwo (coupe),2019,BEV,DOE
+SMART,fortwo electric drive cabriolet,2011,BEV,DOE
+SMART,fortwo electric drive convertible,2013,BEV,DOE
+SMART,fortwo electric drive convertible,2014,BEV,DOE
+SMART,fortwo electric drive convertible,2015,BEV,DOE
+SMART,fortwo electric drive convertible,2016,BEV,DOE
+SMART,fortwo electric drive convertible,2017,BEV,DOE
+SMART,fortwo electric drive convertible,2018,BEV,DOE
+SMART,fortwo electric drive coupe,2011,BEV,DOE
+SMART,fortwo electric drive coupe,2013,BEV,DOE
+SMART,fortwo electric drive coupe,2014,BEV,DOE
+SMART,fortwo electric drive coupe,2015,BEV,DOE
+SMART,fortwo electric drive coupe,2016,BEV,DOE
+SMART,fortwo electric drive coupe,2017,BEV,DOE
+SMART,fortwo electric drive coupe,2018,BEV,DOE
+SUBARU,Crosstrek Hybrid AWD,2019,PHEV,DOE
+SUBARU,SOLTERRA,2026,Electric test,EPA
+SUBARU,SOLTERRA,2027,Electric test,EPA
+SUBARU,SOLTERRA AWD,2023,Electric test,EPA
+SUBARU,SOLTERRA AWD,2024,Electric test,EPA
+SUBARU,SOLTERRA AWD,2025,Electric test,EPA
+SUBARU,SOLTERRA LIMITED/TOURING AWD,2023,Electric test,EPA
+SUBARU,SOLTERRA LIMITED/TOURING AWD,2024,Electric test,EPA
+SUBARU,SOLTERRA LIMITED/TOURING AWD,2025,Electric test,EPA
+SUBARU,TRAILSEEKER 20inch AWD,2026,Electric test,EPA
+SUBARU,TRAILSEEKER 20inch AWD,2027,Electric test,EPA
+SUBARU,TRAILSEEKER AWD,2026,Electric test,EPA
+SUBARU,TRAILSEEKER AWD,2027,Electric test,EPA
+SUBARU,UNCHARTED,2026,Electric test,EPA
+SUBARU,UNCHARTED,2027,Electric test,EPA
+SUBARU,UNCHARTED 20inch AWD,2026,Electric test,EPA
+SUBARU,UNCHARTED 20inch AWD,2027,Electric test,EPA
+SUBARU,UNCHARTED AWD,2026,Electric test,EPA
+SUBARU,UNCHARTED AWD,2027,Electric test,EPA
+SUBARU,XV Crosstrek Hybrid AWD,2014,Hybrid,DOE
+SUBARU,XV Crosstrek Hybrid AWD,2015,Hybrid,DOE
+SUBARU,XV Crosstrek Hybrid AWD,2016,Hybrid,DOE
+TESLA,100D,2019,Electric test,EPA
+TESLA,75D,2019,Electric test,EPA
+TESLA,Cybertruck AWD,2025,Electric test,EPA
+TESLA,Cybertruck AWD,2026,Electric test,EPA
+TESLA,Cybertruck AWD,2027,Electric test,EPA
+TESLA,Cybertruck Dual Motor AWD,2026,Electric test,EPA
+TESLA,Cybertruck Dual Motor AWD,2027,Electric test,EPA
+TESLA,Cybertruck Long Range,2025,Electric test,EPA
+TESLA,Cybertruck Long Range,2026,Electric test,EPA
+TESLA,Long Range,2019,Electric test,EPA
+TESLA,Long Range,2020,Electric test,EPA
+TESLA,Long Range AWD,2019,Electric test,EPA
+TESLA,Mid Range RWD,2019,Electric test,EPA
+TESLA,Mid Range RWD,2020,Electric test,EPA
+TESLA,Model 3,—,Verify variant,Search aid
+TESLA,Model 3 Long Range,2017,BEV,DOE
+TESLA,Model 3 Long Range,2018,BEV,DOE
+TESLA,Model 3 Long Range,2019,BEV,DOE
+TESLA,Model 3 Long Range AWD,2018,BEV,DOE
+TESLA,Model 3 Long Range AWD,2019,BEV,DOE
+TESLA,Model 3 Long Range AWD,2020,Electric test,EPA
+TESLA,Model 3 Long Range AWD,2021,Electric test,EPA
+TESLA,Model 3 Long Range AWD,2022,Electric test,EPA
+TESLA,Model 3 Long Range AWD,2023,Electric test,EPA
+TESLA,Model 3 Long Range AWD,2024,Electric test,EPA
+TESLA,Model 3 Long Range AWD Performance,2018,BEV,DOE
+TESLA,Model 3 Long Range AWD Performance,2019,BEV,DOE
+TESLA,"Model 3 Long Range AWD Performance (18"" Wheels)",2020,Electric test,EPA
+TESLA,"Model 3 Long Range AWD Performance (19"" Wheels)",2020,Electric test,EPA
+TESLA,"Model 3 Long Range AWD Performance (20"" Wheels)",2020,Electric test,EPA
+TESLA,Model 3 Long Range AWD-E,2024,Electric test,EPA
+TESLA,Model 3 Long Range AWD-E,2025,Electric test,EPA
+TESLA,Model 3 Long Range AWD-E,2026,Electric test,EPA
+TESLA,Model 3 Long Range AWD-E,2027,Electric test,EPA
+TESLA,Model 3 Long Range RWD,2024,Electric test,EPA
+TESLA,Model 3 Long Range RWD,2025,Electric test,EPA
+TESLA,Model 3 Long Range RWD,2026,Electric test,EPA
+TESLA,Model 3 Long Range RWD,2027,Electric test,EPA
+TESLA,Model 3 Long Range RWD-I,2025,Electric test,EPA
+TESLA,Model 3 Mid Range,2018,BEV,DOE
+TESLA,Model 3 Mid Range,2019,BEV,DOE
+TESLA,Model 3 Performance,2026,Electric test,EPA
+TESLA,Model 3 Performance AWD,2021,Electric test,EPA
+TESLA,Model 3 Performance AWD,2022,Electric test,EPA
+TESLA,Model 3 Performance AWD,2023,Electric test,EPA
+TESLA,Model 3 Performance AWD,2024,Electric test,EPA
+TESLA,Model 3 Performance AWD,2025,Electric test,EPA
+TESLA,Model 3 Performance AWD,2026,Electric test,EPA
+TESLA,Model 3 Performance AWD,2027,Electric test,EPA
+TESLA,Model 3 RWD,2022,Electric test,EPA
+TESLA,Model 3 RWD,2023,Electric test,EPA
+TESLA,Model 3 RWD,2024,Electric test,EPA
+TESLA,Model 3 Standard RWD (18in Wheels),2025,Electric test,EPA
+TESLA,Model 3 Standard RWD (18in Wheels),2026,Electric test,EPA
+TESLA,Model 3 Standard RWD (18in Wheels),2027,Electric test,EPA
+TESLA,Model 3 Standard RWD (19in Wheels),2025,Electric test,EPA
+TESLA,Model 3 Standard RWD (19in Wheels),2026,Electric test,EPA
+TESLA,Model 3 Standard RWD (19in Wheels),2027,Electric test,EPA
+TESLA,Model 3 Standard Range,2019,BEV,DOE
+TESLA,Model 3 Standard Range Plus,2019,BEV,DOE
+TESLA,Model 3 Standard Range Plus RWD,2020,Electric test,EPA
+TESLA,Model 3 Standard Range Plus RWD,2021,Electric test,EPA
+TESLA,Model 3 Standard Range RWD,2019,Electric test,EPA
+TESLA,Model 3 Standard Range RWD,2020,Electric test,EPA
+TESLA,Model S,2012,BEV,DOE
+TESLA,Model S (40 kW-hr battery pack),2013,BEV,DOE
+TESLA,Model S (60 kW-hr battery pack),2013,BEV,DOE
+TESLA,Model S (60 kW-hr battery pack),2014,BEV,DOE
+TESLA,Model S (60 kW-hr battery pack),2015,BEV,DOE
+TESLA,Model S (60 kW-hr battery pack),2016,BEV,DOE
+TESLA,Model S (60 kW-hr battery pack),2017,BEV,DOE
+TESLA,Model S (70 kW-hr battery pack),2016,BEV,DOE
+TESLA,Model S (75 kW-hr battery pack),2016,BEV,DOE
+TESLA,Model S (75 kW-hr battery pack),2017,BEV,DOE
+TESLA,Model S (85 kW-hr battery pack),2013,BEV,DOE
+TESLA,Model S (85 kW-hr battery pack),2014,BEV,DOE
+TESLA,Model S (85 kW-hr battery pack),2015,BEV,DOE
+TESLA,Model S (85 kW-hr battery pack),2016,BEV,DOE
+TESLA,Model S (90 kW-hr battery pack),2015,BEV,DOE
+TESLA,Model S (90 kW-hr battery pack),2016,BEV,DOE
+TESLA,Model S 100D,2018,BEV,DOE
+TESLA,Model S 100D,2019,BEV,DOE
+TESLA,Model S 75D,2018,BEV,DOE
+TESLA,Model S 75D,2019,BEV,DOE
+TESLA,Model S 75kWh,2018,BEV,DOE
+TESLA,Model S AWD (85 kW-hr battery pack),2014,BEV,DOE
+TESLA,Model S AWD - 100D,2017,BEV,DOE
+TESLA,Model S AWD - 60D,2016,BEV,DOE
+TESLA,Model S AWD - 60D,2017,BEV,DOE
+TESLA,Model S AWD - 70D,2015,BEV,DOE
+TESLA,Model S AWD - 70D,2016,BEV,DOE
+TESLA,Model S AWD - 75D,2016,BEV,DOE
+TESLA,Model S AWD - 75D,2017,BEV,DOE
+TESLA,Model S AWD - 85D,2015,BEV,DOE
+TESLA,Model S AWD - 85D,2016,BEV,DOE
+TESLA,Model S AWD - 90D,2015,BEV,DOE
+TESLA,Model S AWD - 90D,2016,BEV,DOE
+TESLA,Model S AWD - 90D,2017,BEV,DOE
+TESLA,Model S AWD - P100D,2016,BEV,DOE
+TESLA,Model S AWD - P100D,2017,BEV,DOE
+TESLA,Model S AWD - P85D,2015,BEV,DOE
+TESLA,Model S AWD - P85D,2016,BEV,DOE
+TESLA,Model S AWD - P90D,2015,BEV,DOE
+TESLA,Model S AWD - P90D,2016,BEV,DOE
+TESLA,Model S AWD - P90D,2017,BEV,DOE
+TESLA,Model S Long Range,2019,BEV,DOE
+TESLA,Model S Long Range,2019,Electric test,EPA
+TESLA,Model S Long Range,2020,Electric test,EPA
+TESLA,Model S Long Range,2021,Electric test,EPA
+TESLA,Model S Long Range,2022,Electric test,EPA
+TESLA,Model S Long Range,2023,Electric test,EPA
+TESLA,Model S Long Range,2024,Electric test,EPA
+TESLA,Model S Long Range,2025,Electric test,EPA
+TESLA,Model S Long Range,2026,Electric test,EPA
+TESLA,Model S Long Range Plus,2020,Electric test,EPA
+TESLA,Model S Long Range Plus,2021,Electric test,EPA
+TESLA,Model S P100D,2018,BEV,DOE
+TESLA,Model S P100D,2019,BEV,DOE
+TESLA,"Model S Performance (19"" Wheel)",2019,Electric test,EPA
+TESLA,"Model S Performance (19"" Wheel)",2020,Electric test,EPA
+TESLA,"Model S Performance (19"" Wheels)",2021,Electric test,EPA
+TESLA,Model S Performance (19in Wheels),2019,BEV,DOE
+TESLA,"Model S Performance (21"" Wheels)",2019,Electric test,EPA
+TESLA,"Model S Performance (21"" Wheels)",2020,Electric test,EPA
+TESLA,"Model S Performance (21"" Wheels)",2021,Electric test,EPA
+TESLA,Model S Performance (21in Wheels),2019,BEV,DOE
+TESLA,Model S Plaid,2026,Electric test,EPA
+TESLA,"Model S Plaid (19"" Wheels)",2021,Electric test,EPA
+TESLA,"Model S Plaid (19"" Wheels)",2022,Electric test,EPA
+TESLA,"Model S Plaid (19"" Wheels)",2023,Electric test,EPA
+TESLA,"Model S Plaid (19"" Wheels)",2024,Electric test,EPA
+TESLA,"Model S Plaid (19"" Wheels)",2025,Electric test,EPA
+TESLA,"Model S Plaid (21"" Wheels)",2021,Electric test,EPA
+TESLA,"Model S Plaid (21"" Wheels)",2022,Electric test,EPA
+TESLA,"Model S Plaid (21"" Wheels)",2023,Electric test,EPA
+TESLA,"Model S Plaid (21"" Wheels)",2024,Electric test,EPA
+TESLA,"Model S Plaid (21"" Wheels)",2025,Electric test,EPA
+TESLA,Model S Plaid (21in Wheels),2026,Electric test,EPA
+TESLA,Model S Standard Range,2019,BEV,DOE
+TESLA,Model S Standard Range,2019,Electric test,EPA
+TESLA,Model S Standard Range,2020,Electric test,EPA
+TESLA,Model X,2026,Electric test,EPA
+TESLA,Model X 100D,2018,BEV,DOE
+TESLA,Model X 100D,2019,BEV,DOE
+TESLA,Model X 75D,2018,BEV,DOE
+TESLA,Model X 75D,2019,BEV,DOE
+TESLA,Model X AWD - 100D,2017,BEV,DOE
+TESLA,Model X AWD - 60D,2016,BEV,DOE
+TESLA,Model X AWD - 60D,2017,BEV,DOE
+TESLA,Model X AWD - 75D,2016,BEV,DOE
+TESLA,Model X AWD - 75D,2017,BEV,DOE
+TESLA,Model X AWD - 90D,2016,BEV,DOE
+TESLA,Model X AWD - 90D,2017,BEV,DOE
+TESLA,Model X AWD - P100D,2016,BEV,DOE
+TESLA,Model X AWD - P100D,2017,BEV,DOE
+TESLA,Model X AWD - P90D,2016,BEV,DOE
+TESLA,Model X AWD - P90D,2017,BEV,DOE
+TESLA,Model X Long Range,2019,BEV,DOE
+TESLA,Model X Long Range,2019,Electric test,EPA
+TESLA,Model X Long Range,2020,Electric test,EPA
+TESLA,Model X Long Range,2021,Electric test,EPA
+TESLA,Model X Long Range,2022,Electric test,EPA
+TESLA,Model X Long Range,2023,Electric test,EPA
+TESLA,Model X Long Range,2024,Electric test,EPA
+TESLA,Model X Long Range,2025,Electric test,EPA
+TESLA,Model X Long Range Plus,2020,Electric test,EPA
+TESLA,Model X Long Range Plus,2021,Electric test,EPA
+TESLA,Model X P100D,2018,BEV,DOE
+TESLA,Model X P100D,2019,BEV,DOE
+TESLA,"Model X Performance (20"" Wheels)",2019,Electric test,EPA
+TESLA,"Model X Performance (20"" Wheels)",2020,Electric test,EPA
+TESLA,"Model X Performance (20"" Wheels)",2021,Electric test,EPA
+TESLA,"Model X Performance (22"" Wheels)",2019,Electric test,EPA
+TESLA,"Model X Performance (22"" Wheels)",2020,Electric test,EPA
+TESLA,"Model X Performance (22"" Wheels)",2021,Electric test,EPA
+TESLA,Model X Performance (22in Wheels),2019,BEV,DOE
+TESLA,Model X Plaid,2026,Electric test,EPA
+TESLA,"Model X Plaid (20"" Wheels)",2022,Electric test,EPA
+TESLA,"Model X Plaid (20"" Wheels)",2023,Electric test,EPA
+TESLA,"Model X Plaid (20"" Wheels)",2024,Electric test,EPA
+TESLA,"Model X Plaid (20"" Wheels)",2025,Electric test,EPA
+TESLA,"Model X Plaid (22"" Wheels)",2022,Electric test,EPA
+TESLA,"Model X Plaid (22"" Wheels)",2023,Electric test,EPA
+TESLA,"Model X Plaid (22"" Wheels)",2024,Electric test,EPA
+TESLA,"Model X Plaid (22"" Wheels)",2025,Electric test,EPA
+TESLA,Model X Standard Range,2019,Electric test,EPA
+TESLA,Model X Standard Range,2020,Electric test,EPA
+TESLA,Model Y,—,Verify variant,Search aid
+TESLA,Model Y AWD,2022,Electric test,EPA
+TESLA,Model Y AWD,2023,Electric test,EPA
+TESLA,Model Y All-Wheel Drive,2027,Electric test,EPA
+TESLA,Model Y L,2027,Electric test,EPA
+TESLA,Model Y L (20in Wheels),2027,Electric test,EPA
+TESLA,Model Y Long Range AWD,2020,Electric test,EPA
+TESLA,Model Y Long Range AWD,2021,Electric test,EPA
+TESLA,Model Y Long Range AWD,2022,Electric test,EPA
+TESLA,Model Y Long Range AWD,2023,Electric test,EPA
+TESLA,Model Y Long Range AWD,2024,Electric test,EPA
+TESLA,Model Y Long Range AWD,2025,Electric test,EPA
+TESLA,Model Y Long Range AWD,2026,Electric test,EPA
+TESLA,Model Y Long Range AWD,2027,Electric test,EPA
+TESLA,Model Y Long Range RWD,2024,Electric test,EPA
+TESLA,Model Y Long Range RWD,2025,Electric test,EPA
+TESLA,Model Y Long Range RWD,2026,Electric test,EPA
+TESLA,Model Y Long Range RWD,2027,Electric test,EPA
+TESLA,Model Y Performance,2026,Electric test,EPA
+TESLA,Model Y Performance,2027,Electric test,EPA
+TESLA,Model Y Performance AWD,2020,Electric test,EPA
+TESLA,Model Y Performance AWD,2021,Electric test,EPA
+TESLA,Model Y Performance AWD,2022,Electric test,EPA
+TESLA,Model Y Performance AWD,2023,Electric test,EPA
+TESLA,Model Y Performance AWD,2024,Electric test,EPA
+TESLA,Model Y Performance AWD,2025,Electric test,EPA
+TESLA,"Model Y Performance AWD (21"" Wheels)",2020,Electric test,EPA
+TESLA,Model Y RWD,2023,Electric test,EPA
+TESLA,Model Y RWD,2024,Electric test,EPA
+TESLA,Model Y Rear-Wheel Drive,2027,Electric test,EPA
+TESLA,Model Y Standard AWD,2026,Electric test,EPA
+TESLA,Model Y Standard AWD,2027,Electric test,EPA
+TESLA,"Model Y Standard RWD (18"" Wheel)",2026,Electric test,EPA
+TESLA,"Model Y Standard RWD (18"" Wheel)",2027,Electric test,EPA
+TESLA,"Model Y Standard RWD (19"" Wheel)",2026,Electric test,EPA
+TESLA,Model Y Standard Range RWD,2021,Electric test,EPA
+TESLA,Model Y Standard Range RWD,2022,Electric test,EPA
+TESLA,P100D,2019,Electric test,EPA
+TESLA,Standard Range Plus RWD,2019,Electric test,EPA
+TOYOTA,Avalon Hybrid,2013,Hybrid,DOE
+TOYOTA,Avalon Hybrid,2014,Hybrid,DOE
+TOYOTA,Avalon Hybrid,2015,Hybrid,DOE
+TOYOTA,Avalon Hybrid,2016,Hybrid,DOE
+TOYOTA,Avalon Hybrid,2017,Hybrid,DOE
+TOYOTA,Avalon Hybrid,2018,Hybrid,DOE
+TOYOTA,Avalon Hybrid,2019,Hybrid,DOE
+TOYOTA,Avalon Hybrid,2020,Hybrid,DOE
+TOYOTA,Avalon Hybrid XLE,2019,Hybrid,DOE
+TOYOTA,Avalon Hybrid XLE,2020,Hybrid,DOE
+TOYOTA,C-HR AWD,2026,Electric test,EPA
+TOYOTA,C-HR AWD,2027,Electric test,EPA
+TOYOTA,CAMRY HYBRID LE,2024,Hybrid,Trends
+TOYOTA,CAMRY HYBRID SE/XLE/XSE,2024,Hybrid,Trends
+TOYOTA,COROLLA CROSS HYBRID AWD,2024,Hybrid,Trends
+TOYOTA,COROLLA HYBRID,2024,Hybrid,Trends
+TOYOTA,COROLLA HYBRID AWD,2024,Hybrid,Trends
+TOYOTA,Camry Hybrid,2007,Hybrid,DOE
+TOYOTA,Camry Hybrid,2008,Hybrid,DOE
+TOYOTA,Camry Hybrid,2009,Hybrid,DOE
+TOYOTA,Camry Hybrid,2010,Hybrid,DOE
+TOYOTA,Camry Hybrid,2011,Hybrid,DOE
+TOYOTA,Camry Hybrid LE,2012,Hybrid,DOE
+TOYOTA,Camry Hybrid LE,2013,Hybrid,DOE
+TOYOTA,Camry Hybrid LE,2014,Hybrid,DOE
+TOYOTA,Camry Hybrid LE,2015,Hybrid,DOE
+TOYOTA,Camry Hybrid LE,2016,Hybrid,DOE
+TOYOTA,Camry Hybrid LE,2017,Hybrid,DOE
+TOYOTA,Camry Hybrid LE,2018,Hybrid,DOE
+TOYOTA,Camry Hybrid LE,2019,Hybrid,DOE
+TOYOTA,Camry Hybrid LE,2020,Hybrid,DOE
+TOYOTA,Camry Hybrid XLE,2012,Hybrid,DOE
+TOYOTA,Camry Hybrid XLE,2013,Hybrid,DOE
+TOYOTA,Camry Hybrid XLE/SE,2014,Hybrid,DOE
+TOYOTA,Camry Hybrid XLE/SE,2015,Hybrid,DOE
+TOYOTA,Camry Hybrid XLE/SE,2016,Hybrid,DOE
+TOYOTA,Camry Hybrid XLE/SE,2017,Hybrid,DOE
+TOYOTA,Camry Hybrid XLE/SE,2018,Hybrid,DOE
+TOYOTA,Camry Hybrid XLE/SE,2019,Hybrid,DOE
+TOYOTA,Camry Hybrid XLE/SE,2020,Hybrid,DOE
+TOYOTA,Corolla Hybrid,2020,Hybrid,DOE
+TOYOTA,Corolla Hybrid,—,Verify variant,Search aid
+TOYOTA,GRAND HIGHLANDER HYBRID,2024,Hybrid,Trends
+TOYOTA,GRAND HIGHLANDER HYBRID AWD,2024,Hybrid,Trends
+TOYOTA,HIGHLANDER HYBRID,2024,Hybrid,Trends
+TOYOTA,HIGHLANDER HYBRID AWD,2024,Hybrid,Trends
+TOYOTA,HIGHLANDER HYBRID AWD LTD/PLAT,2024,Hybrid,Trends
+TOYOTA,Highlander Hybrid 2WD,2006,Hybrid,DOE
+TOYOTA,Highlander Hybrid 2WD,2007,Hybrid,DOE
+TOYOTA,Highlander Hybrid 4WD,2006,Hybrid,DOE
+TOYOTA,Highlander Hybrid 4WD,2007,Hybrid,DOE
+TOYOTA,Highlander Hybrid 4WD,2008,Hybrid,DOE
+TOYOTA,Highlander Hybrid 4WD,2009,Hybrid,DOE
+TOYOTA,Highlander Hybrid 4WD,2010,Hybrid,DOE
+TOYOTA,Highlander Hybrid 4WD,2011,Hybrid,DOE
+TOYOTA,Highlander Hybrid 4WD,2012,Hybrid,DOE
+TOYOTA,Highlander Hybrid 4WD,2013,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD,2014,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD,2015,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD,2016,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD,2017,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD,2018,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD,2019,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD LE Plus,2014,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD LE Plus,2015,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD LE Plus,2016,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD LE Plus,2017,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD LE Plus,2018,Hybrid,DOE
+TOYOTA,Highlander Hybrid AWD LE Plus,2019,Hybrid,DOE
+TOYOTA,LAND CRUISER,2024,Hybrid,Trends
+TOYOTA,PRIUS,2024,Hybrid,Trends
+TOYOTA,PRIUS AWD,2024,Hybrid,Trends
+TOYOTA,PRIUS AWD XLE/LTD,2024,Hybrid,Trends
+TOYOTA,PRIUS PRIME,2019,Electric test,EPA
+TOYOTA,PRIUS PRIME,2020,Electric test,EPA
+TOYOTA,PRIUS PRIME,2024,Hybrid,Trends
+TOYOTA,PRIUS PRIME SE,2024,Hybrid,Trends
+TOYOTA,PRIUS XLE/LTD,2024,Hybrid,Trends
+TOYOTA,Prius,2001,Hybrid,DOE
+TOYOTA,Prius,2002,Hybrid,DOE
+TOYOTA,Prius,2003,Hybrid,DOE
+TOYOTA,Prius,2004,Hybrid,DOE
+TOYOTA,Prius,2005,Hybrid,DOE
+TOYOTA,Prius,2006,Hybrid,DOE
+TOYOTA,Prius,2007,Hybrid,DOE
+TOYOTA,Prius,2008,Hybrid,DOE
+TOYOTA,Prius,2009,Hybrid,DOE
+TOYOTA,Prius,2010,Hybrid,DOE
+TOYOTA,Prius,2011,Hybrid,DOE
+TOYOTA,Prius,2012,Hybrid,DOE
+TOYOTA,Prius,2013,Hybrid,DOE
+TOYOTA,Prius,2014,Hybrid,DOE
+TOYOTA,Prius,2015,Hybrid,DOE
+TOYOTA,Prius,2016,Hybrid,DOE
+TOYOTA,Prius,2017,Hybrid,DOE
+TOYOTA,Prius,2018,Hybrid,DOE
+TOYOTA,Prius,2019,Hybrid,DOE
+TOYOTA,Prius,2020,Hybrid,DOE
+TOYOTA,Prius AWD,2019,Hybrid,DOE
+TOYOTA,Prius AWD,2020,Hybrid,DOE
+TOYOTA,Prius Eco,2016,Hybrid,DOE
+TOYOTA,Prius Eco,2017,Hybrid,DOE
+TOYOTA,Prius Eco,2018,Hybrid,DOE
+TOYOTA,Prius Eco,2019,Hybrid,DOE
+TOYOTA,Prius Eco,2020,Hybrid,DOE
+TOYOTA,Prius Plug-in Hybrid,2012,PHEV,DOE
+TOYOTA,Prius Plug-in Hybrid,2013,PHEV,DOE
+TOYOTA,Prius Plug-in Hybrid,2014,PHEV,DOE
+TOYOTA,Prius Plug-in Hybrid,2015,PHEV,DOE
+TOYOTA,Prius Prime,2017,PHEV,DOE
+TOYOTA,Prius Prime,2018,PHEV,DOE
+TOYOTA,Prius Prime,2019,PHEV,DOE
+TOYOTA,Prius Prime,2020,PHEV,DOE
+TOYOTA,Prius c,2012,Hybrid,DOE
+TOYOTA,Prius c,2013,Hybrid,DOE
+TOYOTA,Prius c,2014,Hybrid,DOE
+TOYOTA,Prius c,2015,Hybrid,DOE
+TOYOTA,Prius c,2016,Hybrid,DOE
+TOYOTA,Prius c,2017,Hybrid,DOE
+TOYOTA,Prius c,2018,Hybrid,DOE
+TOYOTA,Prius c,2019,Hybrid,DOE
+TOYOTA,Prius c,2020,Hybrid,DOE
+TOYOTA,Prius v,2012,Hybrid,DOE
+TOYOTA,Prius v,2013,Hybrid,DOE
+TOYOTA,Prius v,2014,Hybrid,DOE
+TOYOTA,Prius v,2015,Hybrid,DOE
+TOYOTA,Prius v,2016,Hybrid,DOE
+TOYOTA,Prius v,2017,Hybrid,DOE
+TOYOTA,RAV4 EV,2000,BEV,DOE
+TOYOTA,RAV4 EV,2001,BEV,DOE
+TOYOTA,RAV4 EV,2002,BEV,DOE
+TOYOTA,RAV4 EV,2003,BEV,DOE
+TOYOTA,RAV4 EV,2012,BEV,DOE
+TOYOTA,RAV4 EV,2013,BEV,DOE
+TOYOTA,RAV4 EV,2014,BEV,DOE
+TOYOTA,RAV4 HYBRID AWD,2024,Hybrid,Trends
+TOYOTA,RAV4 HYBRID AWD WOODLAND EDITION,2024,Hybrid,Trends
+TOYOTA,RAV4 Hybrid AWD,2016,Hybrid,DOE
+TOYOTA,RAV4 Hybrid AWD,2017,Hybrid,DOE
+TOYOTA,RAV4 Hybrid AWD,2018,Hybrid,DOE
+TOYOTA,RAV4 Hybrid AWD,2019,Hybrid,DOE
+TOYOTA,RAV4 PRIME AWD,2024,Hybrid,Trends
+TOYOTA,SEQUOIA 2WD,2024,Hybrid,Trends
+TOYOTA,SEQUOIA 4WD,2024,Hybrid,Trends
+TOYOTA,SIENNA,2024,Hybrid,Trends
+TOYOTA,SIENNA AWD,2024,Hybrid,Trends
+TOYOTA,TACOMA HYBRID 4WD,2024,Hybrid,Trends
+TOYOTA,TOYOTA CROWN AWD,2024,Hybrid,Trends
+TOYOTA,TUNDRA 2WD,2024,Hybrid,Trends
+TOYOTA,TUNDRA 4WD,2024,Hybrid,Trends
+TOYOTA,TUNDRA 4WD PRO,2024,Hybrid,Trends
+TOYOTA,VENZA AWD,2024,Hybrid,Trends
+TOYOTA,bZ,2026,Electric test,EPA
+TOYOTA,bZ,2027,Electric test,EPA
+TOYOTA,bZ AWD,2026,Electric test,EPA
+TOYOTA,bZ AWD,2027,Electric test,EPA
+TOYOTA,bZ Limited,2026,Electric test,EPA
+TOYOTA,bZ Limited,2027,Electric test,EPA
+TOYOTA,bZ Limited AWD,2026,Electric test,EPA
+TOYOTA,bZ Limited AWD,2027,Electric test,EPA
+TOYOTA,bZ Woodland AWD 235/60R18,2026,Electric test,EPA
+TOYOTA,bZ Woodland AWD 235/60R18,2027,Electric test,EPA
+TOYOTA,bZ Woodland AWD 235/65R18,2026,Electric test,EPA
+TOYOTA,bZ Woodland AWD 235/65R18,2027,Electric test,EPA
+TOYOTA,bZ3,—,Verify variant,Search aid
+TOYOTA,bZ4X,2023,Electric test,EPA
+TOYOTA,bZ4X,2024,Electric test,EPA
+TOYOTA,bZ4X,2025,Electric test,EPA
+TOYOTA,bZ4X AWD,2023,Electric test,EPA
+TOYOTA,bZ4X AWD,2024,Electric test,EPA
+TOYOTA,bZ4X AWD,2025,Electric test,EPA
+TOYOTA,bZ4X LIMITED,2024,Electric test,EPA
+TOYOTA,bZ4X LIMITED,2025,Electric test,EPA
+TOYOTA,bZ4X Limited AWD,2023,Electric test,EPA
+TOYOTA,bZ4X Limited AWD,2024,Electric test,EPA
+TOYOTA,bZ4X Limited AWD,2025,Electric test,EPA
+VINFAST,VF 6 Plus,2025,Electric test,EPA
+VINFAST,VF 7 Plus,2027,Electric test,EPA
+VINFAST,VF 8 Eco,2023,Electric test,EPA
+VINFAST,VF 8 Eco,2024,Electric test,EPA
+VINFAST,VF 8 Eco,2025,Electric test,EPA
+VINFAST,VF 8 Eco,2027,Electric test,EPA
+VINFAST,VF 8 Eco City Edition,2023,Electric test,EPA
+VINFAST,VF 8 Plus,2023,Electric test,EPA
+VINFAST,VF 8 Plus,2024,Electric test,EPA
+VINFAST,VF 8 Plus,2025,Electric test,EPA
+VINFAST,VF 8 Plus,2027,Electric test,EPA
+VINFAST,VF 8 Plus City Edition,2023,Electric test,EPA
+VINFAST,VF 9 Eco,2024,Electric test,EPA
+VINFAST,VF 9 Eco,2025,Electric test,EPA
+VINFAST,VF 9 Plus,2024,Electric test,EPA
+VINFAST,VF 9 Plus,2025,Electric test,EPA
+VINFAST,VF 9 Plus,2027,Electric test,EPA
+VOLKSWAGEN,ID. Buzz,2025,Electric test,EPA
+VOLKSWAGEN,ID. Buzz,2026,Electric test,EPA
+VOLKSWAGEN,ID. Buzz 4Motion,2025,Electric test,EPA
+VOLKSWAGEN,ID. Buzz 4Motion,2026,Electric test,EPA
+VOLKSWAGEN,ID.4,2024,Electric test,EPA
+VOLKSWAGEN,ID.4,2025,Electric test,EPA
+VOLKSWAGEN,ID.4 AWD Pro,2021,Electric test,EPA
+VOLKSWAGEN,ID.4 AWD Pro,2022,Electric test,EPA
+VOLKSWAGEN,ID.4 AWD Pro,2024,Electric test,EPA
+VOLKSWAGEN,ID.4 AWD Pro,2025,Electric test,EPA
+VOLKSWAGEN,ID.4 AWD Pro,2026,Electric test,EPA
+VOLKSWAGEN,ID.4 AWD Pro S,2021,Electric test,EPA
+VOLKSWAGEN,ID.4 AWD Pro S,2022,Electric test,EPA
+VOLKSWAGEN,ID.4 AWD Pro S,2023,Electric test,EPA
+VOLKSWAGEN,ID.4 CROZZ,—,Verify variant,Search aid
+VOLKSWAGEN,ID.4 Pro,2021,Electric test,EPA
+VOLKSWAGEN,ID.4 Pro,2022,Electric test,EPA
+VOLKSWAGEN,ID.4 Pro,2024,Electric test,EPA
+VOLKSWAGEN,ID.4 Pro,2025,Electric test,EPA
+VOLKSWAGEN,ID.4 Pro,2026,Electric test,EPA
+VOLKSWAGEN,ID.4 Pro S,2022,Electric test,EPA
+VOLKSWAGEN,ID.4 Pro S,2023,Electric test,EPA
+VOLKSWAGEN,ID.4 S,2023,Electric test,EPA
+VOLKSWAGEN,ID.4 S,2024,Electric test,EPA
+VOLKSWAGEN,ID.4 S,2025,Electric test,EPA
+VOLKSWAGEN,ID.6,—,Verify variant,Search aid
+VOLKSWAGEN,Jetta Hybrid,2013,Hybrid,DOE
+VOLKSWAGEN,Jetta Hybrid,2014,Hybrid,DOE
+VOLKSWAGEN,Jetta Hybrid,2015,Hybrid,DOE
+VOLKSWAGEN,Jetta Hybrid,2016,Hybrid,DOE
+VOLKSWAGEN,Touareg Hybrid,2011,Hybrid,DOE
+VOLKSWAGEN,Touareg Hybrid,2012,Hybrid,DOE
+VOLKSWAGEN,Touareg Hybrid,2013,Hybrid,DOE
+VOLKSWAGEN,Touareg Hybrid,2014,Hybrid,DOE
+VOLKSWAGEN,Touareg Hybrid,2015,Hybrid,DOE
+VOLKSWAGEN,e-Golf,2015,BEV,DOE
+VOLKSWAGEN,e-Golf,2016,BEV,DOE
+VOLKSWAGEN,e-Golf,2017,BEV,DOE
+VOLKSWAGEN,e-Golf,2018,BEV,DOE
+VOLKSWAGEN,e-Golf,2019,BEV,DOE
+VOLKSWAGEN,e-Golf,2019,Electric test,EPA
+VOLKSWAGEN,e-Golf,2020,BEV,DOE
+VOLVO,C40 Recharge,2024,Electric test,EPA
+VOLVO,C40 Recharge Twin,2024,Electric test,EPA
+VOLVO,C40 Recharge twin,2022,Electric test,EPA
+VOLVO,C40 Recharge twin,2023,Electric test,EPA
+VOLVO,EC40,2025,Electric test,EPA
+VOLVO,EC40,2026,Electric test,EPA
+VOLVO,EC40 Twin,2025,Electric test,EPA
+VOLVO,EC40 Twin,2026,Electric test,EPA
+VOLVO,EX30 Cross Country (18 Inch wheels),2026,Electric test,EPA
+VOLVO,EX30 Cross Country (19 Inch wheels),2026,Electric test,EPA
+VOLVO,EX30 Single Motor extended range,2025,Electric test,EPA
+VOLVO,EX30 Single Motor extended range,2026,Electric test,EPA
+VOLVO,EX30 Single Motor extended range(18 Inch Wheel),2025,Electric test,EPA
+VOLVO,EX30 Twin Performance (19 Inch Wheels),2025,Electric test,EPA
+VOLVO,EX30 Twin Performance (19 Inch Wheels),2026,Electric test,EPA
+VOLVO,EX30 Twin Performance (20 Inch Wheels),2025,Electric test,EPA
+VOLVO,EX40,2025,Electric test,EPA
+VOLVO,EX40,2026,Electric test,EPA
+VOLVO,EX40 Twin,2025,Electric test,EPA
+VOLVO,EX40 Twin,2026,Electric test,EPA
+VOLVO,EX60 P10 AWD electric,2027,Electric test,EPA
+VOLVO,EX60 P6 electric,2027,Electric test,EPA
+VOLVO,EX90,2026,Electric test,EPA
+VOLVO,EX90,2027,Electric test,EPA
+VOLVO,EX90 Twin Motor,2026,Electric test,EPA
+VOLVO,EX90 Twin Motor,2027,Electric test,EPA
+VOLVO,EX90 Twin Motor (21 Inch Wheels),2025,Electric test,EPA
+VOLVO,Polestar 3 Rear motor,2026,Electric test,EPA
+VOLVO,S60 AWD PHEV,2019,PHEV,DOE
+VOLVO,S60 AWD PHEV,2020,PHEV,DOE
+VOLVO,S60 B5,2024,Hybrid,Trends
+VOLVO,S60 B5 AWD,2024,Hybrid,Trends
+VOLVO,S60 T8 AWD,2019,Electric test,EPA
+VOLVO,S60 T8 AWD Recharge,2024,Hybrid,Trends
+VOLVO,S90 AWD PHEV,2018,PHEV,DOE
+VOLVO,S90 AWD PHEV,2019,PHEV,DOE
+VOLVO,S90 AWD PHEV,2020,PHEV,DOE
+VOLVO,S90 B6 AWD,2024,Hybrid,Trends
+VOLVO,S90 T8 AWD,2019,Electric test,EPA
+VOLVO,S90 T8 AWD Recharge,2024,Hybrid,Trends
+VOLVO,V60 AWD PHEV,2020,PHEV,DOE
+VOLVO,V60 T8 AWD Recharge,2024,Hybrid,Trends
+VOLVO,V60CC B5 AWD,2024,Hybrid,Trends
+VOLVO,V90CC B6 AWD,2024,Hybrid,Trends
+VOLVO,XC40 B5 AWD,2024,Hybrid,Trends
+VOLVO,XC40 P8 AWD,2021,Electric test,EPA
+VOLVO,XC40 Recharge,2024,Electric test,EPA
+VOLVO,XC40 Recharge Twin,2024,Electric test,EPA
+VOLVO,XC40 Recharge twin,2022,Electric test,EPA
+VOLVO,XC40 Recharge twin,2023,Electric test,EPA
+VOLVO,XC60 AWD PHEV,2018,PHEV,DOE
+VOLVO,XC60 AWD PHEV,2019,PHEV,DOE
+VOLVO,XC60 AWD PHEV,2020,PHEV,DOE
+VOLVO,XC60 B5 AWD,2024,Hybrid,Trends
+VOLVO,XC60 T8 AWD,2019,Electric test,EPA
+VOLVO,XC60 T8 AWD Recharge,2024,Hybrid,Trends
+VOLVO,XC90 AWD PHEV,2016,PHEV,DOE
+VOLVO,XC90 AWD PHEV,2017,PHEV,DOE
+VOLVO,XC90 AWD PHEV,2018,PHEV,DOE
+VOLVO,XC90 AWD PHEV,2019,PHEV,DOE
+VOLVO,XC90 AWD PHEV,2020,PHEV,DOE
+VOLVO,XC90 B5 AWD,2024,Hybrid,Trends
+VOLVO,XC90 B6 AWD,2024,Hybrid,Trends
+VOLVO,XC90 T8 AWD,2019,Electric test,EPA
+VOLVO,XC90 T8 AWD Recharge,2024,Hybrid,Trends
+XPENG,G6,—,Verify variant,Search aid
+XPENG,G9,—,Verify variant,Search aid
+XPENG,P7,—,Verify variant,Search aid
+ZEEKR,001,—,Verify variant,Search aid
+ZEEKR,007,—,Verify variant,Search aid
+ZEEKR,7X,—,Verify variant,Search aid
+ZEEKR,RT,2026,Electric test,EPA
+ZEEKR,X,—,Verify variant,Search aid
