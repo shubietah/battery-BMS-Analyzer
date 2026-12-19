@@ -30,6 +30,7 @@ from ev_workshop import Workshop
 from home_ui import HomeUI
 from service_wizard import ServiceWizard
 from diagnose_ui import DiagnoseUI
+from host_battery_ui import HostBatteryUI
 import bms_obi as obi
 import bms_dyson as dyson
 import bms_profiles as profiles
@@ -53,7 +54,7 @@ VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]
 APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
 
 
-class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
+class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -164,6 +165,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         self._tab_cellscheck(info)
         self._tab_registers(info)
         self._profile_tab(info)
+        self._tab_host_battery(info)
         self._tab_monitor(charge)
         self._tab_service(lock)
         self._tab_reset(ctl)
@@ -192,7 +194,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
                 inner.insert(pos, page)
             inner.select(order[0])
         for group, order in ((connect, ("Adapter & wiring", "Connectors & pinouts", "Hardware firmware")),
-                             (info, ("Diagnosis", "Summary", "Cells", "Registers", "BMS profiles")),
+                             (info, ("Diagnosis", "Summary", "Cells", "Registers", "BMS profiles", "This laptop")),
                              (ctl, ("Cell replacement", "Lock & keys", "Reset")),
                              (test, ("Charge / discharge", "Calibrate")),
                              (files, ("Data flash files", "EEPROM & recover", "Bench", "Custom script")),
@@ -1861,7 +1863,7 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 20:
+        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 21:
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)
@@ -1878,6 +1880,42 @@ def main():
             if not page.winfo_ismapped() and not page.winfo_manager():
                 raise RuntimeError("Combined page did not open")
         app.open_laptop()
+        # This laptop: a fake OS reading that answers on the third try; the read must beep once and stop.
+        import host_battery as hb
+        host_calls, host_beeps = [], []
+        def fake_host():
+            host_calls.append(True)
+            if len(host_calls) < 3:
+                return []
+            b = hb.blank("BAT0", "self-test")
+            b.update(design_capacity=57000, full_capacity=45600, cap_unit="mWh", voltage_mv=12100, cycles=212)
+            return [hb.derive(b)]
+        app.host_reader = fake_host
+        app._notify_found, beep = (lambda: host_beeps.append(True)), app._notify_found
+        app.auto_job.set(False)
+        import host_battery_ui
+        host_battery_ui.RETRY_S = 0.05
+        app.host_read()
+        deadline = time.time() + 10
+        while app.host_running and time.time() < deadline:
+            root.update()
+            time.sleep(0.01)
+        calls = len(host_calls)
+        time.sleep(0.2)
+        root.update()
+        if (host_beeps != [True] or len(host_calls) != 3 or calls != 3
+                or app.host_fields["health"].cget("text") != "80.0 %" or app.host_fields["cycles"].cget("text") != "212"):
+            raise RuntimeError("Laptop battery read failed: calls=%d beeps=%d" % (len(host_calls), len(host_beeps)))
+        app._notify_found = beep
+        try:   # the real OS reader must run without errors (CI runners have no battery, so it may find none)
+            hb.read_windows_ioctl() if os.name == "nt" else hb.read_linux()
+        except OSError:
+            pass
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            out = app.host_extract(Path(tmp) / "extract")
+            if not (out / "README.txt").is_file() or not (out / "battery-report.json").is_file():
+                raise RuntimeError("Laptop battery extraction failed")
         app.auto_job.set(False)          # the self-test must not write into the user's Documents
         if app.run_diagnosis()["verdict"] != "Pack reads OK" or app.adapter.writes:
             raise RuntimeError("Diagnosis failed")
