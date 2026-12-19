@@ -22,7 +22,7 @@ Experimental desktop release. Physical adapters and battery packs have not been 
 * **Wiring guides** for USB-serial (V11/V15 read), PICkit (V6/V7/V8) and SWD (V10/V11/V15).
 * **One read rule for every battery**: keep trying until the pack answers, beep once, stop and show the reading. SBS Find battery now stops after one full read (Registers → Continuous still polls live), and Makita Read LXT retries until the pack is seated.
 * **ESP32 power board** (Charge & test → Charge / discharge, Transport = esp32, experimental): a low-cost alternative to SCPI instruments. A second ESP32-C3 with its own image switches a current-limited CC/CV charger and a discharge load. It never raises charge current and never touches the gauge, and trips everything off on over-current (also in hardware), over- and under-voltage, reverse current, temperature, sensor faults or a lost link. Parts, wiring and first tests in docs/ESP32-POWER.md.
-* **EV Workshop** mode with pack analysis, read-only interfaces and repair verification guides (docs/EV-Workshop).
+* **EV Workshop** is on hold and hidden in this release. Its code is included but its menu switch is not shown.
 * **Releases** are now published as the latest release rather than a pre-release.
 
 ## Validation (1.3.0)

@@ -8,7 +8,7 @@ Windows users can run the single executable from [Releases](../../releases) with
 
 ## EV Workshop
 
-Select **EV BMS Analyzer** in the top bar to switch to the [22-tool main menu](docs/EV-Workshop/README.md#main-menu). The existing **BMS Analyzer** opens by default. Stop and disconnect any pack session first. This feature is in source and requires a build containing the change.
+**On hold:** EV Workshop is hidden in 1.3.0 (`SHOW_EV_WORKSHOP = False` in `src/bms_app.py`); the code stays in the app. With it set to True, select **EV BMS Analyzer** in the top bar to switch to the [22-tool main menu](docs/EV-Workshop/README.md#main-menu). The existing **BMS Analyzer** opens by default. Stop and disconnect any pack session first. This feature is in source and requires a build containing the change.
 
 [Workshop manual and screenshots](docs/EV-Workshop/README.md) · [Interfaces and captures](docs/EV-Workshop/INTERFACES.md) · [Repair decision guide](docs/EV-Workshop/REPAIR.md) · [Supplementary engineering requirements](docs/EV-Workshop/REQUIREMENTS.md) · [Sources and coverage](docs/EV-Workshop/SOURCES.md)
 

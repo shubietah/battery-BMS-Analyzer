@@ -51,6 +51,10 @@ import hw_adapters
 from bms_keystore import KeyStore, default_path
 import bms_keysfile as keysfile
 
+# EV Workshop is on hold: its code stays in the app (and in the self-test), but the
+# "EV BMS Analyzer" switch is not shown. Set True to bring the switch back.
+SHOW_EV_WORKSHOP = False
+
 VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "VERSION"
 APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
 
@@ -113,11 +117,12 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         header.pack(fill="x")
         self.mode_buttons = []
         self.ev = None
-        for i, name in enumerate(("BMS Analyzer", "EV BMS Analyzer")):
-            btn = ttk.Button(header, text=name, command=lambda n=i: self.switch_mode(n))
-            btn.pack(side="left", padx=(10 if i else 0, 0))
-            self.mode_buttons.append(btn)
-        self.mode_buttons[0].configure(style="Accent.TButton")
+        if SHOW_EV_WORKSHOP:
+            for i, name in enumerate(("BMS Analyzer", "EV BMS Analyzer")):
+                btn = ttk.Button(header, text=name, command=lambda n=i: self.switch_mode(n))
+                btn.pack(side="left", padx=(10 if i else 0, 0))
+                self.mode_buttons.append(btn)
+            self.mode_buttons[0].configure(style="Accent.TButton")
         self.legacy_tools = tk.Frame(header, bg=ink)
         self.legacy_tools.pack(side="right")
         tk.Label(header,text=APP.split()[-1],bg=ink,fg="#cde3f1").pack(side="right")
