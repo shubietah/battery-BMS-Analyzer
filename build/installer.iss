@@ -3,7 +3,7 @@
 
 [Setup]
 AppName=battery-BMS-Analyzer
-AppVersion=1.1.1
+AppVersion=1.1.2
 AppPublisher=Shubietah
 AppCopyright=Copyright (C) 2026 Shubietah
 VersionInfoCopyright=Copyright (C) 2026 Shubietah

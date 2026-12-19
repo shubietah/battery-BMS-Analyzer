@@ -11,6 +11,7 @@ Safety rules (enforced in bms_core / bms_service): writes only to ManufacturerAc
 command values only; the key store starts empty and is the user's own; charge/discharge is monitor+log only.
 """
 import csv
+from pathlib import Path
 import os
 import sys
 import threading
@@ -39,7 +40,8 @@ import hw_firmware as hwfw
 from bms_keystore import KeyStore, default_path
 import bms_keysfile as keysfile
 
-APP = "battery-BMS-Analyzer"
+VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "VERSION"
+APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
 
 
 class App(ProfileUI, EEPROMUI, Workbench):
@@ -800,6 +802,11 @@ class App(ProfileUI, EEPROMUI, Workbench):
             return messagebox.showwarning(APP, reason or "Detect and select a connected serial port.")
         if target != "Makita OBI" and board not in (self.fw_man or {}).get("boards", {}):
             return messagebox.showwarning(APP, "No SMBus bridge image for this board in this build.")
+        if board == "esp32c3" and target == "SMBus bridge":
+            if not messagebox.askyesno(APP, "Experimental ESP32-C3 bridge for 4 MB flash and native USB CDC. "
+                                       "Confirm the exact chip, flash size and native USB port. "
+                                       "The merged image replaces the bootloader and partition table. Continue?"):
+                return
         baud = 57600 if board == "uno" and self.old_nano.get() else None
         if not messagebox.askyesno(APP, "Replace adapter firmware with %s on %s, %s?\n"
                                    "Confirm exact board and bootloader, pack disconnected and all other tools closed. "
@@ -1581,7 +1588,11 @@ def main():
         root.update()
         if not pinout.load_pinouts() or not app.fw_man:
             raise RuntimeError("Missing bundled data")
+        if APP not in root.title():
+            raise RuntimeError("Missing desktop version")
         hwfw.verify_image(app.fw_man, "uno")
+        if getattr(sys, "frozen", False) or "esp32c3" in app.fw_man["boards"]:
+            hwfw.verify_image(app.fw_man, "esp32c3")
         for board in obi.IMAGES:
             obi.image(board)
         app.connect()

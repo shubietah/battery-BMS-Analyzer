@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.1.1
+# Shubietah Battery BMS Analyzer 1.1.2
 
 Experimental desktop release. Physical adapters and battery packs have not been validated.
 

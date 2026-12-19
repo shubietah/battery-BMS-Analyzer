@@ -16,7 +16,7 @@ static int smb_read_word(uint8_t cmd, uint16_t *w) {
     Wire.beginTransmission(BRIDGE_SBS_ADDR);
     Wire.write(cmd);
     if (Wire.endTransmission(false) != 0) return -1;
-    if (Wire.requestFrom((int)BRIDGE_SBS_ADDR, 2) != 2) return -1;
+    if (Wire.requestFrom((uint8_t)BRIDGE_SBS_ADDR, (size_t)2) != 2) return -1;
     uint8_t lo = Wire.read(), hi = Wire.read();
     *w = ((uint16_t)hi << 8) | lo;
     return 0;
@@ -25,10 +25,10 @@ static int smb_read_block(uint8_t cmd, uint8_t *buf, uint8_t *len) {
     Wire.beginTransmission(BRIDGE_SBS_ADDR);
     Wire.write(cmd);
     if (Wire.endTransmission(false) != 0) return -1;
-    if (Wire.requestFrom((int)BRIDGE_SBS_ADDR, 1 + BRIDGE_BLOCK_MAX) < 1) return -1;
+    if (Wire.requestFrom((uint8_t)BRIDGE_SBS_ADDR, (size_t)(1 + BRIDGE_BLOCK_MAX)) < 1) return -1;
     uint8_t n = Wire.read();
-    if (n > BRIDGE_BLOCK_MAX) return -1;
-    for (uint8_t i = 0; i < n && Wire.available(); i++) buf[i] = Wire.read();
+    if (n > BRIDGE_BLOCK_MAX || Wire.available() < n) return -1;
+    for (uint8_t i = 0; i < n; i++) buf[i] = Wire.read();
     *len = n;
     return 0;
 }
@@ -51,3 +51,4 @@ void setup() {
 void loop() {
     while (Serial.available()) bridge_feed(&HAL, (char)Serial.read());
 }
+
