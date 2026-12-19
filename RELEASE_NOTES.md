@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.1.1
+# Shubietah Battery BMS Analyzer 1.1.2
 
 Experimental desktop release. Physical adapters and battery packs have not been validated.
 
@@ -9,7 +9,16 @@ Experimental desktop release. Physical adapters and battery packs have not been 
 * **SHA256SUMS.txt** — Compare with the SHA-256 of the downloaded file.
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
+* **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
 ## What changed
+
+* Versioned desktop with a new SBS dashboard, single or continuous reads, pack identity, cell spread and health estimate.
+* USB setup for Windows and Linux with inventory, vendor links, platform instructions and an optional Linux CP2112 access rule. Vendor driver installation is separate.
+* Nine wiring diagrams and a laptop connector viewer. Community pinouts are unverified. Confirm the part and viewing direction independently.
+* ESP32-C3 SMBus bridge included alongside Makita OBI. Select Makita to preselect OBI firmware. Always check the exact board and disconnect the pack before flashing.
+
+## Existing features
 
 * The shared Controller menu updates Battery Info, Device Control and Reset for 34 choices. Confirm any SBS name suggestion against the board. Compare consecutive captures from the same source and save the report before switching. Hardware capabilities vary by profile.
 * Tools → Hardware firmware includes both SMBus and Makita OBI images for the ATmega328P Uno R3. Disconnect the pack first. Uno R4 is unsupported.

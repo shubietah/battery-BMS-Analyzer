@@ -2,9 +2,17 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.1.1
+### Portable desktop 1.1.2
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Help → Hardware drivers**. Start with the simulator. See [release notes](RELEASE_NOTES.md).
+
+### Desktop overview
+
+**Battery Info → Summary** shows a single SBS reading or repeated snapshots with charge, estimated health, cells, identity and flags. Registers holds raw values and CSV export. Makita and offline controllers use BMS profiles.
+
+**USB setup** shows platform instructions and USB inventory. Windows opens Device Manager or Windows Update on request. Linux users may export a CP2112 desktop access rule. Vendor drivers are installed separately.
+
+**Wiring** includes nine offline signal maps. **Laptop connectors** shows common SMBus signals and numbered community records. Confirm pin 1 and the exact pack independently. Mirror view changes the drawing only.
 
 ### New profiles and adapter firmware
 
@@ -237,8 +245,7 @@ tests/      test_bms.py
 * **Needs real hardware to bench-verify (not verified in this environment):** CP2112 / USB-ISS / DIY / EV2400 drivers
   on a real pack; running the Uno image on a real Uno; the OperationStatus security-bit layout on your gauge; per-cell
   reads (cells at `0x3C–0x3F` are manufacturer-specific; DIY v3+ and experimental EV2400 support general block reads. CP2112 supports fixed status blocks only); exact SCPI strings for your PSU/load.
-* **Not built here:** the SMBus ESP32-C3 firmware image (source included; no ESP32 toolchain in the build environment),
-  and signed installers. The release packages are unsigned.
+* Release CI builds the native USB ESP32-C3 SMBus image using Arduino-ESP32 3.2.1. Both portable apps include it. Local source builds must compile it separately. Releases are unsigned.
 
 ## Tests
 

@@ -1,38 +1,13 @@
 from pathlib import Path
-import webbrowser
+from usb_guide import USBHelp
 from tkinter import ttk, simpledialog, filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 import bench_extra as extra
 import bms_profiles as profiles
 from bms_adapters import SimAdapter
 
-LINKS = [
-    ("CP2112", "Windows HID • CP210x serial drivers do not apply", "https://www.silabs.com/interface/usb-bridges/classic/device.cp2112"),
-    ("TI EV2400", "See SLUC291 for legacy software and driver requirements", "https://www.ti.com/tool/EV2400"),
-    ("TI bqStudio", "Manufacturer configuration and service tools", "https://www.ti.com/tool/BQSTUDIO"),
-    ("Arduino", "Uno and Nano USB detection", "https://support.arduino.cc/hc/en-us/articles/4412955149586-If-your-board-is-not-detected-by-Arduino-IDE"),
-    ("CH340 / CH341", "WCH USB serial driver for compatible boards", "https://www.wch-ic.com/downloads/CH341SER_EXE.html"),
-    ("FTDI", "Virtual COM port drivers", "https://ftdichip.com/drivers/vcp-drivers/"),
-    ("ESP32-C3", "Espressif USB driver instructions", "https://docs.espressif.com/projects/esp-techpedia/en/latest/esp-friends/get-started/try-firmware/try-firmware-usb-driver.html"),
-    ("TI USB-to-GPIO2", "Vendor software • HID inventory only in this app", "https://www.ti.com/tool/USB-TO-GPIO2"),
-]
 
-
-class Workbench:
-    def _tab_drivers(self, nb):
-        frame = ttk.Frame(nb,padding=10)
-        nb.add(frame,text="Hardware drivers")
-        ttk.Label(frame, text="Open the manufacturer page for the exact USB hardware. "
-                  "Drivers are installed separately when required. No download runs automatically.",wraplength=770).pack(anchor="w")
-        for title,note,url in LINKS:
-            row = ttk.Frame(frame)
-            row.pack(fill="x", pady=2)
-            ttk.Button(row,text=title,width=22,command=lambda u=url:webbrowser.open(u)).pack(side="left")
-            ttk.Label(row,text=note).pack(side="left",padx=6)
-        ttk.Label(frame,text="EV2400 legacy BQ80xRW requires a matching 32-bit Windows host. "
-                  "Use only the documented service ground, data and clock on verified SBS fixtures. "
-                  "Leave adapter power disconnected. Never assume a pack pinout.",wraplength=760).pack(anchor="w",pady=6)
-
+class Workbench(USBHelp):
     def _tab_measure(self, nb):
         f = ttk.Frame(nb,padding=8)
         nb.add(f,text="Bench")

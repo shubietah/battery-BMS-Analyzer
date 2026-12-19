@@ -126,5 +126,42 @@ class Bench(unittest.TestCase):
             tools.reseal(a,"BQ2083",True)
 
 
+class DashboardTests(unittest.TestCase):
+    def test_snapshot_read_only(self):
+        import bms_sbs as sbs
+        from pack_view import values, SimAdapter
+        pack = SimAdapter()
+        data = values(sbs.read_all(pack))
+        self.assertEqual(data["Voltage"], "15.950 V")
+        self.assertEqual(data["spread"], "9 mV")
+        self.assertEqual(data["health"], "100.0 %")
+        self.assertEqual(pack.writes, [])
+
+    def test_missing_and_signed(self):
+        import bms_sbs as sbs
+        from pack_view import values, SimAdapter
+        pack = SimAdapter()
+        pack.DEMO = dict.fromkeys(pack.DEMO, 65535)
+        data = values(sbs.read_all(pack))
+        self.assertEqual(data["Current"], "-1 mA")
+        for k in ("Voltage", "health", "RelativeStateOfCharge", "spread"):
+            self.assertNotIn(k, data)
+
+    def test_capacity_mode(self):
+        import bms_sbs as sbs
+        from pack_view import values, SimAdapter
+        pack = SimAdapter()
+        pack.DEMO = {**pack.DEMO, 3:32768}
+        self.assertIn("10 mWh", values(sbs.read_all(pack))["RemainingCapacity"])
+
+    def test_help(self):
+        from usb_guide import GUIDE, WIRING, RULE
+        self.assertTrue(all(v[-1].startswith("https://") for v in GUIDE.values()))
+        self.assertEqual(WIRING["ESP32-C3 • SMBus"][2], ("GPIO8", "GPIO9", "GND"))
+        self.assertEqual(WIRING["ESP32-C3 • Makita OBI"][2], ("GPIO1", "GPIO0", "GND"))
+        self.assertNotIn("0666",RULE)
+        self.assertIn("ea90",RULE)
+
+
 if __name__=="__main__":
     unittest.main()

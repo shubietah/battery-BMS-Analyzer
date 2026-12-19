@@ -11,6 +11,7 @@ Safety rules (enforced in bms_core / bms_service): writes only to ManufacturerAc
 command values only; the key store starts empty and is the user's own; charge/discharge is monitor+log only.
 """
 import csv
+from pathlib import Path
 import os
 import sys
 import threading
@@ -20,6 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bms_core as core
+from pack_view import PackView
 from profile_ui import ProfileUI
 from eeprom_ui import EEPROMUI
 from workbench_ui import Workbench
@@ -39,10 +41,11 @@ import hw_firmware as hwfw
 from bms_keystore import KeyStore, default_path
 import bms_keysfile as keysfile
 
-APP = "battery-BMS-Analyzer"
+VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "VERSION"
+APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
 
 
-class App(ProfileUI, EEPROMUI, Workbench):
+class App(PackView, ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -64,8 +67,40 @@ class App(ProfileUI, EEPROMUI, Workbench):
         self.keys_entries, self.keys_errors = keysfile.load(self.keys_path)
         self.save_target = tk.StringVar(value=self.SAVE_INI)
         root.title(APP + "  —  " + diagnostics.COPYRIGHT)
-        root.geometry("860x620")
+        root.geometry("%dx%d" % (min(1090,root.winfo_screenwidth()-30),min(770,root.winfo_screenheight()-85)))
+        self._theme()
         self._build()
+
+    def _theme(self):
+        style = ttk.Style(self.root)
+        style.theme_use("clam")
+        bg, ink, teal = "#f1f6f9", "#16334a", "#006c67"
+        self.root.configure(background=bg)
+        self.root.option_add("*Text.background", "white")
+        self.root.option_add("*Text.foreground", ink)
+        self.root.option_add("*Text.relief", "flat")
+        style.configure(".", background=bg, foreground=ink, bordercolor="#cbd9e3",
+                        lightcolor=bg, darkcolor=bg, focuscolor="#14958c")
+        style.configure("Heading.TLabel",foreground=ink,font=("TkDefaultFont",12,"bold"))
+        style.configure("TButton",padding=(6,4),background="white",lightcolor="white",darkcolor="white")
+        style.map("TButton",background=[("pressed","#b8d7df"),("active","#d9eeef")])
+        style.configure("Accent.TButton",background=teal,foreground="white",bordercolor=teal,
+                        lightcolor=teal,darkcolor=teal)
+        style.map("Accent.TButton",background=[("pressed","#06433f"),("active","#085650")],
+                  foreground=[("disabled","#bcd4d3"),("!disabled","white")])
+        style.configure("TNotebook.Tab",padding=(8,5),background="#e2ebf2")
+        style.map("TNotebook.Tab",background=[("selected",teal),("active","#d5e9ea")],
+                  foreground=[("selected","white"),("!selected",ink)])
+        style.configure("Treeview",background="white",fieldbackground="white",rowheight=25)
+        style.configure("Treeview.Heading",background="#dce8f0",padding=5,foreground=ink)
+        style.map("Treeview",background=[("selected",teal)],foreground=[("selected","white")])
+        style.map("TCombobox",fieldbackground=[("readonly","white")],
+                  selectbackground=[("readonly","white")],selectforeground=[("readonly",ink)])
+        self.header = header = tk.Frame(self.root,bg=ink,padx=12,pady=7)
+        header.pack(fill="x")
+        tk.Label(header,text="SHUBIETAH",bg=ink,fg="#68e4ce",font=("TkDefaultFont",10,"bold")).pack(side="left")
+        tk.Label(header,text="Battery BMS Analyzer",bg=ink,fg="white",font=("TkDefaultFont",13,"bold")).pack(side="left",padx=14)
+        tk.Label(header,text=APP.split()[-1],bg=ink,fg="#cde3f1").pack(side="right")
 
     # ---- shared top bar ----
     def _build(self):
@@ -77,14 +112,15 @@ class App(ProfileUI, EEPROMUI, Workbench):
         cb.set("sim — Simulated pack (no hardware)")
         cb.pack(side="left", padx=4)
         self._adapter_cb = cb
-        ttk.Button(top, text="Connect", command=self.connect).pack(side="left", padx=2)
+        ttk.Button(top, text="Connect", style="Accent.TButton", command=self.connect).pack(side="left", padx=2)
         ttk.Button(top, text="Disconnect", command=self.disconnect).pack(side="left", padx=2)
         self.status = ttk.Label(top, text="not connected", foreground="#b45309")
         self.status.pack(side="left", padx=10)
 
-        ttk.Checkbutton(top, variable=self.accepted, text="I am authorised to service this pack").pack(side="right")
+        self.status.configure(width=32,anchor="w")
 
         self._controller_bar()
+        ttk.Checkbutton(self.controller.master, variable=self.accepted, text="Authorised for this pack").pack(side="right")
         nb = ttk.Notebook(self.root)
         nb.pack(fill="both", expand=True, padx=6, pady=4)
         self.main_nb = nb
@@ -104,7 +140,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
         self._tab_script(test)
         self._tab_monitor(test)
         self._tab_reset(nb)
-        tl = self._nested(nb, "Tools")
+        self.tool_tabs = tl = self._nested(nb, "Tools")
         self._tab_recover(tl)
         self._tab_eeprom(tl)
         self._tab_measure(tl)
@@ -115,7 +151,10 @@ class App(ProfileUI, EEPROMUI, Workbench):
         hp = self._nested(nb, "Help")
         self._tab_about(hp)
         self._tab_drivers(hp)
+        self._laptop_tab(hp)
         self._tab_help(hp)
+        for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
+            ttk.Button(self.header, text=label, command=lambda p=page: (nb.select(hp), hp.select(p))).pack(side="right",padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
 
@@ -158,6 +197,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
         self.clear_profile()
         if hasattr(self, "reset_txt"):
             self.clear_faults()
+        self.reset_sample()
         self.stop_monitor()
         if getattr(self, "scpi_test", None):
             self.scpi_test.stop()
@@ -190,30 +230,6 @@ class App(ProfileUI, EEPROMUI, Workbench):
         t.pack(fill="both", expand=True)
         ttk.Checkbutton(f, variable=self.accepted,
                         text="I am authorised to service this pack and I accept the above.").pack(anchor="w", pady=6)
-
-    # ---- Read / Health ----
-    def _tab_read(self, nb):
-        f = ttk.Frame(nb, padding=8)
-        nb.add(f, text="Summary")
-        ttk.Button(f, text="Read pack (read-only)", command=self.do_read).pack(anchor="w")
-        cols = ("field", "value", "unit", "raw")
-        self.read_tv = ttk.Treeview(f, columns=cols, show="headings", height=14)
-        for c, w in zip(cols, (220, 120, 80, 90)):
-            self.read_tv.heading(c, text=c.title())
-            self.read_tv.column(c, width=w, anchor="w")
-        self.read_tv.pack(fill="both", expand=True, pady=6)
-        ttk.Label(f, text="Read-only. Read the pack more than once and compare before trusting it.",
-                  foreground="#6b7280").pack(anchor="w")
-
-    def do_read(self):
-        if not self._need_adapter():
-            return
-        for i in self.read_tv.get_children():
-            self.read_tv.delete(i)
-        for r in svc.read_health(self.adapter):
-            val = r["value"] if r["ok"] else "read error"
-            raw = ("0x%04X" % r["raw"]) if r.get("raw") is not None else ""
-            self.read_tv.insert("", "end", values=(r["label"], val, r["unit"], raw))
 
     # ---- Balance ----
     def _tab_balance(self, nb):
@@ -800,7 +816,16 @@ class App(ProfileUI, EEPROMUI, Workbench):
             return messagebox.showwarning(APP, reason or "Detect and select a connected serial port.")
         if target != "Makita OBI" and board not in (self.fw_man or {}).get("boards", {}):
             return messagebox.showwarning(APP, "No SMBus bridge image for this board in this build.")
+        if board == "esp32c3" and target == "SMBus bridge":
+            if not messagebox.askyesno(APP, "Experimental ESP32-C3 bridge for 4 MB flash and native USB CDC. "
+                                       "Confirm the exact chip, flash size and native USB port. "
+                                       "The merged image replaces the bootloader and partition table. Continue?"):
+                return
         baud = 57600 if board == "uno" and self.old_nano.get() else None
+        if (self.profile.get() == profiles.MAKITA) != (target == "Makita OBI"):
+            if not messagebox.askyesno(APP, "Firmware and selected controller use different protocols. "
+                                       "Only continue if preparing an adapter for another pack. Proceed?"):
+                return
         if not messagebox.askyesno(APP, "Replace adapter firmware with %s on %s, %s?\n"
                                    "Confirm exact board and bootloader, pack disconnected and all other tools closed. "
                                    "Existing adapter firmware will be overwritten." % (target, hwfw.BOARD_NAMES[board], port)):
@@ -1013,11 +1038,15 @@ class App(ProfileUI, EEPROMUI, Workbench):
     # ---- Battery Info > Registers (every SBS register, flag grids, export) ----
     def _tab_registers(self, nb):
         f = ttk.Frame(nb, padding=8)
+        self.register_page = f
         nb.add(f, text="Registers")
         bar = ttk.Frame(f)
         bar.pack(fill="x")
         ttk.Button(bar, text="Read all once", command=self.reg_once).pack(side="left", padx=2)
         self.reg_cont = tk.BooleanVar(value=False)
+        self.reg_generation = 0
+        self.reg_cont.trace_add("write", lambda *_: self.live_btn.config(
+            text="Stop reading" if self.reg_cont.get() else "Start reading"))
         ttk.Checkbutton(bar, variable=self.reg_cont, text="Continuous (every", command=self.reg_toggle).pack(side="left", padx=2)
         self.reg_every = ttk.Entry(bar, width=4)
         self.reg_every.insert(0, "3")
@@ -1043,34 +1072,47 @@ class App(ProfileUI, EEPROMUI, Workbench):
         self.reg_rows = []
         self.reg_busy = False
 
+    def reset_sample(self):
+        self.reg_generation += 1
+        self.reg_cont.set(False)
+        self._reg_draw([])
+
     def reg_once(self):
-        if not self._need_adapter():
+        if self.offline_profile():
+            return self.show_profiles()
+        if self.reg_cont.get() or not self._need_adapter():
             return
         self._reg_draw(sbs.read_all(self.adapter))
 
     def reg_toggle(self):
+        self.reg_generation += 1
         if self.reg_cont.get():
-            if not self._need_adapter():
+            if self.offline_profile() or not self.profile_ready(polling=True):
                 self.reg_cont.set(False)
                 return
-            threading.Thread(target=self._reg_loop, daemon=True).start()
+            token = self.reg_generation
+            adapter = self.adapter
+            self._read_next(token,adapter)
 
-    def _reg_loop(self):
-        while self.reg_cont.get() and self.adapter:
+    def _read_next(self,token,adapter):
+        if token != self.reg_generation or not self.reg_cont.get() or self.adapter is not adapter:
+            return
+        def finish(rows):
+            if token != self.reg_generation or not self.reg_cont.get() or self.adapter is not adapter:
+                return
+            self._reg_draw(rows)
             try:
-                rows = sbs.read_all(self.adapter)
-            except Exception:  # noqa: BLE001
-                break
-            self._post(lambda r=rows: self._reg_draw(r))
-            try:
-                every = max(1.0, float(self.reg_every.get()))
+                delay = min(3600, max(1, float(self.reg_every.get())))
             except ValueError:
-                every = 3.0
-            end = time.time() + every
-            while time.time() < end and self.reg_cont.get():
-                time.sleep(0.1)
+                delay = 3
+            self.root.after(int(delay*1000), self._read_next, token, adapter)
+        def worker():
+            rows = sbs.read_all(adapter)
+            self._post(lambda:finish(rows))
+        threading.Thread(target=worker,daemon=True).start()
 
     def _reg_draw(self, rows):
+        self.show_sample(rows)
         self.reg_rows = rows
         for i in self.reg_tv.get_children():
             self.reg_tv.delete(i)
@@ -1497,6 +1539,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
     # ---- Tools > Pinout ----
     def _tab_pinout(self, nb):
         f = ttk.Frame(nb, padding=8)
+        self.pinout_page = f
         nb.add(f, text="Pinout")
         ttk.Label(f, text="Verify with a multimeter on the DISCONNECTED connector. Community-sourced, unverified (see Help).",
                   foreground="#b91c1c").pack(anchor="w")
@@ -1551,7 +1594,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
     # ---- Help ----
     def _tab_help(self, nb):
         f = ttk.Frame(nb, padding=8)
-        nb.add(f, text="Laptop connector + unseal help")
+        nb.add(f, text="Service notes")
         t = tk.Text(f, wrap="word")
         t.insert("1.0", pinout.CONNECTOR_HELP + "\n\n" + "-" * 60 + "\n\n" + svc.UNSEAL_HELP)
         t.config(state="disabled")
@@ -1577,16 +1620,36 @@ def main():
             import esptool
             if not hwfw.find_tool("avrdude"):
                 raise RuntimeError("Missing AVR tool")
+        from usb_guide import GUIDE, WIRING
+        for name in GUIDE:
+            app.show_device(name)
+            if GUIDE[name][3] not in app.usb_text.get("1.0","end"):
+                raise RuntimeError("Missing adapter instructions")
+        for name in WIRING:
+            app.wire_pick.set(name)
+            app.render_wire()
+            if not app.canvas_wire.find_all():
+                raise RuntimeError("Missing wiring diagram")
         root.withdraw()
         root.update()
         if not pinout.load_pinouts() or not app.fw_man:
             raise RuntimeError("Missing bundled data")
+        if APP not in root.title():
+            raise RuntimeError("Missing desktop version")
         hwfw.verify_image(app.fw_man, "uno")
+        if getattr(sys, "frozen", False) or "esp32c3" in app.fw_man["boards"]:
+            hwfw.verify_image(app.fw_man, "esp32c3")
         for board in obi.IMAGES:
             obi.image(board)
         app.connect()
         if not isinstance(app.adapter, adapters.SimAdapter):
             raise RuntimeError("Simulator unavailable")
+        app.do_read()
+        if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
+            raise RuntimeError("SBS dashboard failed")
+        for index in range(len(app.pack_rows)+1):
+            app.pack_pick.current(index)
+            app.draw_connector()
         for name in profiles.CHOICES:
             app.profile.set(name)
             root.update_idletasks()

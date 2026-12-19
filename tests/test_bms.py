@@ -226,7 +226,13 @@ ok(not a and t3.running, "within limits the test keeps running")
 FWDIR = os.path.join(HERE, "..", "firmware")
 man = fw.load_manifest(FWDIR)
 ok("uno" in man["boards"] and man["boards"]["uno"]["version"] >= 2, "manifest lists the Uno image")
-ok("esp32c3" not in man["boards"], "manifest never lists an image that was not built")
+if "esp32c3" in man["boards"]:
+    esp = fw.verify_image(man, "esp32c3")
+    with open(esp, "rb") as stream:
+        header = stream.read(24)
+    ok(header[:1] == b"\xe9" and header[12:14] == b"\x05\x00", "ESP32-C3 boot image and digest")
+else:
+    ok(not os.path.exists(os.path.join(FWDIR, "dist", "bridge_esp32c3.bin")), "no unlisted image")
 img = fw.verify_image(man, "uno")
 ok(img.endswith("bridge_uno.hex"), "Uno image verified by SHA-256")
 bad = dict(man, boards={"uno": dict(man["boards"]["uno"], sha256="0" * 64)})
@@ -236,7 +242,7 @@ try:
 except ValueError:
     ok(True, "tampered/mismatched image refused")
 try:
-    fw.image_path(man, "esp32c3")
+    fw.image_path(dict(man, boards={}), "esp32c3")
     ok(False, "missing image must raise")
 except ValueError:
     ok(True, "board without a bundled image raises a clear error")
