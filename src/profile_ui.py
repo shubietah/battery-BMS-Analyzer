@@ -65,6 +65,7 @@ class ProfileUI:
         running = getattr(self, "searching", None)
         if running:
             running[1].set()
+        self.clear_pack_chips()
         self.reset_txt.config(state="normal")
         self.fw_target.set("Makita OBI" if model == p.MAKITA else "SMBus bridge")
         self.clear_faults()
@@ -98,14 +99,14 @@ class ProfileUI:
             self.obi_port.pack(side="left")
             button("Ports", self.scan_obi)
             self.obi_btn = button("Read LXT", self.run_obi)
-            button("Clear errors after cell swap…", self.makita_clear)
+            button("Clear errors after cell swap…", self.open_wizard)
             button("Demo", self.obi_demo)
             self.scan_obi()
         elif model == p.DYSON_LINE:
             note = ("Dyson V11 and V15. Wire a 3.3 V USB-serial adapter's RX pin (through 1 kΩ) to the pack's "
                     "data pin and its GND to pack negative. Leave TX unconnected: the app only listens. Fit the pack "
                     "to the vacuum, press Read Dyson, then pull the trigger or dock the vacuum. The read keeps "
-                    "listening until the pack answers, beeps once and stops. See Help → Service notes and docs/DYSON.md.")
+                    "listening until the pack answers, beeps once and stops. See Reference → notes and docs/DYSON.md.")
             self.dyson_port = ttk.Combobox(bar, width=18)
             self.dyson_port.pack(side="left")
             button("Ports", lambda: self.scan_ports(self.dyson_port))
@@ -145,7 +146,7 @@ class ProfileUI:
                 note += "Restart requires exact SBS name, clear status, zero current and an existing authorized session. "
                 button("Device restart…", self.restart_profile)
             if model in SERVICE_CHIP:
-                button("Cell replacement service…", self.cell_service)
+                button("Cell replacement service…", self.open_wizard)
                 note += "Cell replacement service: unseal, PF clear, reseal and test (TI manual " + p.PROFILES[model].split()[0] + "). "
             else:
                 note += "No live PF clear for this controller: no documented procedure."
@@ -199,7 +200,8 @@ class ProfileUI:
                 bar = row()
                 for label, action in (("Device reset", "reset"), ("Simulate PF reset", "pfclear"),
                                       ("Simulate full service", "service")):
-                    add(label, lambda a=action: self.do_action(a, self.reset_txt), sim or action == "reset")
+                    if sim or action == "reset":   # simulate buttons exist only on the simulated pack
+                        add(label, lambda a=action: self.do_action(a, self.reset_txt))
                 continue
             if model == p.MAKITA:
                 add("OBI port and read…", self.show_profiles)
@@ -360,7 +362,95 @@ class ProfileUI:
         self.profile_output(dyson.LED_GUIDE)
 
     def dyson_firmware(self):
-        self.profile_output(dyson.FIRMWARE_GUIDE)
+        """Firmware picker: bundled open firmware plus the owner's private library (stock files imported once
+        from this computer, never bundled). Choosing a file shows how to write it; the app does not flash."""
+        import dyson_library as lib
+        library = lib.Library()
+        win = tk.Toplevel(self.root)
+        win.title("Dyson firmware")
+        win.geometry("820x460")
+        top = ttk.Frame(win, padding=8)
+        top.pack(fill="x")
+        ttk.Label(top, text="Pack").pack(side="left")
+        default = lib.MODELS[0] if self.profile.get() == p.DYSON_PIC else lib.MODELS[2]
+        model = tk.StringVar(value=default)
+        ttk.Combobox(top, textvariable=model, values=lib.MODELS, state="readonly", width=28).pack(side="left", padx=6)
+        ttk.Label(win, wraplength=790, justify="left", padding=(8, 0), text=(
+            "Bundled: open firmware the app may share. Your library: stock Dyson files you import from this computer. "
+            "They stay in " + library.folder + " and are never uploaded or shipped with the app.")).pack(anchor="w")
+        box = tk.Listbox(win, height=10)
+        box.pack(fill="both", expand=True, padx=8, pady=6)
+        items = []
+
+        def refresh(*_):
+            items[:] = library.choices(model.get())
+            box.delete(0, "end")
+            for item in items:
+                box.insert("end", item["label"])
+            if not items:
+                box.insert("end", "Nothing for this pack yet. Import your stock file or choose another file.")
+        model.trace_add("write", refresh)
+
+        def ask_kind(path):
+            kind = simpledialog.askstring("Import", "What is %s?\nType: stock firmware, stock EEPROM image, open "
+                                          "firmware or other" % os.path.basename(path), parent=win)
+            return (kind or "").strip().lower()
+
+        def import_file():
+            path = filedialog.askopenfilename(parent=win, title="Your stock Dyson file", filetypes=[
+                ("Firmware or EEPROM", "*.hex *.HEX *.mot *.s19 *.srec *.elf *.bin"), ("All files", "*.*")])
+            if not path:
+                return
+            try:
+                try:
+                    entry = library.import_file(path)
+                except ValueError:
+                    kind = ask_kind(path)
+                    if kind not in lib.KINDS:
+                        return
+                    entry = library.import_file(path, model.get(), kind)
+                if entry["model"] != model.get():
+                    model.set(entry["model"])
+                refresh()
+                self.profile_output("Imported into your library: %s\n%s\nSHA-256 %s" % (entry["label"], entry["path"],
+                                                                                        entry["sha256"]))
+            except Exception as exc:
+                messagebox.showerror("Import", str(exc), parent=win)
+
+        def use(choice):
+            self.profile_output(lib.steps_for(choice, model.get()))
+
+        def use_selected():
+            sel = box.curselection()
+            if sel and sel[0] < len(items):
+                use(items[sel[0]])
+
+        def other_file():
+            path = filedialog.askopenfilename(parent=win, title="Another firmware file", filetypes=[
+                ("Firmware", "*.hex *.HEX *.mot *.s19 *.srec *.elf *.bin"), ("All files", "*.*")])
+            if path:
+                import hashlib
+                with open(path, "rb") as f:
+                    digest = hashlib.sha256(f.read()).hexdigest()
+                use({"label": os.path.basename(path) + " (chosen file, not checked against the manifest)",
+                     "kind": "other", "path": path, "sha256": digest})
+
+        def remove():
+            sel = box.curselection()
+            if sel and sel[0] < len(items) and not items[sel[0]]["bundled"]:
+                if messagebox.askyesno("Remove", "Remove this file from your library folder?", parent=win):
+                    library.remove(items[sel[0]]["sha256"])
+                    refresh()
+
+        bar = ttk.Frame(win, padding=8)
+        bar.pack(fill="x")
+        ttk.Button(bar, text="Use selected", style="Accent.TButton", command=use_selected).pack(side="left", padx=2)
+        ttk.Button(bar, text="Import my stock file…", command=import_file).pack(side="left", padx=2)
+        ttk.Button(bar, text="Use another file…", command=other_file).pack(side="left", padx=2)
+        ttk.Button(bar, text="Remove from library", command=remove).pack(side="left", padx=2)
+        ttk.Button(bar, text="Guide", command=lambda: self.profile_output(dyson.FIRMWARE_GUIDE)).pack(side="right", padx=2)
+        self.dyson_picker = (win, model, box, items, refresh)
+        refresh()
 
     def dyson_check_firmware(self):
         path = filedialog.askopenfilename(title="Replacement firmware file", filetypes=[
@@ -539,7 +629,7 @@ class ProfileUI:
         if self.adapter or self.board_busy or not port:
             return messagebox.showinfo("Makita", "Disconnect the top adapter and select an idle OBI port.")
         if not self.accepted.get():
-            return messagebox.showwarning("Makita", "Open the About tab and accept the authorised-servicing notice first.")
+            return messagebox.showwarning("Makita", "Tick 'Authorised for this pack' (top right) first. Untick it before the next pack.")
         if not messagebox.askyesno("Makita", "CLEAR ERRORS (Makita LXT, authorised servicing only)\n\n"
                                    "Only after the faulty cells are replaced and all cells are within 0.1 V. "
                                    "The app reads the pack, sends test mode + clear errors (from the open-battery-information "
@@ -593,7 +683,7 @@ class ProfileUI:
         if not chip:
             return messagebox.showinfo("Service", "No documented service for this controller.")
         if not self.accepted.get():
-            return messagebox.showwarning("Service", "Open the About tab and accept the authorised-servicing notice first.")
+            return messagebox.showwarning("Service", "Tick 'Authorised for this pack' (top right) first. Untick it before the next pack.")
         if not self._need_adapter() or not messagebox.askyesno("Service", SERVICE_WARNING):
             return
         target = self.adapter
@@ -617,9 +707,14 @@ class ProfileUI:
                 r = svc.run_cell_service(target, chip, keys)
                 text = "\n".join(r["log"] + ["", "Result: " + ("DONE, gauge reports clean and SEALED" if r["done"]
                                                                   else "NOT finished"), "Source: " + r["source"]])
+                done = r["done"]
             except Exception as exc:
                 text = "Not done. " + str(exc)
+                done = False
             def finish():
+                if done:
+                    self.update_lock_chip("SEALED")
+                    self.set_chip("pf", "PF: clear", "good")
                 if out is not None:
                     out.delete("1.0", "end")
                     out.insert("end", text)

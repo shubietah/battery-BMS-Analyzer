@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 700" width="940" height="700" font-family="Segoe UI,Arial,sans-serif" font-size="13">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="28" font-size="18" font-weight="bold" fill="#111827">Dyson V6 / V7 / V8 battery: PIC16LF1847 ICSP hookup  (read the EEPROM, keep the stock firmware)</text>
+<rect x="20" y="60" width="250" height="300" rx="8" fill="#eff6ff" stroke="#374151" stroke-width="1.5"/>
+<text x="145" y="80" font-weight="bold" fill="#111827" text-anchor="middle">PICkit 3 / 4 / 5</text>
+<text x="32" y="98" fill="#374151" font-size="12.5">pin 1 = ▲ (PICkit 4/5: 8 pins, 1-5 same)</text>
+<rect x="640" y="60" width="280" height="300" rx="8" fill="#ecfdf5" stroke="#374151" stroke-width="1.5"/>
+<text x="780" y="80" font-weight="bold" fill="#111827" text-anchor="middle">Dyson BMS board</text>
+<text x="660" y="98" fill="#374151" font-size="12.5">ICSP pads N8 (4 pads) + N9 (GND)</text>
+<circle cx="270" cy="130" r="4" fill="#111827"/>
+<text x="261" y="134" text-anchor="end" fill="#111827">1  VPP / MCLR</text>
+<circle cx="640" cy="130" r="4" fill="#111827"/>
+<text x="649" y="134" text-anchor="start" fill="#111827">N8-4  VPP  (PIC pin 1)</text>
+<path d="M270 130 L640 130" fill="none" stroke="#d97706" stroke-width="3" />
+<text x="455" y="123" fill="#d97706" font-size="12" text-anchor="middle">VPP: 8.0–9.0 V from the tool (spec max 9.0 V)</text>
+<circle cx="270" cy="170" r="4" fill="#111827"/>
+<text x="261" y="174" text-anchor="end" fill="#111827">2  VDD target</text>
+<circle cx="640" cy="170" r="4" fill="#111827"/>
+<text x="649" y="174" text-anchor="start" fill="#111827">N8-1  VCC 3.3 V  (pins 17/19)</text>
+<path d="M270 170 L640 170" fill="none" stroke="#9ca3af" stroke-width="3" stroke-dasharray="7 5"/>
+<text x="455" y="163" fill="#9ca3af" font-size="12" text-anchor="middle">do NOT connect: board runs on its own cells</text>
+<circle cx="270" cy="210" r="4" fill="#111827"/>
+<text x="261" y="214" text-anchor="end" fill="#111827">3  GND</text>
+<circle cx="640" cy="210" r="4" fill="#111827"/>
+<text x="649" y="214" text-anchor="start" fill="#111827">N9  GND  (pins 3/5/EP)</text>
+<path d="M270 210 L640 210" fill="none" stroke="#111827" stroke-width="3" />
+<text x="455" y="203" fill="#111827" font-size="12" text-anchor="middle">GND (connect first)</text>
+<circle cx="270" cy="250" r="4" fill="#111827"/>
+<text x="261" y="254" text-anchor="end" fill="#111827">4  ICSPDAT / PGD</text>
+<circle cx="640" cy="250" r="4" fill="#111827"/>
+<text x="649" y="254" text-anchor="start" fill="#111827">N8-2  ICSPDAT  (PIC pin 16, RB7)</text>
+<path d="M270 250 L640 250" fill="none" stroke="#2563eb" stroke-width="3" />
+<text x="455" y="243" fill="#2563eb" font-size="12" text-anchor="middle">ICSPDAT</text>
+<circle cx="270" cy="290" r="4" fill="#111827"/>
+<text x="261" y="294" text-anchor="end" fill="#111827">5  ICSPCLK / PGC</text>
+<circle cx="640" cy="290" r="4" fill="#111827"/>
+<text x="649" y="294" text-anchor="start" fill="#111827">N8-3  ICSPCLK  (PIC pin 15, RB6)</text>
+<path d="M270 290 L640 290" fill="none" stroke="#16a34a" stroke-width="3" />
+<text x="455" y="283" fill="#16a34a" font-size="12" text-anchor="middle">ICSPCLK</text>
+<circle cx="270" cy="330" r="4" fill="#111827"/>
+<text x="261" y="334" text-anchor="end" fill="#111827">6  N/C (leave open)</text>
+<text x="455" y="178" font-size="20" font-weight="bold" fill="#dc2626" text-anchor="middle">✕</text>
+<text x="660" y="340" fill="#065f46" font-size="12.5">V6 PCB 61462 / 188002, V7 PCB 279857,</text>
+<text x="660" y="355" fill="#065f46" font-size="12.5">V8 PCB 180207  (PIC16LF1847 + ISL94208)</text>
+<text x="20" y="395" fill="#7f1d1d" font-size="12.5">1. Pack first: every cell group ≥ 3.0 V. Charge low groups on their own (50–100 mA) before anything else.</text>
+<text x="20" y="416" fill="#7f1d1d" font-size="12.5">2. Tool must NOT power the target (PICkit 3 app: VDD 'On' unticked; MPLAB IPE: power from target). PICkit VDD can kill the ISL94208.</text>
+<text x="20" y="437" fill="#374151" font-size="12.5">3. Wake the board from its own cells: press the trigger button or plug the charger; V7 also needs a magnet on the reed switch.</text>
+<text x="20" y="458" fill="#374151" font-size="12.5">   The LED lights when the PIC is awake. A sleeping board can still be read with high-voltage VPP, but awake is more reliable.</text>
+<text x="20" y="479" fill="#374151" font-size="12.5">4. High-voltage programming only: the stock firmware turns LVP off (CONFIG2 0x18FF). PICkit 3/4/5 do this; MPLAB Snap cannot.</text>
+<text x="20" y="500" fill="#7f1d1d" font-size="12.5">5. EEPROM only: untick Program Memory. Writing or erasing program memory deletes Dyson's firmware for good (it is read-protected,</text>
+<text x="20" y="521" fill="#7f1d1d" font-size="12.5">   CONFIG1 0x0F7C = CP on, CPD off, so the 256-byte data EEPROM reads and writes but the code cannot be backed up).</text>
+<text x="20" y="542" fill="#374151" font-size="12.5">6. Read the EEPROM, export the HEX and keep it as the backup before any change. Check the device ID reads 0x14A0–0x14A3.</text>
+<text x="20" y="563" fill="#374151" font-size="12.5">Pull resistors on the ICSP pads differ: V6 61462 has 100 kΩ pull-ups, V7 279857 has 100 kΩ pull-downs. Both are fine with a PICkit.</text>
+<text x="20" y="584" fill="#374151" font-size="12.5">Pads: N8/N9 as named in the reverse-engineered schematics; other PCB revisions may differ. Before connecting, check each pad</text>
+<text x="20" y="605" fill="#7f1d1d" font-size="12.5">with a meter (beep mode, pack tabs insulated) to the PIC pins shown in brackets. The cells can deliver 100+ A: insulate the tabs,</text>
+<text x="20" y="626" fill="#7f1d1d" font-size="12.5">keep the output terminals empty and never let a probe bridge two cell tabs.</text>
+<text x="20" y="653" fill="#6b7280" font-size="12.5">Sources: Microchip DS41453 (pinout) and DS41439 (programming spec); tinfever FW-Dyson-BMS schematics; Mark Roberts open-dyson-battery.</text>
+</svg>

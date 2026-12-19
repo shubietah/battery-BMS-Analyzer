@@ -32,9 +32,9 @@
      "sha256": "205c2ed52dcf1b8bfaaecde4979fd1c92c31bc8cc53ab9da2e6e320e51db783a", "eeprom_sha256": "6b0ce645de903df271ca93c4058b8ac38f3097d26e10b1e1dd94e7b27c37a866"}
   ],
   "other_images": [
-    {"name": "v10/v10pp.mot", "chip": "ATSAMD20", "note": "V10 S-record image from v10.7z with a J-Link unlock script; origin not documented. Not bundled.",
+    {"name": "v10/v10pp.mot", "chip": "ATSAMD20", "note": "V10 stock image (per the owner) from v10.7z, with a J-Link unlock script; source not documented. Not bundled: import it into your library.",
      "sha256": "db943ab3183a0b2ed197a8836863a7e6dab4143c9a6c59a7d8771b1a608c0d94"},
-    {"name": "v10 (14.08.2023).mot", "chip": "ATSAMD20", "note": "Second V10 S-record image, differs from v10pp.mot; origin not documented. Not bundled.",
+    {"name": "v10 (14.08.2023).mot", "chip": "ATSAMD20", "note": "Second V10 stock image (per the owner), dated 14.08.2023, differs from v10pp.mot. Not bundled: import it into your library.",
      "sha256": "19c790a0e717a69eb637470c35144738e447cc64a9759a5897191d931eef3e37"}
   ]
 }

@@ -11,6 +11,7 @@ from hw_adapters import CP2112Adapter
 class EEPROMUI:
     def _tab_eeprom(self, nb):
         frame = ttk.Frame(nb, padding=8)
+        self.eeprom_page = frame
         nb.add(frame, text="EEPROM")
         self.ee_data = None
         self.ee_busy = False

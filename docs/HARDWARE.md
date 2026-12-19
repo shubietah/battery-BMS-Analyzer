@@ -124,6 +124,152 @@ TI SLUU446), so do not assume the two connectors are the same. Wire only GND, SC
 The seller's list of chips the clone "works with" (gauges, monitors, chargers, wireless-charging ICs) is shown on the **Tools › Chips** tab as names only.
 It is a hardware-compatibility claim, not evidence of unseal or reset support: only the TI bq40z50 family is executable in this app.
 
+## Dyson V6 / V7 / V8 packs: PIC16LF1847 ICSP wiring (reference)
+
+These packs (V6 PCB 61462 and 188002, V7 PCB 279857, V8 PCB 180207) have no SMBus or data line. A Microchip
+**PIC16LF1847** runs the pack and talks only to an **ISL94208** cell monitor over I²C inside the pack. The only way in
+is the PIC's ICSP pads, with a high-voltage PIC programmer (PICkit 3, 4 or 5; see *Which programmer* below). None of
+the four adapters above can do this: ICSP needs an 8.0–9.0 V programming voltage on VPP.
+
+![Dyson PIC ICSP wiring](img/wiring_dyson_pic_icsp.svg)
+
+| PICkit pin | Board pad | PIC16LF1847 pin (UQFN-28) | Connect? |
+|---|---|---|---|
+| 1 VPP / MCLR | N8-4 VPP | 1 RA5/MCLR/VPP | Yes (the tool applies 8.0–9.0 V) |
+| 2 VDD | N8-1 VCC 3.3 V | 17, 19 VDD | **No.** The board runs on its own cells. PICkit VDD can damage the ISL94208 |
+| 3 GND | N9 GND | 3, 5, exposed pad VSS | Yes, first |
+| 4 ICSPDAT / PGD | N8-2 ICSPDAT | 16 RB7/ICSPDAT | Yes |
+| 5 ICSPCLK / PGC | N8-3 ICSPCLK | 15 RB6/ICSPCLK | Yes |
+| 6 N/C | none | none | Leave open |
+
+Before you connect:
+
+1. Every cell group must be at 3.0 V or more. Charge low groups on their own at 50–100 mA first.
+2. Turn the tool's target power off (PICkit 3 app: *VDD On* unticked; MPLAB IPE: power the target from the board).
+3. Wake the board from its own cells: press the trigger button or plug in the charger. A V7 also needs a magnet on
+   its reed switch. The LED lights when the PIC is awake.
+4. Program memory must stay **unticked**. The stock firmware is read-protected (CONFIG1 `0x0F7C`: CP on, CPD off) and
+   has low-voltage programming off (CONFIG2 `0x18FF`), so it cannot be backed up and anything that erases or writes
+   program memory deletes it for good. The 256-byte data EEPROM is not protected: it can be read and exported.
+5. Read the device and check the device ID is `0x14A0` to `0x14A3` (PIC16LF1847). Export the EEPROM as HEX and keep it
+   as the pack's backup.
+
+The ICSP pads have 100 kΩ pull-ups on V6 PCB 61462 and 100 kΩ pull-downs on V7 PCB 279857; both work with a PICkit.
+The N8/N9 names come from the reverse-engineered schematics. Other PCB revisions may place the pads differently, so
+check each pad with a meter against the PIC pin numbers before you connect. The cells can deliver more than 100 A
+into a short: insulate the cell tabs and keep the output terminals free.
+
+### Which programmer, and how to connect each one
+
+Any tool that can do **high-voltage** ICSP (8.0–9.0 V on VPP) on a PIC16LF1847 works. The same five wires go to
+the same pads in every case: VPP → N8-4, GND → N9, ICSPDAT/PGD → N8-2, ICSPCLK/PGC → N8-3, and the tool's VDD/VCC
+wire stays **off** (N8-1 is only for checking the board voltage with a meter). Whatever the tool:
+
+* target power from the tool **off**, board awake on its own cells;
+* **no erase**: on this chip any erase that includes program memory deletes Dyson's firmware, and "Chip erase" /
+  "Erase before programming" does exactly that;
+* read or write the **data EEPROM (256 bytes) only**. Never program memory or configuration words;
+* first read the device ID: `0x14A0`–`0x14A3` means the connection is good.
+
+| Tool | High voltage? | Software | Fits this job? |
+|---|---|---|---|
+| PICkit 3 | Yes | PICkit 3 Programmer app v3.10 (standalone) or MPLAB IPE | Yes, the method used in the community reports |
+| PICkit 4 | Yes, when target VDD ≥ 2.8 V (the board runs at 3.3 V) | MPLAB IPE | Yes |
+| PICkit 5 | Yes | MPLAB IPE | Yes |
+| MPLAB Snap | **No** (Microchip lists Snap and PICkit Basic as low-voltage only) | none | **No**: the stock firmware has LVP off, so Snap cannot enter programming mode |
+| XGecu T56 / T48 / TL866II Plus | ICSP port with programmable VPP | Xgpro | **Check your device list**, see below |
+
+**PICkit 3: full read and write guide.** The PICkit 3 is Microchip's older programmer (clones are common). It can
+be driven by two programs. Use **one** of them.
+
+*Software (official Microchip downloads):*
+
+| Program | Where | Notes |
+|---|---|---|
+| **PICkit 3 Programmer App v3.10** (recommended for this job) | [PICkit3 Programmer Application v3.10.zip](https://ww1.microchip.com/downloads/en/DeviceDoc/PICkit3%20Programmer%20Application%20v3.10.zip), also listed on the [MPLAB ecosystem downloads archive](https://www.microchip.com/en-us/tools-resources/archives/mplab-ecosystem) | Windows. Small standalone app with an EEPROM-only mode; it is what the community reports used |
+| **MPLAB X IDE v6.20 or older** (it installs **MPLAB IPE**) | [MPLAB ecosystem downloads archive](https://www.microchip.com/en-us/tools-resources/archives/mplab-ecosystem) | Windows, Linux, macOS. Microchip [dropped PICkit 3 support from MPLAB X v6.25](https://www.microchip.com/en-us/about/media-center/blog/2024/discontinued-ide-support-for-gen3-tools), so the current MPLAB X will not see a PICkit 3 |
+
+The standalone app and MPLAB use different firmware inside the PICkit 3. If the app says the PICkit 3 operating
+system does not match, use *Tools → Download PICkit Operating System* and pick the `.hex` file in the app's folder.
+MPLAB IPE puts its own firmware back by itself the next time it connects.
+
+*Wiring:* 6-pin header, pin 1 at the ▲ arrow: 1 VPP/MCLR → N8-4, 2 VDD → **not connected**, 3 GND → N9 (connect
+first), 4 PGD → N8-2, 5 PGC → N8-3, 6 not used. Hold the wires so they keep contact (or solder short wires to the pads)
+for the whole read or write.
+The PICkit makes the 8–9 V VPP itself during the read and write; never feed VPP from anything else. Dyson's
+firmware cannot be read out or backed up, so only the 256-byte EEPROM is ever read or written.
+
+*READ (backup, and the file you open in the battery app):*
+
+1. All cell groups ≥ 3.0 V. Insulate the cell tabs. Nothing on the pack's output terminals.
+2. Plug the PICkit 3 into the PC, start **PICkit 3 Programmer**.
+3. *Device Family → Midrange → 1.8V Min*. Leave **VDD PICkit 3 → On unticked** (and leave /MCLR unticked).
+4. Untick **Program Memory → Enabled**. Keep **EEPROM Data → Enabled** ticked. The red text *Write and Read EEPROM data
+   only* appears. Check it every time before you press any button.
+5. Wake the board (trigger button, or the charger; V7 also a magnet on the reed switch), connect the five wires.
+6. The status should show *PIC Device Found* and *Device: PIC16LF1847*. If not: check GND and the wake, and try
+   again. Do not continue on a different device name.
+7. Press **Read**. The EEPROM window fills with 256 bytes (rows 00 to F0).
+8. *File → Export Hex*. Save it as e.g. `SN1234_read.hex`. Copy this file somewhere safe: it is the pack's only backup.
+9. In the battery app: *Service → Cell replacement*, tick *Dyson V6, V7 or V8 battery*, and open this file.
+
+*WRITE (the patched file the app made, `…_lockclear_….hex`):*
+
+1. Same setup: Program Memory still **unticked**, red *EEPROM data only* text showing, VDD On unticked.
+2. *File → Import Hex* and pick the `_lockclear_` file. (Or press **Auto Import Hex + Write Device** and pick it.) Never
+   press **Erase**: it wipes program memory too, and Dyson's firmware with it.
+3. Press **Write**, then **Verify**. Both must report success.
+4. Press **Read** again, *File → Export Hex*, save as e.g. `SN1234_reread.hex`.
+5. In the battery app press **Open re-read and verify…** and pick that file. It must show `00 00 7F 00` at
+   `0x1E`–`0x21` and the `PS1 V1` header.
+6. Disconnect the PICkit, reassemble, bench-test (charge, discharge under load, temperature).
+
+*Using MPLAB IPE instead (v6.20 or older):* pick device `PIC16LF1847` → **Apply**, tool *PICkit 3* → **Connect**.
+*Settings → Advanced Mode* (Microchip's default password is `microchip`). Under *Power*, do **not** power the target
+from the tool. Under the memory selection, choose to select memories manually and tick **EEPROM only**: untick
+Program Memory, Configuration and ID, and make sure no *erase all before program* option is on (labels differ
+between IPE versions: verify in MPLAB IPE). Then **Read** and *File → Export → Hex* for the backup; to write,
+*File → Import → Hex*, check EEPROM is still the only memory selected, **Program**, **Verify**, **Read** and export the
+re-read for the app.
+
+**PICkit 4 / PICkit 5.** 8-pin header, pin 1 at the ▲ arrow: 1 MCLR/VPP, 2 VDD, 3 GND, 4 PGD, 5 PGC, 6–8 not used here.
+Wire 1, 3, 4, 5. In MPLAB IPE: *Settings → Advanced Mode*; Device `PIC16LF1847`; *Power*: do not power the target
+from the tool; *Memory*: select EEPROM only (Program Memory, Configuration and ID unticked) and turn off any erase
+before programming. *Read*, then *File → Export → Hex* for the backup. To write: *File → Import → Hex* (the patched
+file), check that only EEPROM is selected, *Program*, then *Read* again and export the re-read.
+
+**XGecu T56, T48 or TL866II Plus (Xgpro).** These program many PICs in circuit through their ICSP port, but we could
+not confirm the exact `PIC16LF1847` entry: the open-source minipro copy of the Xgpro chip database has PIC16(L)F1823–1829
+and no PIC16(L)F1847 for TL866II Plus/T48/T76, and the T56 list we found was incomplete. So: in Xgpro, *Select IC*,
+search `1847`. Use it only if `PIC16LF1847` is listed (not `PIC16F1847`, which is the 5 V part with another device ID).
+Then: tick *ICSP port*, **untick** *ICSP_VCC_Enable* (otherwise the programmer powers the board), press *View ICSP
+Connection* and wire VPP, PGD (may be labelled SDA/DATA), PGC (SCL/CLK) and GND from its picture to the pads above.
+Do not trust a pinout from memory: the header differs between models. Untick *Erase before programming* and any
+*Code Memory* / *Config* write options, keep *Data Memory (EEPROM)* only. If your Xgpro has no PIC16LF1847 entry, use a
+PICkit for this job. Never pick a similar chip to "make it work".
+
+**Arduino as a programmer.** [PIC16LF1847arduino-programmer](https://github.com/kumdzio/PIC16LF1847arduino-programmer)
+(kumdzio, GPL-3) drives ICSPDAT/ICSPCLK from an Uno at 3.3 V logic and needs a separate 8–9 V VPP supply switched in
+by hand. It is not part of this app and our bridge firmware cannot do ICSP.
+
+Sources: Microchip online docs *About High Voltage* (MPLAB Snap and PICkit Basic: no high voltage; PICkit 4: high
+voltage when VDD ≥ 2.8 V); PICkit 3 app screenshots in tinfever FW-Dyson-BMS issue #34; Xgpro T56/TL866II user guide
+(*ICSP port*, *ICSP_VCC_Enable*, *View ICSP Connection*); minipro `infoic.xml` (GitLab, DavidGriffith/minipro).
+
+![Dyson PIC pin map](img/wiring_dyson_pic_pins.svg)
+
+Inside the pack (V7 PCB 279857): RB1/SDA1 (pin 8) and RB4/SCL1 (pin 12) are the I²C bus to the ISL94208 at 7-bit
+address `0x50`, with 4.7 kΩ pull-ups to the 3.3 V rail. To watch it, clip a logic analyser to SDA, SCL and GND and
+drive nothing. RB5 (pin 13) senses trigger or charger, RA7/RB3/RA6 drive the red/green/blue LED, RA3 takes the
+MCP1525 2.5 V reference, and RA0, RA1, RA4 are analog sense inputs whose roles differ between PCB revisions.
+
+Sources (facts only, redrawn; nothing copied): Microchip PIC16(L)F1847 datasheet DS40001453 (pinout) and memory
+programming specification DS41439A (VIHH 8.0–9.0 V, LVP, CP/CPD and device ID bits); tinfever,
+[FW-Dyson-BMS](https://github.com/tinfever/FW-Dyson-BMS) reverse-engineered schematics of PCB 61462 and 279857 and
+the PICkit wiring notes (GPL-3); Mark Roberts, [open-dyson-battery](https://github.com/dr-mark-roberts/open-dyson-battery)
+schematics of PCB 188002 and 180207 (MIT); the stock configuration words as read by
+[PIC16LF1847arduino-programmer](https://github.com/kumdzio/PIC16LF1847arduino-programmer) (GPL-3).
+
 ## Hardware firmware tab: flash / update the Uno or ESP32-C3
 
 Open **Hardware firmware** in the app:

@@ -1,0 +1,182 @@
+"""Cell replacement wizard: pure rules always; the GUI flow on the simulator when a display is available."""
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import service_wizard as wz
+
+
+class Rules(unittest.TestCase):
+    def test_precheck_pass(self):
+        out = wz.precheck_verdict([3912, 3905, 3921, 3903], 24.0, 0)
+        self.assertTrue(all(ok for ok, _ in out))
+
+    def test_precheck_spread_and_low_cell_fail(self):
+        out = dict((t.split()[0], ok) for ok, t in wz.precheck_verdict([3900, 3990, 2950], 24.0, 0))
+        self.assertFalse(out["Cells"])
+        self.assertFalse(out["Lowest"])
+
+    def test_precheck_unknown_is_not_a_pass(self):
+        out = wz.precheck_verdict([], None, None)
+        self.assertTrue(all(ok is None for ok, _ in out))
+
+    def test_precheck_hot_or_loaded(self):
+        out = wz.precheck_verdict([3900, 3901], 50.0, -500)
+        self.assertEqual([ok for ok, _ in out], [True, True, False, False])
+
+    def test_planned_writes_list_every_step_without_keys(self):
+        for chip in ("bq40z50", "bq30z554", "bq28z610"):
+            text = "\n".join(wz.planned_writes(chip))
+            for word in ("Unseal", "Full access", "Permanent Fail", "Device Reset", "Seal"):
+                self.assertIn(word, text)
+            self.assertNotIn("0414", text)
+            self.assertNotIn("3672", text)
+        self.assertIn("0x3E", "\n".join(wz.planned_writes("bq28z610")))
+        self.assertIn("Clear errors", "\n".join(wz.planned_writes("makita")))
+
+
+class Diagnose(unittest.TestCase):
+    def rows(self, **over):
+        import bms_sbs as sbs
+        base = {"Voltage": 15950, "Temperature": 25.0, "BatteryStatus": 0x00C0, "RelativeStateOfCharge": 78,
+                "ChargingVoltage": 16800, "ChargingCurrent": 1500, "FullChargeCapacity": 4000, "DesignCapacity": 4000,
+                "CycleCount": 42, "Cell1Voltage": 3990, "Cell2Voltage": 3985, "Cell3Voltage": 3992, "Cell4Voltage": 3983}
+        base.update(over)
+        return [{"name": k, "ok": v is not None, "value": v, "text": str(v), "raw": v if isinstance(v, int) else 0,
+                 "cmd": 0, "unit": "", "kind": "word"} for k, v in base.items()]
+
+    def test_ok_pack(self):
+        import diagnose_ui as dx
+        self.assertEqual(dx.diagnose(self.rows())["level"], "ok")
+
+    def test_no_answer(self):
+        import diagnose_ui as dx
+        self.assertEqual(dx.diagnose([])["verdict"], "Gauge not answering")
+
+    def test_low_cell_is_bad_and_named(self):
+        import diagnose_ui as dx
+        r = dx.diagnose(self.rows(Cell3Voltage=2800))
+        self.assertEqual(r["level"], "bad")
+        self.assertIn("cell 3", r["next"])
+
+    def test_pf_sign(self):
+        import diagnose_ui as dx
+        r = dx.diagnose(self.rows(ChargingVoltage=0, ChargingCurrent=0, RelativeStateOfCharge=40))
+        self.assertIn("Permanent failure", r["verdict"])
+        self.assertIn("Cell replacement", r["next"])
+
+    def test_alarm_and_worn_capacity_warn(self):
+        import diagnose_ui as dx
+        r = dx.diagnose(self.rows(BatteryStatus=0x00C0 | 0x1000, FullChargeCapacity=2200))
+        self.assertEqual(r["level"], "warn")
+        text = " ".join(t for _, t in r["findings"])
+        self.assertIn("Over-temperature alarm", text)
+        self.assertIn("Capacity health 55", text)
+
+    def test_job_name_and_recent(self):
+        import tempfile
+        import diagnose_ui as dx
+        self.assertEqual(dx.job_name({"ManufacturerName": "SIM MAKER", "DeviceName": "A/B", "SerialNumber": "12"}),
+                         "SIM_MAKER-A_B-12")
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp) / "X-1"
+            job.mkdir()
+            (job / "diagnosis-1.txt").write_text("head\nVerdict: Pack reads OK\n", encoding="utf-8")
+            self.assertEqual(dx.recent_jobs(tmp)[0][2], "Verdict: Pack reads OK")
+
+
+class Flow(unittest.TestCase):
+    def setUp(self):
+        import tkinter as tk
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.root.withdraw()
+        import tempfile
+        import diagnose_ui
+        self.tmp = tempfile.TemporaryDirectory()
+        self._jobs = diagnose_ui.jobs_root
+        diagnose_ui.jobs_root = lambda: Path(self.tmp.name)
+        import bms_app
+        self.app = bms_app.App(self.root)
+
+    def tearDown(self):
+        import diagnose_ui
+        diagnose_ui.jobs_root = self._jobs
+        self.app.disconnect()
+        self.root.destroy()
+        self.tmp.cleanup()
+
+    def wait(self, cond, limit=8.0):
+        """Worker threads post back with root.after, which needs a running main loop."""
+        import time
+        end = time.time() + limit
+
+        def poll():
+            if cond() or time.time() > end:
+                self.root.quit()
+            else:
+                self.root.after(20, poll)
+        self.root.after(20, poll)
+        self.root.mainloop()
+
+    def test_full_service_on_simulator(self):
+        app = self.app
+        app.connect()
+        app.accepted.set(True)
+        app.open_wizard()
+        self.assertEqual(str(app.wz_next["state"]), "normal")          # identify: bq40z50 by default
+        app.wz_forward()
+        app._wz_read_checks()
+        self.assertTrue(app.wz["checks"])
+        self.assertEqual(str(app.wz_next["state"]), "normal")
+        app.wz_forward()                                                 # keys: TI default filled in
+        self.assertEqual(app.wz_key_entries["unseal"].get(), "0414 3672")
+        app.wz_forward()                                                 # confirm
+        self.assertEqual(str(app.wz_next["state"]), "disabled")        # serial not typed yet
+        app.accepted.set(False)
+        app._wz_start()
+        self.assertEqual(app.wz_at, 3)                                   # refused without authorisation
+        app.accepted.set(True)
+        app._wz_start()
+        self.wait(lambda: app.wz_at == 5)
+        self.assertTrue(app.wz["report"]["done"], app.wz_text())
+        self.assertIn("BEFORE (pre-checks)", app.wz_text())
+        self.assertIn("Sealed", app.chips["lock"].cget("text"))
+        saved = list(Path(self.tmp.name).glob("*/service-*.txt"))
+        self.assertEqual(len(saved), 1)
+        self.assertIn("Result: DONE", saved[0].read_text(encoding="utf-8"))
+
+    def test_diagnosis_on_simulator_saves_job(self):
+        app = self.app
+        app.connect()
+        r = app.run_diagnosis()
+        self.assertEqual(r["level"], "ok", r)
+        self.assertFalse(app.adapter.writes)
+        files = list(Path(self.tmp.name).glob("*/diagnosis-*.txt"))
+        self.assertEqual(len(files), 1)
+        self.assertIn("2037", files[0].parent.name)
+        app.refresh_recent()
+        self.assertTrue(app.recent_box.winfo_children())
+
+    def test_authorisation_clears_on_disconnect_and_new_controller(self):
+        app = self.app
+        app.connect()
+        app.accepted.set(True)
+        app.disconnect()
+        self.assertFalse(app.accepted.get())
+        app.accepted.set(True)
+        app.profile.set("BQ4050")
+        self.assertFalse(app.accepted.get())
+
+    def test_unsupported_controller_cannot_start(self):
+        app = self.app
+        app.profile.set("BQ20Z45")
+        app.open_wizard()
+        self.assertEqual(str(app.wz_next["state"]), "disabled")
+
+
+if __name__ == "__main__":
+    unittest.main()

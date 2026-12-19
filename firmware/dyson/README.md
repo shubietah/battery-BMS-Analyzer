@@ -24,6 +24,11 @@ images (DC59 61462, SV03 188002, SV04 188002, SV10 180207, HH11 SV11 228499), on
 S-record images of undocumented origin. They are Dyson's data or of unknown origin, and this repository is public,
 so they stay out of it. **Check firmware file…** and **Restore backup…** still recognise them by checksum.
 
+**Firmware → Import my stock file…** copies such a file once into a private library on the technician's computer
+(`Documents/Shubietah BMS firmware/Dyson`, with `library.json`). The firmware picker then offers, per pack family,
+the bundled open firmware, the stock files from that library, or another file chosen at the time. Files whose
+checksum changed are dropped from the list. Nothing in the library is uploaded or shipped.
+
 V10 and V11/V15 open firmware are not here yet: the owner's Drive holds their source code only.
 
 Flashing is one-way: Dyson's stock firmware is read-protected and cannot be saved or restored.

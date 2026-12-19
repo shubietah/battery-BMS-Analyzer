@@ -65,7 +65,7 @@ def values(rows):
 
 class PackView:
     def _tab_read(self,nb):
-        page = ttk.Frame(nb,padding=6)
+        page = self.summary_page = ttk.Frame(nb,padding=6)
         nb.add(page,text="Summary")
         tools = ttk.Frame(page)
         tools.pack(fill="x",pady=(0,4))
@@ -76,6 +76,7 @@ class PackView:
         self.sound = tk.BooleanVar(value=True)
         ttk.Checkbutton(tools,text="Beep",variable=self.sound).pack(side="left",padx=5)
         ttk.Button(tools,text="Laptop pinout",command=self.open_laptop).pack(side="left",padx=4)
+        ttk.Button(tools,text="Pinout finder",command=lambda: __import__("pinout_finder_ui").open_finder(self)).pack(side="left",padx=4)
         self.sample = ttk.Label(tools,foreground=SLATE)
         self.sample.pack(side="right",padx=4)
         self.fields,self.bars = {},{}
@@ -125,8 +126,7 @@ class PackView:
         self.show_sample([])
 
     def open_laptop(self):
-        self.main_nb.select(self.help_nb)
-        self.help_nb.select(self.laptop_page)
+        self.go(self.laptop_page)
 
     def toggle_live(self):
         """Find battery: search until the pack answers, beep once, read every register, stop."""
@@ -180,6 +180,7 @@ class PackView:
         for name,field in self.fields.items():
             field.config(text=result.get(name,EMPTY))
         self.draw_bars()
+        self.update_cells_chip(result)
         if self.offline_profile():
             msg = "Use BMS profiles for this controller"
         elif not rows:

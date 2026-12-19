@@ -312,6 +312,43 @@ class Eeprom(unittest.TestCase):
         self.assertIn("one-way", d.FIRMWARE_GUIDE)
 
 
+class Library(unittest.TestCase):
+    def test_import_and_choices(self):
+        import hashlib
+        import dyson_library as lib
+        with tempfile.TemporaryDirectory() as tmp:
+            stock = bytes(b"PS1 V14.000.09 \r" + bytes(range(240)))
+            src = os.path.join(tmp, "SV10 180207-0104.hex")
+            with open(src, "w") as f:
+                f.write(d.eeprom_hex(stock))
+            mot = os.path.join(tmp, "v10.mot")
+            with open(mot, "w") as f:
+                f.write("S00600004844521B\nS1130000C0050020212000001D2000001D200000D3\nS9030000FC\n")
+            data = d.manifest()
+            data = dict(data, stock_eeprom=[{"pcb": "180207", "model": "V8 SV10", "tag": "PS1 V14.000.09",
+                                             "name": "SV10 180207-0104.hex",
+                                             "eeprom_sha256": hashlib.sha256(stock).hexdigest()}])
+            library = lib.Library(os.path.join(tmp, "lib"), data)
+            got = library.import_file(src)
+            self.assertEqual((got["model"], got["kind"]), (lib.MODELS[0], "stock EEPROM image"))
+            with self.assertRaises(ValueError):
+                library.import_file(mot)                       # unknown: needs model and kind
+            library.import_file(mot, lib.MODELS[1], "stock firmware", "V10 stock")
+            pic = library.choices(lib.MODELS[0])
+            self.assertTrue(pic[0]["bundled"] and "FU-Dyson-BMS" in pic[0]["label"])
+            self.assertIn("SV10 180207-0104.hex", pic[1]["label"])
+            v10 = library.choices(lib.MODELS[1])
+            self.assertEqual([c["label"] for c in v10], ["V10 stock (stock firmware, your library)"])
+            self.assertIn("chip-erase", lib.steps_for(v10[0], lib.MODELS[1]))
+            self.assertIn("Restore backup", lib.steps_for(pic[1], lib.MODELS[0]))
+            with open(v10[0]["path"], "a") as f:
+                f.write("tampered")
+            self.assertEqual(library.choices(lib.MODELS[1]), [])   # changed file is dropped
+            library.remove(pic[1]["sha256"])
+            self.assertEqual(len(library.choices(lib.MODELS[0])), 1)
+            self.assertEqual(library.choices(lib.MODELS[2]), [])
+
+
 class HexEdit(unittest.TestCase):
     def test_edits_and_changes(self):
         buf = hexedit.HexBuffer(bytes(32))

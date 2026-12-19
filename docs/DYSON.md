@@ -1,6 +1,6 @@
 # Dyson cordless vacuum packs
 
-Two entries in the **Controller** menu. Both work in **Battery Info → BMS profiles**. Neither writes to the pack.
+Two entries in the **Controller** menu. Both work in **Diagnose → BMS profiles**. Neither writes to a pack by itself: writes go through the PICkit, from files the app makes.
 
 | Controller choice | Packs | Hardware | What you get |
 |---|---|---|---|
@@ -85,10 +85,11 @@ What clearing does **not** do:
 
 * FU-Dyson-BMS does not lock the pack. Its fault log is history; the firmware rechecks cells, temperatures and
   current at every wake, so a fault that is still there comes back.
-* A stock pack with 32 red blinks is not unlocked by clearing a log. The lockout lives in Dyson's own EEPROM data,
-  whose layout is not public. Forum users unlocked packs by restoring a pre-lockout read of the same pack, or by
-  changing two EEPROM bytes they did not publish. Otherwise the fix is replacement firmware. Either way, replace or
-  balance the cells first: a pack that locked itself usually has a bad cell group.
+* A stock pack with 31/32 red blinks is not unlocked by clearing a log. Its lockout lives in Dyson's own EEPROM
+  data. Use **Service (writes) → Cell replacement → Dyson** (patches only bytes 0x1E–0x21, from the kumdzio
+  unlocker), or **Restore backup…** with a pre-lockout read of the same pack or the known-good image for the same
+  PCB. Otherwise the fix is replacement firmware. Either way, replace or balance the cells first: a pack that
+  locked itself usually has a bad cell group.
 
 **V10 (SV12)** uses the same delimited frames, but its data reply has not been decoded by anyone yet, so the reader
 would keep listening without a result. V10 is not offered until a V10 capture can be decoded and checked.
@@ -110,6 +111,9 @@ The **How to connect** button in each Dyson entry shows the wiring in the app. I
 compares it with the manifest. Flashing is one-way and stays outside the app.
 
 * Bundled: tinfever FU-Dyson-BMS V1 (`firmware/dyson/tinfever-FU-Dyson-BMS/`), GPL-3 with its COPYING.
+* Your library: **Firmware → Import my stock file…** keeps your own stock Dyson files (V10 stock image, stock
+  EEPROM images) in `Documents/Shubietah BMS firmware/Dyson` on your computer. They are Dyson's code and data, so
+  the public app never ships them. The picker offers bundled open firmware, your stock files or another file.
 * Recognised by checksum, not bundled: known-good stock EEPROM images for PCB 61462, 188002 (SV03, SV04), 180207
   and 228499. On a stock pack, **Restore backup…** with the image for the same PCB is the EEPROM fix for the
   32-blink lockout; the app warns when the pack's firmware tag (for example `PS1 V16.000.09`) differs.

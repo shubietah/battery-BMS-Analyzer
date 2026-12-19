@@ -404,8 +404,9 @@ def clear_fault_log(data):
     if len(data) != EEPROM_SIZE:
         raise ValueError("Need the full 256-byte EEPROM read, not %d bytes" % len(data))
     if not is_fu(data):
-        raise ValueError("This is not FU-Dyson-BMS firmware. Dyson's own EEPROM layout is not public, so the app "
-                         "will not change it. For a stock pack use Restore backup with a read taken before the lockout.")
+        raise ValueError("This is not FU-Dyson-BMS firmware, so there is no fault log to clear here. For a stock pack "
+                         "with the 31/32 red-blink lockout use Service (writes) → Cell replacement → Dyson, or Restore "
+                         "backup with a pre-lockout read or the known-good image for the same PCB.")
     out = bytearray(data)
     out[FU_NEXT_FREE] = FU_LOG_START
     out[FU_LOG_START:] = b"\xff" * (EEPROM_SIZE - FU_LOG_START)
@@ -567,10 +568,12 @@ FIRMWARE_GUIDE = """Dyson firmware and EEPROM files (flashing is one-way: Dyson'
 Bundled with the app (firmware/dyson/)
   FW-Dyson-BMS_V1.hex    tinfever FU-Dyson-BMS V1 for PIC16LF1847 packs: V6 PCB 61462 and 188002, V7 PCB 279857
                          and 228499, V8 PCB 180207 (V8 not listed upstream). GPL-3 + hardware addendum, COPYING beside it.
-Recognised by checksum, kept in your own folder (not bundled: Dyson's data, and the repository is public)
+Your library (Firmware → Import my stock file…): stock files you import once; kept in Documents/Shubietah BMS
+firmware/Dyson on this computer, never shipped with the app (Dyson's code and data; the app is public)
   Known-good stock EEPROM images: DC59 61462, SV03 188002, SV04 188002, SV10 180207, HH11 SV11 228499.
   Use them with Restore backup… on a stock pack with the same PCB number (the stock-firmware lockout fix).
-  Two V10 S-record images from v10.7z (origin not documented).
+  Two V10 S-record images from v10.7z (stock V10 per the owner; source not documented).
+At flash time the picker offers the bundled open firmware, your stock files, or another file you choose.
 Not in your folder yet: V10 open firmware (davidmpye V10_Dyson_BMS v1.2, Codeberg) and V11/V15 open firmware
   (vladislav1983 V11_Dyson_BMS v1.0.1). Your Drive has their source zips only.
 
