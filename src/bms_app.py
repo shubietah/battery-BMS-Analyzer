@@ -32,12 +32,14 @@ import bms_service as svc
 import bms_adapters as adapters
 import bms_scpi as scpi
 import bms_sbs as sbs
+import sbs_search
 import bms_pinout as pinout
 import bms_tools as tools
 import bms_script as scr
 import bms_live as live
 import bms_autocycle as autocyc
 import hw_firmware as hwfw
+import hw_adapters
 from bms_keystore import KeyStore, default_path
 import bms_keysfile as keysfile
 
@@ -91,6 +93,9 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         style.configure("TNotebook.Tab",padding=(8,5),background="#e2ebf2")
         style.map("TNotebook.Tab",background=[("selected",teal),("active","#d5e9ea")],
                   foreground=[("selected","white"),("!selected",ink)])
+        style.configure("Main.TNotebook.Tab",padding=(14,6),font=("TkDefaultFont",10,"bold"))
+        style.map("Main.TNotebook.Tab",background=[("selected",ink),("active","#d5e9ea")],
+                  foreground=[("selected","white"),("!selected",ink)])
         style.configure("Treeview",background="white",fieldbackground="white",rowheight=25)
         style.configure("Treeview.Heading",background="#dce8f0",padding=5,foreground=ink)
         style.map("Treeview",background=[("selected",teal)],foreground=[("selected","white")])
@@ -121,25 +126,24 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
 
         self._controller_bar()
         ttk.Checkbutton(self.controller.master, variable=self.accepted, text="Authorised for this pack").pack(side="right")
-        nb = ttk.Notebook(self.root)
+        nb = ttk.Notebook(self.root,style="Main.TNotebook")
         nb.pack(fill="both", expand=True, padx=6, pady=4)
         self.main_nb = nb
-        # NLBA-style top-level tabs (layout idea only); the existing tools live inside them.
         info = self._nested(nb, "Battery Info")
         self._tab_read(info)
-        self._profile_tab(info)
+        self._tab_cellscheck(info)
         self._tab_registers(info)
-        self._tab_scpi(nb)                       # Charge / Discharge (one tab: mode switch + limits)
-        self._tab_calibrate(nb)
-        self._tab_cellscheck(nb)
+        self._profile_tab(info)
+        self._tab_monitor(info)
         ctl = self._nested(nb, "Device Control")
         self._tab_service(ctl)
+        self._tab_reset(ctl)
         self._tab_keys(ctl)
-        test = self._nested(nb, "Test")
+        test = self._nested(nb, "Bench tests")
         self._tab_selftest(test)
+        self._tab_scpi(test)
+        self._tab_calibrate(test)
         self._tab_script(test)
-        self._tab_monitor(test)
-        self._tab_reset(nb)
         self.tool_tabs = tl = self._nested(nb, "Tools")
         self._tab_recover(tl)
         self._tab_eeprom(tl)
@@ -149,10 +153,10 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         self._tab_pinout(tl)
         self._tab_chips(tl)
         hp = self._nested(nb, "Help")
-        self._tab_about(hp)
         self._tab_drivers(hp)
         self._laptop_tab(hp)
         self._tab_help(hp)
+        self._tab_about(hp)
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
             ttk.Button(self.header, text=label, command=lambda p=page: (nb.select(hp), hp.select(p))).pack(side="right",padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
@@ -167,7 +171,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         return self._adapter_cb.get().split(" — ")[0]
 
     def connect(self):
-        if self.board_busy:
+        if self.board_busy or self.reg_busy:
             return messagebox.showinfo(APP, "Finish adapter operations first.")
         if self.adapter:
             return messagebox.showinfo(APP, "Disconnect the existing adapter first.")
@@ -185,6 +189,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
                 self.adapter = adapters.open_adapter(self._kind())
             info = self.adapter.probe()
             self.refresh_actions()
+            self._adapter_cb.config(state="disabled")
             self.status.config(text="connected: " + info.get("detail", info.get("adapter", "")), foreground="#15803d")
         except Exception as e:  # noqa: BLE001
             if self.adapter:
@@ -203,7 +208,10 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
             self.scpi_test.stop()
         if getattr(self, "wake", None):
             self.wake.stop()
-        if self.adapter:
+        self._adapter_cb.config(state="readonly")
+        if self.adapter and self.reg_busy:
+            self.pending_close = self.adapter
+        elif self.adapter:
             try:
                 self.adapter.close()
             except Exception:
@@ -214,7 +222,13 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         self.refresh_actions()
         self.status.config(text="not connected", foreground="#b45309")
 
-    def _need_adapter(self):
+    def _reader_active(self):
+        return getattr(self,"reg_busy",False) or self.reg_cont.get()
+
+    def _need_adapter(self, polling=False):
+        if not polling and self._reader_active():
+            messagebox.showinfo(APP,"Stop the battery reader before starting another operation.")
+            return False
         if not self.adapter:
             messagebox.showwarning(APP, "Connect an adapter first (the simulated pack needs no hardware).")
             return False
@@ -234,7 +248,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
     # ---- Balance ----
     def _tab_balance(self, nb):
         f = ttk.Frame(nb, padding=8)
-        nb.add(f, text="Cells Check")
+        nb.add(f, text="Cells")
         ttk.Button(f, text="Read cell balance", command=self.do_balance).pack(anchor="w")
         self.balance_txt = tk.Text(f, wrap="word", height=14)
         self.balance_txt.pack(fill="both", expand=True, pady=6)
@@ -539,6 +553,8 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         self.scpi_test = None
 
     def start_scpi(self):
+        if self._reader_active():
+            return messagebox.showinfo(APP,"Stop the battery reader first.")
         if not self.accepted.get():
             messagebox.showwarning(APP, "Accept the authorised-servicing notice on the About tab first.")
             return
@@ -649,6 +665,8 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         self.scpi_txt.see("end")
 
     def start_wake(self):
+        if self._reader_active():
+            return messagebox.showinfo(APP,"Stop the battery reader first.")
         if not self.accepted.get():
             return messagebox.showwarning(APP, "Accept the authorised-servicing notice on the About tab first.")
         if not self.adapter:
@@ -1045,8 +1063,8 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         ttk.Button(bar, text="Read all once", command=self.reg_once).pack(side="left", padx=2)
         self.reg_cont = tk.BooleanVar(value=False)
         self.reg_generation = 0
-        self.reg_cont.trace_add("write", lambda *_: self.live_btn.config(
-            text="Stop reading" if self.reg_cont.get() else "Start reading"))
+        self.reg_cont.trace_add("write", self._reader_controls)
+        self.presence = sbs_search.Presence()
         ttk.Checkbutton(bar, variable=self.reg_cont, text="Continuous (every", command=self.reg_toggle).pack(side="left", padx=2)
         self.reg_every = ttk.Entry(bar, width=4)
         self.reg_every.insert(0, "3")
@@ -1071,6 +1089,12 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         self.reg_sum.pack(fill="x", pady=4)
         self.reg_rows = []
         self.reg_busy = False
+        self.pending_close = None
+
+    def _reader_controls(self,*_):
+        active = self.reg_cont.get()
+        self.live_btn.config(text="Stop reading" if active else "Find battery")
+        self.single_btn.config(state="disabled" if active else "normal")
 
     def reset_sample(self):
         self.reg_generation += 1
@@ -1080,36 +1104,115 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
     def reg_once(self):
         if self.offline_profile():
             return self.show_profiles()
-        if self.reg_cont.get() or not self._need_adapter():
+        if self.reg_cont.get() or not self.profile_ready():
             return
         self._reg_draw(sbs.read_all(self.adapter))
 
     def reg_toggle(self):
         self.reg_generation += 1
-        if self.reg_cont.get():
-            if self.offline_profile() or not self.profile_ready(polling=True):
-                self.reg_cont.set(False)
+        if not self.reg_cont.get():
+            self.sample.config(text="Stopped  •  Last reading" if self.reg_rows else "Search stopped",foreground="#476078")
+            return
+        if self.reg_busy:
+            self.reg_cont.set(False)
+            self.sample.config(text="Finishing last read • try again shortly")
+            return
+        if self.offline_profile() or not self.profile_ready(polling=True):
+            self.reg_cont.set(False)
+            return
+        self.presence = sbs_search.Presence()
+        self._reg_draw([])
+        self.sample.config(text="Searching  •  SBS 0x0B",foreground="#944b0f")
+        self._read_next(self.reg_generation,self.adapter)
+
+    def _notify_found(self):
+        if not self.sound.get():
+            return
+        if os.name == "nt":
+            try:
+                import winsound
+                winsound.MessageBeep()
                 return
-            token = self.reg_generation
-            adapter = self.adapter
-            self._read_next(token,adapter)
+            except (ImportError,RuntimeError,OSError):
+                pass
+        try:
+            self.root.bell()
+        except tk.TclError:
+            pass
 
     def _read_next(self,token,adapter):
-        if token != self.reg_generation or not self.reg_cont.get() or self.adapter is not adapter:
+        def current():
+            return token == self.reg_generation and self.adapter is adapter
+        if not current() or self.reg_busy:
             return
-        def finish(rows):
-            if token != self.reg_generation or not self.reg_cont.get() or self.adapter is not adapter:
-                return
-            self._reg_draw(rows)
+        self.reg_busy = True
+        def release():
+            self.reg_busy = False
+            if self.pending_close is not None:
+                try:
+                    self.pending_close.close()
+                except Exception:
+                    pass
+                self.pending_close = None
+
+        def schedule(delay):
+            release()
+            if current():
+                self.root.after(delay,self._read_next,token,adapter)
+
+        def show_full(rows):
+            if not current():
+                return release()
+            self._reg_draw(sorted(rows,key=lambda row: row["cmd"]))
             try:
                 delay = min(3600, max(1, float(self.reg_every.get())))
             except ValueError:
                 delay = 3
-            self.root.after(int(delay*1000), self._read_next, token, adapter)
+            schedule(int(delay*1000))
+
+        def extend(rows,index=0):
+            # TI's COM control belongs to the UI thread. Yield between commands.
+            if not current():
+                return release()
+            if index == len(sbs_search.REST):
+                return show_full(rows)
+            rows.extend(sbs.read_all(adapter,[sbs_search.REST[index]]))
+            self.root.after(1,extend,rows,index+1)
+
+        def collect(rows):
+            for reg in sbs_search.REST:
+                if not current():
+                    break
+                rows.extend(sbs.read_all(adapter,[reg]))
+            self._post(lambda:show_full(rows))
+
+        def detected(rows):
+            if not current():
+                return release()
+            found = self.presence.update(rows)
+            if not self.presence.present:
+                if self.reg_rows:
+                    self._reg_draw([])
+                label = "Confirming response" if rows else "Searching for SBS"
+                self.sample.config(text=f"{label}  •  Attempt {self.presence.attempts}",foreground="#944b0f")
+                return schedule(250 if rows else 900)
+            if found:
+                self._reg_draw(rows)
+                self.sample.config(text="Simulator found" if isinstance(adapter,adapters.SimAdapter) else
+                                   "Battery responding  •  Reading…",foreground="#00756a")
+                self._notify_found()
+            if isinstance(adapter,hw_adapters.EV2400Adapter):
+                self.root.after(1,extend,rows)
+            else:
+                threading.Thread(target=collect,args=(rows,),daemon=True).start()
+
         def worker():
-            rows = sbs.read_all(adapter)
-            self._post(lambda:finish(rows))
-        threading.Thread(target=worker,daemon=True).start()
+            rows = sbs_search.probe(adapter,current)
+            self._post(lambda:detected(rows))
+        if isinstance(adapter,hw_adapters.EV2400Adapter):
+            detected(sbs_search.probe(adapter,current))
+        else:
+            threading.Thread(target=worker,daemon=True).start()
 
     def _reg_draw(self, rows):
         self.show_sample(rows)
@@ -1647,6 +1750,12 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
+        if len(app.main_nb.tabs()) != 5:
+            raise RuntimeError("Unexpected navigation")
+        app.filter_part.set("BK03XL")
+        if not any("BK03XL" in row["part"] for row in app.pack_rows):
+            raise RuntimeError("Pack lookup failed")
+        app.filter_part.set("")
         for index in range(len(app.pack_rows)+1):
             app.pack_pick.current(index)
             app.draw_connector()
@@ -1673,6 +1782,31 @@ def main():
                 app.demo_profile()
                 if "Previous" not in app.reset_txt.get("1.0", "end"):
                     raise RuntimeError("Missing comparison for " + name)
+        app.profile.set(profiles.DEFAULT)
+        notifications = []
+        app._notify_found = lambda: notifications.append(True)
+        # Simulate a missing connection on the first probe.
+        original = app.adapter.read_word
+        attempts = []
+        def delayed_read(cmd):
+            if cmd == 9:
+                attempts.append(cmd)
+                if len(attempts) == 1:
+                    raise IOError("Simulated missing contact")
+            return original(cmd)
+        app.adapter.read_word = delayed_read
+        def done():
+            if len(app.reg_rows) == len(sbs.REGS):
+                root.quit()
+            else:
+                root.after(50,done)
+        root.after(10000,root.quit)
+        root.after(10,app.toggle_live)
+        root.after(60,done)
+        root.mainloop()
+        if (len(attempts) < 3 or notifications != [True] or app.adapter.writes or
+                len(app.reg_rows) != len(sbs.REGS) or app.fields["health"].cget("text") != "100.0 %"):
+            raise RuntimeError("Battery search failed")
         app.disconnect()
         root.destroy()
         return

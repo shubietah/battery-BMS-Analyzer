@@ -163,5 +163,50 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("ea90",RULE)
 
 
+class SearchTests(unittest.TestCase):
+    def test_reacquire(self):
+        from sbs_search import Presence, probe
+        from bms_adapters import SimAdapter
+        adapter = SimAdapter()
+        state = Presence()
+        rows = probe(adapter)
+        self.assertEqual([state.update(x) for x in ([],rows,rows,rows,[],rows,rows)],
+                         [False,False,True,False,False,False,True])
+        self.assertEqual(adapter.writes, [])
+
+    def test_no_signal(self):
+        from sbs_search import probe
+        adapter = Mock()
+        for word in (0,65535,3000):
+            adapter.read_word.return_value = word
+            self.assertEqual(probe(adapter),[])
+        adapter.read_word.side_effect = TimeoutError()
+        self.assertEqual(probe(adapter),[])
+        adapter.write_mac_word.assert_not_called()
+
+    def test_unstable(self):
+        from sbs_search import Presence, probe
+        from bms_adapters import SimAdapter
+        adapter = SimAdapter()
+        state = Presence()
+        self.assertFalse(state.update(probe(adapter)))
+        adapter.DEMO = {**adapter.DEMO, 9:12000}
+        self.assertFalse(state.update(probe(adapter)))
+        self.assertTrue(state.update(probe(adapter)))
+
+    def test_cancel(self):
+        from sbs_search import probe
+        adapter = Mock()
+        self.assertEqual(probe(adapter,lambda:False),[])
+        adapter.read_word.assert_not_called()
+
+    def test_partial_read(self):
+        from sbs_search import probe
+        adapter = Mock()
+        adapter.read_word.side_effect = [12111,TimeoutError(),3001]
+        self.assertEqual(len(probe(adapter)),3)
+        self.assertEqual([c.args[0] for c in adapter.read_word.call_args_list],[9,13,8])
+
+
 if __name__=="__main__":
     unittest.main()

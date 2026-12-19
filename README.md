@@ -2,13 +2,17 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.1.2
+### Portable desktop 1.1.3
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Help → Hardware drivers**. Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
 ### Desktop overview
 
-**Battery Info → Summary** shows a single SBS reading or repeated snapshots with charge, estimated health, cells, identity and flags. Registers holds raw values and CSV export. Makita and offline controllers use BMS profiles.
+**Battery Info → Summary** shows live values, identity, capacity, cell voltage bars, state of charge (SOC) and estimated state of health (SOH). SOH is full-charge capacity divided by design capacity. An empty gauge with a dash indicates missing data.
+
+**Find battery** retries a read-only check on the connected adapter at the standard SBS address 0x0B. Verify the exact pack connector, voltage and reference before attaching the interface. Never move live clips between unknown contacts. A response cannot establish a safe pinout. After two consistent responses the app beeps once and refreshes readings using the interval in Registers. Loss of communication clears the display and restarts detection. Stop reading before changing the wiring or servicing a pack. Beep uses the system sound and can be muted. Makita and offline profiles use their separate readers.
+
+**Battery Info** groups Summary, Cells, Registers, BMS profiles and Monitor / Log. **Device Control** groups Service, Reset and Keys. **Bench tests** groups the bus test, charge/discharge, calibration and scripts. Registers holds raw values and CSV export. Makita and offline controllers use BMS profiles.
 
 **USB setup** shows platform instructions and USB inventory. Windows opens Device Manager or Windows Update on request. Linux users may export a CP2112 desktop access rule. Vendor drivers are installed separately.
 
@@ -20,7 +24,7 @@ See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scop
 
 ### BQ40Z50-R4 fault reports
 
-Connect the simulator first. Open Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
+Connect the simulator first. Open Device Control → Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
 The simulator starts with capacity degradation. Clear comparison or disconnect when changing packs.
 For real hardware independently verify the exact revision, stop scripts and polling, and compare the three full values against the manufacturer's tool.
 The revision is operator-selected. Other revisions have no verified decoder here.
@@ -60,12 +64,12 @@ The tabs follow the familiar battery-tool layout (layout idea only; no vendor lo
 | Tab | Function |
 |---|---|
 | **Battery Info** | *Summary*: read-only snapshot (voltage, current, temperature, SOC, capacities, cycles, flags). *Registers*: **every standard SBS register** (ManufacturerAccess … ManufacturerData, strings, ManufactureDate, Cell1–4 voltage), decoded **BatteryMode / BatteryStatus** flag grids (red = set, green = clear), **Read all once** or **continuous**, CSV / text export, a capacity **health estimate** (Very good / Good / Fair / Poor, labelled an estimate), a **cell-imbalance warning** (default 50 mV), the chip name from your local database next to the live SMBus DeviceName, optional TI DeviceType/FirmwareVersion (asks first), and raw PackStatus/PackConfig hex. |
-| **Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. A **live strip chart** shows battery voltage, current and Cell 1–4 together with min / now / max per curve, Pause, Clear graph and Reset min/max, and extra **stop conditions** (target SoC, max temperature, max time, min/max cell voltage, max current) that can only switch the output OFF. Includes **Wake a sleeping pack**: a low, current-limited supply that can step up from ~1.5 V below the target and refuses a set voltage more than 0.5 V above the pack on PACK+/PACK− until the gauge answers. Never forces current. |
-| **Calibrate** | A learning-cycle assistant: step-by-step recipe plus **before / after snapshots** of FullChargeCapacity, MaxError, cycles and so on, and an **Autocycle** (experimental: charge, rest, discharge, rest, charge, N times, with your PSU and load, measured discharge capacity, FCC before/after). It writes no calibration data; any limit breach switches both instruments off. |
-| **Cells Check** | Per-cell voltages, min / max / **delta**, verdict, cell-sum vs pack-voltage check, an **internal-resistance estimate** (two load points, pack and per cell), and a note on the pack's own passive bleed balancing (reported, never forced). |
+| **Bench tests → Charge / Discharge** | Controlled charge (programmable PSU) or discharge (electronic load) over **SCPI**, with current/voltage ceilings, stop limits and logging. A **live strip chart** shows battery voltage, current and Cell 1–4 together with min / now / max per curve, Pause, Clear graph and Reset min/max, and extra **stop conditions** (target SoC, max temperature, max time, min/max cell voltage, max current) that can only switch the output OFF. Includes **Wake a sleeping pack**: a low, current-limited supply that can step up from ~1.5 V below the target and refuses a set voltage more than 0.5 V above the pack on PACK+/PACK− until the gauge answers. Never forces current. |
+| **Bench tests → Calibrate** | A learning-cycle assistant: step-by-step recipe plus **before / after snapshots** of FullChargeCapacity, MaxError, cycles and so on, and an **Autocycle** (experimental: charge, rest, discharge, rest, charge, N times, with your PSU and load, measured discharge capacity, FCC before/after). It writes no calibration data; any limit breach switches both instruments off. |
+| **Battery Info → Cells** | Per-cell voltages, min / max / **delta**, verdict, cell-sum vs pack-voltage check, an **internal-resistance estimate** (two load points, pack and per cell), and a note on the pack's own passive bleed balancing (reported, never forced). |
 | **Device Control** | *Service*: Unseal · Full access · Seal · lock status, manual key entry, confirmation prompt, **read-back** of the security mode. *Keys*: your editable `keys.ini` and optional encrypted store. |
-| **Test** | *Bus self-test*, *Custom script* (your own Python read/log sequences against a tiny `pack` API: reads, log, sleep, and the guarded actions that ask you to confirm; no raw writes, files or network; a guard rail for your own scripts, not a sandbox against hostile code) and *Monitor / Log* (passive monitor with stop limits and a CSV log). |
-| **Reset** | R4 fault snapshots and comparisons, device reset, simulated PF reset and simulated full service. |
+| **Bench tests** | *Bus self-test*, *Custom script* (your own Python read/log sequences against a tiny `pack` API: reads, log, sleep, and the guarded actions that ask you to confirm; no raw writes, files or network; a guard rail for your own scripts, not a sandbox against hostile code) and *Battery Info → Monitor / Log* (passive monitor with stop limits and a CSV log). |
+| **Device Control → Reset** | R4 fault snapshots and comparisons, device reset, simulated PF reset and simulated full service. |
 | **Tools** | *Recover* (3–9 reads, byte-wise majority vote, "Flash-ready" only with 3+ agreeing reads), *Data flash files* (analyse / compare saved files), *Hardware firmware* (flash/verify/update the Uno or ESP32-C3 bridge), *Pinout* (laptop-connector lookup + your own database), *Chips* (what runs here vs hand-off). |
 | **Help** | The authorised-servicing notice you must accept, a **laptop battery connector** guide (multimeter first), and **unseal troubleshooting**. |
 
