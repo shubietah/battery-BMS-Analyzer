@@ -29,7 +29,7 @@ CP2112 supports the word and fixed manufacturer-block paths. Variable-length Dev
 1. Disconnect all batteries, close serial tools and disconnect the top adapter in the application. Use a dedicated [OBI-compatible fixture](https://github.com/mnh-jansson/open-battery-information/tree/main/ArduinoOBI) with the correct level and enable circuitry. Never connect pack power to a computer interface.
 2. In **Tools → Hardware firmware**, choose **Makita OBI** or **SMBus bridge**. These replace one another. Press **Detect**, then check the exact board, bootloader and port. USB IDs are hints only. Uno means a 16 MHz ATmega328P Uno or compatible Nano, never Uno R4. Legacy Nano selects 57600 baud. Use only the supported ESP32-C3 target for the merged ESP image.
 3. Ensure avrdude for AVR or esptool for ESP32-C3 is installed on PATH. The firmware images are bundled. The portable Windows release includes both flashing tools. Linux and source builds require them separately. Flashing replaces the adapter firmware. The app checks the pinned SHA-256, runs the flasher and probes for a response. For OBI this reports protocol availability and the responding version. The web release tag is independent of that firmware version. A failure requires inspection before any pack is connected.
-4. For OBI choose **Makita LXT** above the tabs, open **BMS profiles** and select the OBI serial port. Read standard LXT telemetry at 9600 baud. The charge count is an estimate. F0513, XGT, lock changes, LED control and error reset are outside this reader. For SMBus choose **diy** at the top and connect at the prompted port. The bundled SMBus image is for Uno/Nano only. CP2112 and TI adapters are outside this updater.
+4. For OBI choose **Makita LXT** above the tabs, open **BMS profiles** and select the OBI serial port. Read standard LXT telemetry at 9600 baud. The charge count is an estimate. F0513, XGT, lock changes, LED control and error reset are outside this reader. For SMBus choose **diy** at the top and connect at the prompted port. Portable releases include Uno/Nano and native USB ESP32-C3 (4 MB flash) SMBus images. Check the target and disconnect the battery. The merged C3 image replaces the bootloader and partition table. CP2112 and TI adapters are outside this updater.
 
 OBI images are byte-identical copies of [web v1.1.0](https://github.com/OpenBatteryInformation/openbatteryinformation.github.io/tree/v1.1.0/firmware) uno.hex and esp32.bin. See [firmware notice](../firmware/dist/OBI-LICENSE.txt). No web application code is included.
 
@@ -59,7 +59,7 @@ python -I tests/test_profiles.py
 
 ## Desktop 1.1.0 additions
 
-**Connection help** — Help → Hardware drivers opens vendor pages only on request. The CP2112 uses standard HID. A Windows TI session requires compatible BQ80xRW components. No vendor driver is installed by this app.
+**Connection help** — Help → Hardware drivers includes USB inventory, Windows driver setup shortcuts, Linux permissions and vendor pages. Help → Wiring contains offline maps. Laptop connectors displays unverified community records in numerical or reversed order. Use the exact service reference to confirm orientation. The CP2112 uses standard HID. A Windows TI session requires compatible BQ80xRW components. No vendor driver is installed by this app.
 
 **Access and PF** — BQ40Z80, BQ4050, BQ78350-R1 and the four legacy BQ20Z profiles can query security state. Resealing requires an already open authorized session, a successful exact DeviceName match, and read-back. Only block-capable adapters can check names. Use manufacturer authentication for new profiles. BQ30Z554-R1 displays raw SEC. The added BQ2083/84/85, BQ208X, BQ20869, BQ80201, M37512, MAX1781, R2J240 and SN8030 labels only offer basic SBS reads when documented for the pack. No credentials ship with those labels. A missing or inaccessible register is unknown. Live PF clearing is not available.
 
@@ -78,3 +78,11 @@ python -I tests/test_profiles.py
 * [TI DFI and ROM formats, SLUA355B](https://www.ti.com/lit/an/slua355b/slua355b.pdf)
 * [TI bqStudio chemistry examples](https://www.ti.com/content/dam/videos/external-videos/en-us/7/3816841626001/6203069508001.mp4/subassets/introduction_to_bqstudio_and_ti_tool_chain_for_gauge_evaluation_final.pdf)
 * [Arduino AVRDUDE source](https://github.com/arduino/avrdude) and [esptool source](https://github.com/espressif/esptool/tree/v4.8.1)
+
+
+### Wiring references
+
+* [TI EV2400](https://www.ti.com/lit/ug/sluu446d/sluu446d.pdf) and [EV2300](https://www.ti.com/lit/ug/sluu159e/sluu159e.pdf)
+* [USB-ISS](https://www.robot-electronics.co.uk/files/usb-iss-documentation.pdf) and [CP2112](https://www.silabs.com/documents/public/data-sheets/cp2112-datasheet.pdf)
+* [OBI hardware and circuit](https://openbatteryinformation.github.io/setup.html) and [ESP32-C3 native USB](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-guides/usb-serial-jtag-console.html)
+* Laptop database sources are recorded in data/pinouts.txt. Entries are unverified. Dell 9T119 has conflicting community records.

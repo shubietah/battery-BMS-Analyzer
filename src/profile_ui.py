@@ -49,18 +49,14 @@ class ProfileUI:
     def profile_changed(self):
         model = self.profile.get()
         self.reset_txt.config(state="normal")
+        self.fw_target.set("Makita OBI" if model == p.MAKITA else "SMBus bridge")
         self.clear_faults()
         self.clear_profile()
         self.service_txt.delete("1.0", "end")
         self.chip.set("bq40z50")
         for entry in (self.e_unseal, self.e_full, self.e_packid):
             entry.delete(0, "end")
-        for table in (self.read_tv, self.reg_tv):
-            table.delete(*table.get_children())
-        self.reg_rows = []
-        self.reg_sum.delete("1.0", "end")
-        for child in self.reg_flags.winfo_children():
-            child.destroy()
+        self.reset_sample()
         self.identify_btn.config(state="disabled" if model in (p.CUSTOM, p.MAKITA, *p.OFFLINE) else "normal")
         self.legacy_service.pack_forget()
         self.alt_service.pack_forget()
@@ -254,10 +250,10 @@ class ProfileUI:
             except Exception as exc:
                 self.profile_output("No cell result. " + str(exc))
 
-    def profile_ready(self):
+    def profile_ready(self, polling=False):
         if not self._need_adapter():
             return False
-        if (self.sc_running or self.monitoring or self.reg_cont.get() or self.board_busy
+        if (self.sc_running or self.monitoring or (self.reg_cont.get() and not polling) or self.board_busy
                 or getattr(self.scpi_test, "running", False) or getattr(self.ac, "state", "") == "running"
                 or getattr(getattr(self, "wake", None), "running", False)):
             messagebox.showinfo("Busy", "Stop polling, scripts and bench tests first.")
