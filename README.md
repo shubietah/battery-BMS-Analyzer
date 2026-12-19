@@ -33,6 +33,8 @@ Bit 19 in R4 PFStatus reports a fuse fault. Physical continuity requires separat
 
 CP2112 uses fixed count-prefixed reads. EV2400 uses the Windows TI control and DIY uses bridge v3 or later (v4 for bq30z554-R1, bq28z610 and bq78z100).
 USB-ISS cannot supply the required block. Live adapter paths are experimental. Do not rely on simulated checks for pack safety.
+**Live pinout finder** (Summary → Pinout finder) helps find SDA/SCL/GND on an unknown connector: you type the multimeter pad voltages, only 2–5.5 V pads are offered for the bus leads, and it keeps reading (read-only) until the pack answers, then names the chip and saves the pinout. See [docs/PINOUT-FINDER.md](docs/PINOUT-FINDER.md).
+
 **Cell replacement service** (unseal → full access → PF Data Reset → Device Reset → reseal → test) runs on real packs for the TI chips in the table below, and **Clear errors** runs on Makita LXT. Every step is read back; the run stops at the first step that does not confirm. See [docs/CELL-SERVICE.md](docs/CELL-SERVICE.md).
 Run `python -I tests/test_diagnostics.py` alongside the existing suite.
 
@@ -234,7 +236,7 @@ is pushed.
 
 ```
 src/        bms_app.py (Tkinter GUI) · bms_core.py (chip table, sequences, balance, vote) · bms_service.py
-            bms_sbs.py (all SBS registers, flags, estimates) · bms_tools.py (calibrate, cells, self-test, file analysis) · bms_pinout.py
+            bms_sbs.py (all SBS registers, flags, estimates) · bms_tools.py (calibrate, cells, self-test, file analysis) · bms_pinout.py · pinout_finder.py (+ _ui, live read-only pinout finder)
             bms_adapters.py + hw_adapters.py (SMBus adapters) · bms_scpi.py (PSU/load) · bms_keystore.py
             hw_firmware.py (detect/flash/verify/update the bridge firmware)
 data/       pinouts.txt (community-sourced, unverified) · chips.txt
