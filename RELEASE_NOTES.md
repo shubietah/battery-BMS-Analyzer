@@ -17,6 +17,10 @@ Experimental desktop release. Physical adapters and battery packs have not been 
 * Bench view adds vertical SOC and estimated SOH bars and a cell voltage comparison. Five main tabs group related tools. Find Reset under Device Control.
 * Filter 81 community laptop connector records, including 60 additions. Review the source notes before use. See docs/PROFILES.md for references.
 
+## Validation
+
+The simulator test covered a missing response, initial detection, loss of contact and recovery. The alert fired once per acquisition. Physical USB adapters, battery connectors and speaker output still require bench verification.
+
 ## Earlier features
 
 * Versioned desktop with a new SBS dashboard, single or continuous reads, pack identity, cell spread and health estimate.
