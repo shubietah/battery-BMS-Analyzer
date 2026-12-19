@@ -53,32 +53,55 @@ def interpret(cmd, raw):
 
 # --- Documented service plans (maker-sourced) ------------------------------------------------------
 # Mirror of BMS_SVC in tools/fwstudio/helper/fwstudio_helper.py and SVC in kb-ref/studio-bms.js.
+_TI40 = {"mac": MAC, "seal": 0x0030, "pf": 0x0029, "reset": 0x0041, "safety": 0x0051,
+         "pfstatus": 0x0053, "op": 0x0054}
 SVC = {
-    "bq40z50": {
-        "name": "TI bq40z50 / bq40z50-R1..R5",
-        "mac": MAC, "unseal": [0x0414, 0x3672], "full": [0xFFFF, 0xFFFF], "seal": 0x0030,
-        "pf": 0x0029, "reset": 0x0041, "safety": 0x0051, "pfstatus": 0x0053, "op": 0x0054,
-        "doc": "TI SLUUBC1 / SLUUBK0 / SLUUBU5 + TI E2E", "needs_keys": False,
-    },
+    "bq40z50": dict(_TI40, name="TI bq40z50 / bq40z50-R1..R5", unseal=[0x0414, 0x3672], full=[0xFFFF, 0xFFFF],
+                    doc="TI SLUUBC1 (R1) 13.5 + SLUUCH2 (R4) 13.5/16.1: default keys, 0x0029, 0x0030, 0x0041",
+                    needs_keys=False),
+    "bq4050": dict(_TI40, name="TI bq4050", unseal=[0x0414, 0x3672], full=[0xFFFF, 0xFFFF],
+                   doc="TI SLUUAQ3A 13.1: default UNSEAL 0x0414 0x3672, FULL ACCESS 0xFFFF 0xFFFF, 0x0029/0x0030/0x0041",
+                   needs_keys=False),
+    "bq40z80": dict(_TI40, name="TI bq40z80", unseal=[0x0414, 0x3672], full=[0xFFFF, 0xFFFF],
+                    doc="TI SLUUBT5C 18.1: default UNSEAL 0x0414 0x3672, FULL ACCESS 0xFFFF 0xFFFF, 0x0029/0x0030/0x0041",
+                    needs_keys=False),
+    # TRM SLUUBD3E documents the two-word unseal/full-access sequence and 0x0029/0x0030/0x0041 but prints no
+    # default keys. The defaults below are the ones a TI engineer gave on TI E2E thread 1086215 (bq78350-R1).
+    "bq78350": dict(_TI40, name="TI bq78350-R1", unseal=[0x0414, 0x3672], full=[0xFFFF, 0xFFFF],
+                    doc="TI SLUUBD3E 11.5 + 17.2 (sequence, commands); default keys from TI staff on TI E2E 1086215",
+                    needs_keys=False),
     # Same documented bq40z50-family MAC command set, but the technician supplies the pack's own keys.
     # No default key is kept here; needs_keys forces the keys to come from the caller, never a stored list.
-    "tibqcustom": {
-        "name": "Other TI bq40z50-family gauge (technician key)",
-        "mac": MAC, "unseal": None, "full": None, "seal": 0x0030,
-        "pf": 0x0029, "reset": 0x0041, "safety": 0x0051, "pfstatus": 0x0053, "op": 0x0054,
-        "doc": "TI bq40z50-family TRM (SLUUBC1/BK0/BU5); keys supplied by technician", "needs_keys": True,
-    },
+    "tibqcustom": dict(_TI40, name="Other TI bq40z50-family gauge (technician key)", unseal=None, full=None,
+                       doc="TI bq40z50-family TRM (SLUUBC1/CH2/AQ3A/BT5C); keys supplied by technician",
+                       needs_keys=True),
 }
+
+# Security mode decode per chip. OperationStatus bits 9:8 (SEC1,SEC0).
+# bq40z50-R1/R4, bq4050, bq40z80, bq78350-R1: 1,1 Sealed / 1,0 Unsealed / 0,1 Full Access.
+# bq30z554-R1 (SLUUA79 10.40) is the OTHER way round: 0,1 Unsealed / 1,0 Full Access. Never mix them up.
+SEC_MAPS = {
+    "ti_bq40": {3: "SEALED", 2: "UNSEALED", 1: "FULL ACCESS", 0: "reserved"},
+    "ti_bq30z554": {3: "SEALED", 1: "UNSEALED", 2: "FULL ACCESS", 0: "reserved"},
+}
+CHIP_SEC_MAP = {"bq30z554": "ti_bq30z554"}
+
+# OperationStatus flags used to judge a PF recovery (same bit numbers in SLUUBC1, SLUUCH2, SLUUAQ3A, SLUUBT5C,
+# SLUUBD3E): PF bit 12, SS bit 11, XDSG bit 13, XCHG bit 14.
+OP_PF, OP_SS, OP_XDSG, OP_XCHG = 1 << 12, 1 << 11, 1 << 13, 1 << 14
+
 
 # Honest reference / vendor-handoff table (NOT executable here). (family, key kind, where it goes)
 SVC_UNDOC = [
-    ("TI bq40z80 / bq4050 / bq28z610", "word key (per-pack)", "TI bqStudio / verify per family"),
+    ("TI bq28z610", "two-word key via AltManufacturerAccess 0x3E (I2C, not SMBus 0x00); TRM SLUUA65E 9.5 prints no default keys", "documented, but needs an adapter that can write 0x3E: later step"),
     ("TI bq20z90/95, bq20z40/45, bq20z6x (legacy)", "word key via UnSealKey/FullAccessKey/PFKey (TI SLUU264A, SLUU313A): two ManufacturerAccess words, lower part then higher part; default values, window and seal/reset commands NOT confirmed from TI text here", "reference only: verify in TI TRM, use bqStudio / EV2400"),
-    ("TI bq30z55 / bq30z554-R1 / bq78350", "SHA-1 / HMAC challenge via 0x2F (not a word key); TI datasheet bq30z554-R1: \"SHA-1 authentication by the gas gauge is required for unsealing and full access\" (TRM SLUUA79)", "handshake, reference only"),
+    ("TI bq30z55 / bq30z554-R1", "SHA-1/HMAC challenge: MAC 0x0031 (unseal) or 0x0032 (full access), read 160-bit M from 0x2F, write H[KD||H(KD||M)] to 0x2F, wait 250 ms (TRM SLUUA79 9.3-9.5, 10.1.26/27). No default key in the TRM: technician supplies the pack's 128-bit key", "handshake math built (hmac_bq30z); needs a bridge that can block-write 0x2F: later step"),
     ("Sanyo bq8030 / bq8055 / bq9000", "proprietary boot/unseal", "vendor tool (NLBA1 / UBRT)"),
     ("Renesas RAJ240090 / RAJ240100", "GUI flash unlock (reset 0xFF)", "Renesas tool / reference"),
     ("Daly / JBD / JK smart BMS", "UART/BT app PIN (123456 / 1234)", "vendor app, not SMBus — reference"),
-    ("Makita LXT and similar", "OneWire (NOT SMBus)", "OneWire reader (e.g. OBI) — reference only"),
+    ("Makita LXT", "OneWire via ArduinoOBI: test mode then clear errors (no unseal/seal); from MIT open-battery-information", "see bms_obi.clear_errors (F0513 type: read only)"),
+    ("Milwaukee M18", "UART charger protocol (mnh-jansson/m18-protocol, no licence, read-only)", "reference only: no documented fault clear"),
+    ("DeWalt / Bosch / Ryobi / other tool packs", "undocumented", "reference only: nothing published"),
 ]
 
 
@@ -148,11 +171,12 @@ def parse_key(text):
 SEC_MODE = {3: "SEALED", 2: "UNSEALED", 1: "FULL ACCESS", 0: "reserved"}
 
 
-def decode_sec(op_word):
-    """OperationStatus (0x0054) SEC1:SEC0 (bits 9:8) report the security mode. NOTE: confirm the exact
-    bit position against your gauge's TRM — this is the documented layout for the bq40z50 family."""
-    sec = (op_word >> 8) & 3
-    return sec, SEC_MODE.get(sec, "unknown")
+def decode_sec(op_word, chip=None):
+    """OperationStatus (0x0054) SEC1:SEC0 (bits 9:8) report the security mode. The meaning of 1 and 2 depends on
+    the chip (see SEC_MAPS). Returns (sec, mode) where sec is normalised: 3 sealed, 2 unsealed, 1 full access."""
+    raw = (op_word >> 8) & 3
+    mode = SEC_MAPS[CHIP_SEC_MAP.get(chip, "ti_bq40")].get(raw, "unknown")
+    return {"SEALED": 3, "UNSEALED": 2, "FULL ACCESS": 1}.get(mode, 0), mode
 
 
 def action_confirmed(action, sec):
@@ -361,3 +385,44 @@ CLONE_COMPAT = {
 }
 # 10-pin header on such clones as printed on the seller's diagram (pin: label). NOT confirmed against TI's EV2400 documentation.
 CLONE_10PIN = {1: "HDQ", 2: "HD", 3: "GND", 4: "GND", 5: "SMBC (SCL)", 6: "SCL", 7: "SMBD (SDA)", 8: "SDA", 9: "Vref", 10: "Vref"}
+
+
+# --- Cell-replacement service plan (unseal -> full access -> PF data reset -> device reset -> reseal -> test) ---
+SERVICE_STEPS = [
+    ("check", "Read OperationStatus, SafetyStatus and PFStatus (before)"),
+    ("unseal", "Unseal: two key words to ManufacturerAccess within 4 s"),
+    ("fullaccess", "Full access: two key words to ManufacturerAccess within 4 s"),
+    ("pfclear", "Permanent Fail Data Reset (MAC 0x0029)"),
+    ("reset", "Device Reset (MAC 0x0041)"),
+    ("reseal", "Seal (MAC 0x0030) if the gauge did not come back SEALED"),
+    ("test", "Read back: PFStatus = 0, OperationStatus PF/XCHG/XDSG clear, SEALED, cell balance"),
+]
+
+
+def judge_after_service(op, pf, safety, chip=None):
+    """Plain verdict after the service. Never says 'safe': only what the gauge reports."""
+    sec, mode = decode_sec(op, chip)
+    problems = []
+    if pf:
+        problems.append("PFStatus still 0x%08X: a fault is still present (cell, FET, fuse or AFE). Fix the hardware first." % pf)
+    if op & OP_PF:
+        problems.append("OperationStatus PF bit still set")
+    if op & (OP_XCHG | OP_XDSG):
+        problems.append("charge or discharge still disabled (XCHG/XDSG)")
+    if safety:
+        problems.append("SafetyStatus 0x%08X: a protection is active now (check cell voltages and temperature)" % safety)
+    if sec != 3:
+        problems.append("gauge is %s, not SEALED: seal it before the pack goes back in service" % mode)
+    return {"ok": not problems, "mode": mode, "problems": problems}
+
+
+def hmac_bq30z(key, message):
+    """TI SLUUA79 9.3: HMAC(M) = H[KD || H(KD || M)] with H = SHA-1, KD = 128-bit key, M = 160-bit message.
+    key: 16 bytes, message: 20 bytes (both in the order they are concatenated). Returns 20 bytes.
+    The TRM gives the wire order of M and the digest on 0x2F (first byte = least significant). It does not
+    say in which byte order a key typed as 0x0123...3210 enters the hash: verify on a bench pack before use."""
+    import hashlib
+    if len(key) != 16 or len(message) != 20:
+        raise ValueError("bq30z554 HMAC needs a 16-byte key and a 20-byte message")
+    inner = hashlib.sha1(bytes(key) + bytes(message)).digest()
+    return hashlib.sha1(bytes(key) + inner).digest()

@@ -310,7 +310,9 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
         for label, action in [("Unseal", "unseal"), ("Full access", "fullaccess"), ("Seal", "seal")]:
             ttk.Button(btns, text=label, command=lambda a=action: self.do_action(a)).pack(side="left", padx=2)
         ttk.Button(btns, text="Read lock status", command=self.do_lock).pack(side="left", padx=10)
-        ttk.Label(f, text="See Reset for R4 diagnostics. PF reset and full service are simulator only.", foreground="#6b7280").pack(anchor="w")
+        ttk.Button(btns, text="Cell replacement service…", command=self.cell_service).pack(side="left", padx=2)
+        ttk.Label(f, text="Cell replacement service = unseal, PF clear, reset, reseal and test, each step read back.",
+                  foreground="#6b7280").pack(anchor="w")
         self.service_txt = tk.Text(f, wrap="word", height=12)
         self.service_txt.pack(fill="both", expand=True, pady=6)
 

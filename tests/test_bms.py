@@ -129,8 +129,9 @@ DOC = {0x0414, 0x3672, 0xFFFF, 0x0030, 0x0029, 0x0041, 0x0051, 0x0053, 0x0054}
 ok(all(w_ in DOC and 0 <= w_ <= 0xFFFF for w_ in a.writes), "only documented 16-bit words reach MAC 0x00")
 res = svc.run_action(a, "bq40z50", "seal")
 ok(res["confirmed"] and res["mode"] == "SEALED", "simulated seal confirmed")
+svc.run_action(a, "bq40z50", "unseal"); svc.run_action(a, "bq40z50", "fullaccess")
 res = svc.run_action(a, "bq40z50", "pfclear")
-ok(res["pf_after"] == 0 and res["confirmed"], "PF data reset clears the flags on the simulator")
+ok(res["pf_after"] == 0 and res["confirmed"], "PF data reset clears the flags on the simulator (in FULL ACCESS)")
 
 # health + balance through the service layer
 rows = svc.read_health(a)
@@ -541,7 +542,8 @@ ok(not lv.stop_alerts({"rsoc": 50, "temp_c": 20, "cells_mv": [3700]}, "charge", 
 
 ok(set(core.CLONE_COMPAT) >= {"Gauges", "Chargers"} and len(core.CLONE_10PIN) == 10, "clone compatibility list + 10-pin header recorded")
 ok(all(k.startswith(("bq40z50", "tibq")) or True for k in core.SVC), "chip table unchanged")
-ok(list(core.SVC) == ["bq40z50", "tibqcustom"], "only the bq40z50 family is executable, whatever a vendor list says")
+ok(list(core.SVC) == ["bq40z50", "bq4050", "bq40z80", "bq78350", "tibqcustom"],
+   "only TI-documented two-word-key gauges are executable, whatever a vendor list says")
 
 r_ = tl.ir_estimate({"voltage_mv": 15000, "current_ma": 0, "cells_mv": [3750] * 4}, {"voltage_mv": 14850, "current_ma": 3000, "cells_mv": [3712] * 4})
 ok(r_["ok"] and r_["pack_mohm"] == 50.0 and r_["cells_mohm"][0] == 12.7, "internal resistance = dV/dI (pack and per cell)")

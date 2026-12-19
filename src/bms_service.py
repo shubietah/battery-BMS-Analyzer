@@ -4,7 +4,12 @@ Thin layer the GUI and the tests share. It runs documented actions, reads health
 multi-read Recover vote, and builds reports. Every write still goes through the adapter's write_mac_word,
 which writes ONLY to ManufacturerAccess (SMBus command 0x00).
 """
+import time
 import bms_core as core
+
+# Owner gate. PF clear and the full cell-replacement service run on REAL packs only when this is True.
+# Owner approved real writes for the documented chips on 19 Dec 2026.
+REAL_SERVICE_WRITES = True
 
 
 def read_health(adapter):
@@ -30,8 +35,8 @@ def run_action(adapter, chip, action, keys=None):
     from bms_adapters import SimAdapter
     words, _ = core.plan_action(chip, action, keys)
     if not isinstance(adapter, SimAdapter):
-        if action in ("pfclear", "service"):
-            raise ValueError("PF recovery requires the pack manufacturer's service procedure. Use diagnostics first.")
+        if action in ("pfclear", "service") and not REAL_SERVICE_WRITES:
+            raise ValueError("PF clear on a real pack is switched off in this build (simulator only).")
         mode = read_security_mode(adapter, chip)
         if mode["sec"] == 0:
             raise ValueError("Invalid security mode. No service action sent.")
@@ -45,7 +50,7 @@ def run_action(adapter, chip, action, keys=None):
         adapter.write_mac_word(w)
         log.append("Service word sent (value hidden)")
     op = adapter.read_mac_block(c["op"])
-    sec, mode = core.decode_sec(op)
+    sec, mode = core.decode_sec(op, chip)
     confirmed = core.action_confirmed(action, sec)
     log.append("OperationStatus 0x%08X -> %s (SEC=%d)." % (op, mode, sec))
     result = {"chip": chip, "action": action, "word_count": len(words),
@@ -108,7 +113,7 @@ def maybe_autosave(store, chip, keys_text, pack_id="", label="", note="autosaved
 
 DISCLAIMER = (
     "Shubietah BMS Workbench — authorised servicing only.\n\n"
-    "PF reset and combined service are simulation only. Service only a pack you own or are authorised to service, "
+    "PF reset and the cell-replacement service run on real packs only when this build allows it. Service only a pack you own or are authorised to service, "
     "typically after replacing its cells. This tool ships with NO keys: the only default keys are the chip "
     "maker's published factory defaults for the TI bq40z50 family. For any other pack you must enter the "
     "pack's own key. All command values come from the maker's public documentation; none are guessed, and "
@@ -126,7 +131,7 @@ def read_security_mode(adapter, chip="bq40z50"):
     if not c:
         raise ValueError("no documented security read for this chip")
     op = adapter.read_mac_block(c["op"])
-    sec, mode = core.decode_sec(op)
+    sec, mode = core.decode_sec(op, chip)
     return {"op": op, "sec": sec, "mode": mode, "locked": sec == 3,
             "text": {"SEALED": "Locked (sealed)", "UNSEALED": "Unlocked (unsealed)", "FULL ACCESS": "Unlocked (full access)"}.get(mode, "unknown")}
 
@@ -161,3 +166,76 @@ UNSEAL_HELP = (
     "A forum case: a user on the TI E2E forum (bq40z50-R1) wrote the keys {0x0414, 0x3672} with write_i2c_word(0x0, key) "
     "and still read SEALED after reading 0x0054 over 0x44. The usual suspects are exactly the ones above (byte order, "
     "delay between the two writes, or how the status was read). This is a hint list, not a diagnosis of that post.")
+
+
+def run_cell_service(adapter, chip, keys=None, settle=1.0, sleep=time.sleep):
+    """After replacing cells: unseal -> full access -> PF Data Reset -> Device Reset -> reseal -> test.
+    Every step is read back; the run stops at the first step that does not confirm. Returns a report dict."""
+    from bms_adapters import SimAdapter
+    simulated = isinstance(adapter, SimAdapter)
+    if not simulated and not REAL_SERVICE_WRITES:
+        raise ValueError("The cell-replacement service on a real pack is switched off in this build (simulator only).")
+    c = core.SVC.get(chip)
+    if not c:
+        raise ValueError("no documented service for this chip (reference only): %s" % chip)
+    un, _ = core.plan_action(chip, "unseal", keys)
+    fa, _ = core.plan_action(chip, "fullaccess", keys)
+    log, steps = [], []
+
+    def step(name, ok, text):
+        steps.append({"step": name, "ok": bool(ok), "text": text})
+        log.append(("OK   " if ok else "STOP ") + name + ": " + text)
+        return ok
+
+    def status():
+        op = adapter.read_mac_block(c["op"])
+        return op, core.decode_sec(op, chip)
+
+    op, (sec, mode) = status()
+    pf0, sf0 = adapter.read_mac_block(c["pfstatus"]), adapter.read_mac_block(c["safety"])
+    report = {"chip": chip, "source": c["doc"], "simulated": simulated, "log": log, "steps": steps,
+              "pf_before": pf0, "safety_before": sf0, "done": False}
+    if not step("check", sec != 0, "%s, PFStatus 0x%08X, SafetyStatus 0x%08X" % (mode, pf0, sf0)):
+        return report
+    if sec == 3:
+        for w in un:
+            adapter.write_mac_word(w)
+        op, (sec, mode) = status()
+        if not step("unseal", sec in (1, 2), "now %s (key words hidden)" % mode):
+            return report
+    if sec != 1:
+        for w in fa:
+            adapter.write_mac_word(w)
+        op, (sec, mode) = status()
+        if not step("fullaccess", sec == 1, "now %s" % mode):
+            return report
+    adapter.write_mac_word(c["pf"])
+    pf1 = adapter.read_mac_block(c["pfstatus"])
+    if not step("pfclear", pf1 == 0, "PFStatus 0x%08X -> 0x%08X" % (pf0, pf1)):
+        return report
+    adapter.write_mac_word(c["reset"])
+    sleep(settle)
+    op, (sec, mode) = status()
+    step("reset", sec != 0, "gauge answered after reset: %s" % mode)
+    if sec != 3:
+        adapter.write_mac_word(c["seal"])
+        sleep(settle)
+        op, (sec, mode) = status()
+        if not step("reseal", sec == 3, "now %s" % mode):
+            return report
+    else:
+        step("reseal", True, "came back SEALED after reset")
+    pf2, sf2 = adapter.read_mac_block(c["pfstatus"]), adapter.read_mac_block(c["safety"])
+    verdict = core.judge_after_service(op, pf2, sf2, chip)
+    text = "OperationStatus 0x%08X, PFStatus 0x%08X, SafetyStatus 0x%08X" % (op, pf2, sf2)
+    try:
+        bal = read_balance(adapter)
+        report["balance"] = bal
+        text += ", cells %s mV (%s)" % (bal["cells"], bal["verdict"])
+    except Exception as e:  # noqa: BLE001
+        text += ", cells not read (%s)" % e
+    step("test", verdict["ok"], text + ("" if verdict["ok"] else ". " + "; ".join(verdict["problems"])))
+    report.update(done=verdict["ok"], verdict=verdict, op_after=op, pf_after=pf2, safety_after=sf2)
+    log.append("Gauge reports clean. Now bench-test: charge, discharge under load, check the pack temperature."
+               if verdict["ok"] else "Not finished. Fix the reported problem and run the service again.")
+    return report

@@ -33,7 +33,7 @@ Bit 19 in R4 PFStatus reports a fuse fault. Physical continuity requires separat
 
 CP2112 uses fixed count-prefixed reads. EV2400 uses the Windows TI control and DIY uses bridge v3 or later.
 USB-ISS cannot supply the required block. Live adapter paths are experimental. Do not rely on simulated checks for pack safety.
-PF reset and combined service are simulation only, including scripts. Refer live recovery to the pack manufacturer.
+**Cell replacement service** (unseal → full access → PF Data Reset → Device Reset → reseal → test) runs on real packs for the TI chips in the table below, and **Clear errors** runs on Makita LXT. Every step is read back; the run stops at the first step that does not confirm. See [docs/CELL-SERVICE.md](docs/CELL-SERVICE.md).
 Run `python -I tests/test_diagnostics.py` alongside the existing suite.
 
 
@@ -88,20 +88,23 @@ Check the [bench guide](docs/PROFILES.md) for model-specific limits and adapter 
 
 | Family | Key kind | Status here |
 |---|---|---|
-| TI bq40z50 / bq40z50-R1..R5 | published factory default (bq40z50 family) | **Executable** — TI SLUUBC1 / SLUUBK0 / SLUUBU5 + TI E2E |
-| Other TI bq40z50-family gauge (technician key) | you enter the pack's own key | **Executable** — TI bq40z50-family TRM (SLUUBC1/BK0/BU5); keys supplied by technician |
-| BQ40Z80, BQ4050, BQ78350-R1 | Existing authorized session | Diagnostic reads and conditional device restart |
-| BQ20Z45, BQ20Z65-R1, BQ20Z75, BQ20Z90-V110, BQ30Z554-R1 | OEM | Diagnostic reads where accessible |
-| BQ28Z610 | OEM | Offline decode |
-| BQ8030/8055/9000, RAJ240, PIC and other OEM firmware | OEM | Standard SBS only where confirmed |
-| Makita LXT | ArduinoOBI | Standard LXT diagnostics only |
+| TI bq40z50 / bq40z50-R1..R5 | factory default printed in TI SLUUBC1 / SLUUCH2 | **Cell replacement service** (unseal, PF clear, reset, reseal, test) |
+| TI bq4050 | factory default printed in TI SLUUAQ3A | **Cell replacement service** |
+| TI bq40z80 | factory default printed in TI SLUUBT5C | **Cell replacement service** |
+| TI bq78350-R1 | sequence in TI SLUUBD3E; default keys from TI staff (TI E2E 1086215) | **Cell replacement service** |
+| Other TI bq40z50-family gauge (technician key) | you enter the pack's own key | **Cell replacement service** |
+| BQ30Z554-R1 | SHA-1/HMAC, documented in TI SLUUA79; no default key | Diagnostic reads; service needs a bridge that can write 0x2F (later step) |
+| BQ20Z45, BQ20Z65-R1, BQ20Z75, BQ20Z90-V110 | OEM | Diagnostic reads where accessible |
+| BQ28Z610 | two-word key via 0x3E (TI SLUUA65E) | Offline decode; service needs an I2C 0x3E write path (later step) |
+| BQ8030/8055/9000, RAJ240, PIC and other OEM firmware | OEM | Standard SBS only where confirmed: no documented reset |
+| Makita LXT | ArduinoOBI | Diagnostics + **Clear errors** after a cell swap (open-battery-information, MIT). F0513 type: read only |
 | Custom 4S–23S | CSV | Offline cell analysis |
 
 TI sequences (bq40z50 family, written to ManufacturerAccess `0x00`, low byte first, back-to-back within 4 s):
 unseal `0x0414` then `0x3672` (default keys), full access `0xFFFF` `0xFFFF`, **seal `0x0030`**, PF data reset
 `0x0029`, device reset `0x0041`; status reads SafetyStatus `0x0051`, PFStatus `0x0053`, OperationStatus `0x0054`.
-*Caveat:* the exact OperationStatus security-bit layout used for read-back should be confirmed against **your gauge's
-technical reference manual**; the tool says so in its report.
+The OperationStatus security bits (9:8) read 1,1 Sealed / 1,0 Unsealed / 0,1 Full Access on bq40z50, bq4050, bq40z80
+and bq78350-R1; bq30z554-R1 swaps Unsealed and Full Access (TI SLUUA79 10.40). The tool decodes each chip its own way.
 
 ## Install
 
