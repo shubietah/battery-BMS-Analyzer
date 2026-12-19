@@ -52,7 +52,8 @@ def interpret(cmd, raw):
 
 
 # --- Documented service plans (maker-sourced) ------------------------------------------------------
-# Mirror of BMS_SVC in tools/fwstudio/helper/fwstudio_helper.py and SVC in kb-ref/studio-bms.js.
+# The website gets this table automatically on each release (tools/export_web.py + tools/sync_site.sh, docs/SITE-SYNC.md).
+# Its in-browser sequence (SVC in kb-ref/studio-bms.js, BMS_SVC in the site helper) still covers the bq40z50 family only.
 _TI40 = {"mac": MAC, "seal": 0x0030, "pf": 0x0029, "reset": 0x0041, "safety": 0x0051,
          "pfstatus": 0x0053, "op": 0x0054}
 SVC = {
