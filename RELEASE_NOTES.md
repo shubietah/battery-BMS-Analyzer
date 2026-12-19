@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.2.0
+# Shubietah Battery BMS Analyzer 1.3.0
 
 Experimental desktop release. Physical adapters and battery packs have not been validated.
 
@@ -11,7 +11,25 @@ Experimental desktop release. Physical adapters and battery packs have not been 
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
 
-## What changed in 1.2.0
+## What changed in 1.3.0
+
+* **This laptop's battery** (Diagnose → This laptop): reads the battery of the computer the app runs on, with no adapter, through the Windows battery driver (WMI as a fallback) or Linux `/sys/class/power_supply` (plus tp_smapi on older ThinkPads). Shows design and full-charge capacity, health and wear, cycles, voltage, current, temperature, chemistry, maker, model, serial and date where the laptop passes them on. Nothing is written to the battery.
+* **Extract firmware data** (same page, read-only): saves the reading, the laptop's ACPI battery tables, a scan of them for the battery and SMBus path and, on Linux as root, an optional EC RAM snapshot. The gauge's own firmware can't be read from inside a laptop: take the pack out and use an external adapter. See docs/LAPTOP-BATTERY.md.
+* **Dyson packs**: two new Controller choices. V11/V15 data-line read (listen-only, never transmits) with state of charge, runtime, charger and trigger. V6/V7/V8 PICkit EEPROM decoder (Intel HEX, hex text, MPLAB X table, raw .bin) with name, runtime, fault log and LED codes.
+* **Dyson V6/V7/V8 service**: Clear fault log on FU-Dyson-BMS packs and Restore backup (pre-lockout read or a known-good stock image for the same PCB, recognised by checksum). Both make a backup first, ask before writing and compare every byte on the verify read.
+* **Dyson firmware picker**: per pack family, the bundled open firmware (tinfever FU-Dyson-BMS V1, GPL-3, with its licence), your own stock files imported once into Documents/Shubietah BMS firmware/Dyson (checksum-checked, never shipped), or another file. The app shows the PICkit or OpenOCD step; it does not flash.
+* **Hex editor** for the Dyson EEPROM and Tools → EEPROM: offset, 16 bytes and ASCII per row, changed bytes marked and listed, nothing applied until Apply.
+* **Wiring guides** for USB-serial (V11/V15 read), PICkit (V6/V7/V8) and SWD (V10/V11/V15).
+* **One read rule for every battery**: keep trying until the pack answers, beep once, stop and show the reading. SBS Find battery now stops after one full read (Registers → Continuous still polls live), and Makita Read LXT retries until the pack is seated.
+* **ESP32 power board** (Charge & test → Charge / discharge, Transport = esp32, experimental): a low-cost alternative to SCPI instruments. A second ESP32-C3 with its own image switches a current-limited CC/CV charger and a discharge load. It never raises charge current and never touches the gauge, and trips everything off on over-current (also in hardware), over- and under-voltage, reverse current, temperature, sensor faults or a lost link. Parts, wiring and first tests in docs/ESP32-POWER.md.
+* **EV Workshop** mode with pack analysis, read-only interfaces and repair verification guides (docs/EV-Workshop).
+* **Releases** are now published as the latest release rather than a pre-release.
+
+## Validation (1.3.0)
+
+All test suites pass in CI. None of the 1.3.0 hardware paths has been tested on a real laptop, Dyson pack, PICkit or ESP32 power board yet. Bench-check each before relying on it.
+
+## Changes in 1.2.0
 
 * **New layout.** A menu on the left replaces the two rows of tabs: Home, Connect, Diagnose (read-only), Service (writes), Charge & test, Files and Reference. Home has three shortcuts (Diagnose a pack, Service after cell swap, Charge / capacity test), status chips show cell spread, lock state and PF state, and Diagnosis gives a plain verdict with the next step. Reports are saved to a job folder per pack (Documents/Shubietah BMS jobs).
 * **Cell replacement wizard** (Service → Cell replacement), one six-step flow for every supported pack: identify, pre-checks (cells ≥ 3.0 V and within 50 mV, 0–45 °C), confirm (Authorised tick and typed serial), run, reseal, test. Each step is read back before the next.
@@ -23,7 +41,7 @@ Experimental desktop release. Physical adapters and battery packs have not been 
 
 Authorised servicing only: a pack you own or are authorised to repair, after the faulty cells were replaced. Clearing a flag does not fix a blown fuse, FET or AFE. Bench-test every serviced pack.
 
-## Validation
+## Validation (1.2.0)
 
 All 8 test suites pass (simulator, service, wizard, pinout finder, Dyson, diagnostics, profiles, bench). None of the 1.2.0 write paths has been tested on a real adapter or pack yet.
 
