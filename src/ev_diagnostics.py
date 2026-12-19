@@ -8,13 +8,12 @@ import time
 import struct
 
 import ev_links
+import ev_jbd
 from collections import deque
 from dataclasses import dataclass
 
-FAULTS = {0: ("cell overvoltage", "Check verified voltage and sense wiring"),
-          1: ("cell undervoltage", "Check group readings and loading"),
-          2: ("pack overcurrent", "Check current sensor and load"),
-          3: ("overtemperature", "Check sensor location and cooling")}
+FAULTS = {bit: (name, "Verify BMS flag, sensor and applicable OEM checks")
+          for bit, name in enumerate(ev_jbd.PROTECTION_BITS)}
 PROVENANCE = ("simulated", "imported", "measured")
 
 
@@ -66,9 +65,18 @@ class DeterministicSimulator:
         checksum = (-sum(body[1:])) & 0xffff
         frame = bytes([0xdd]) + body + struct.pack(">H", checksum) + bytes([0x77])
         decoded = ev_links.decode(ev_links.JBD, frame, 4)
-        return Sample(self.job, self.profile, 1700000000.0+t, decoded, -8.0-t%2,
-                      62.0, (24.0+t%3, 25.0), 0 if self.repaired else 2,
-                      "simulated", frame.hex())
+        current = -8-t%2
+        words = (sum(groups)//10, (current*100)&0xffff, 6200, 10000,
+                 40, 0, 0, 0, 0 if self.repaired else 2)
+        basic_payload = (struct.pack(">9H", *words) +
+                         bytes([0x10, 62, 3, 4, 2]) +
+                         struct.pack(">2H", 2971+t%3*10, 2981))
+        basic_frame = ev_jbd.frame(3, basic_payload)
+        basic = ev_jbd.decode_basic(basic_frame)
+        return Sample(self.job, self.profile, 1700000000.0+t, decoded,
+                      basic["current_a"], basic["soc_pct"], basic["temps_c"],
+                      basic["protection_bits"], "simulated",
+                      frame.hex()+basic_frame.hex())
 
     def close(self):
         self.connected = False
