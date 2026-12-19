@@ -108,12 +108,11 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
                   selectbackground=[("readonly","white")],selectforeground=[("readonly",ink)])
         self.header = header = tk.Frame(self.root,bg=ink,padx=12,pady=7)
         header.pack(fill="x")
-        tk.Label(header,text="SHUBIETAH",bg=ink,fg="#68e4ce",font=("TkDefaultFont",10,"bold")).pack(side="left")
         self.mode_buttons = []
         self.ev = None
         for i, name in enumerate(("BMS Analyzer", "EV BMS Analyzer")):
             btn = ttk.Button(header, text=name, command=lambda n=i: self.switch_mode(n))
-            btn.pack(side="left", padx=(10, 0))
+            btn.pack(side="left", padx=(10 if i else 0, 0))
             self.mode_buttons.append(btn)
         self.mode_buttons[0].configure(style="Accent.TButton")
         self.legacy_tools = tk.Frame(header, bg=ink)
