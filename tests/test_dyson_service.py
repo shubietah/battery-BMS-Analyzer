@@ -165,6 +165,8 @@ class Flow(unittest.TestCase):
         app.wz["chip"] = "dyson"
         app.wz_show(0)
         self.assertEqual(str(app.wz_next["state"]), "normal")
+        self.assertIn("NOT read through the app's adapters", " ".join(wz.DYSON_HOWTO))
+        self.assertIsNone(app.adapter)                                 # no adapter needed for Dyson
         app.wz_forward()                                               # pre-checks
         self.assertEqual(str(app.wz_next["state"]), "disabled")
         cells, serial = self.entries(app.wz_body)[:2]
@@ -173,7 +175,7 @@ class Flow(unittest.TestCase):
         orig = wz.filedialog.askopenfilename
         wz.filedialog.askopenfilename = lambda **_: read
         try:
-            self.buttons(app.wz_body, "Open PICkit EEPROM read…")[0].invoke()
+            self.buttons(app.wz_body, "Import PICkit EEPROM file…")[0].invoke()
             self.assertEqual(str(app.wz_next["state"]), "normal", app.wz.get("pre"))
             app.wz_forward()                                           # keys: none
             app.wz_forward()                                           # confirm
