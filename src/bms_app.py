@@ -27,6 +27,7 @@ from eeprom_ui import EEPROMUI
 from workbench_ui import Workbench
 from nav_ui import SideNav
 from home_ui import HomeUI
+from service_wizard import ServiceWizard
 import bms_obi as obi
 import bms_profiles as profiles
 import bms_diagnostics as diagnostics
@@ -49,7 +50,7 @@ VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]
 APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
 
 
-class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
+class App(HomeUI, ServiceWizard, PackView, ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -142,6 +143,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
         # Pages that belong together share one menu entry, with small tabs inside the page.
         adapter = self._combo(connect, "Adapter & wiring")
         plugs = self.tool_tabs = self._combo(connect, "Connectors & pinouts")
+        self._tab_wizard(ctl)
         lock = self._combo(ctl, "Lock & keys")
         charge = self._combo(test, "Charge / discharge")
         eeprom = self._combo(files, "EEPROM & recover")
@@ -180,7 +182,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
             inner.select(order[0])
         for group, order in ((connect, ("Adapter & wiring", "Connectors & pinouts", "Hardware firmware")),
                              (info, ("Summary", "Cells", "Registers", "BMS profiles")),
-                             (ctl, ("Lock & keys", "Reset")),
+                             (ctl, ("Cell replacement", "Lock & keys", "Reset")),
                              (test, ("Charge / discharge", "Calibrate")),
                              (files, ("Data flash files", "EEPROM & recover", "Bench", "Custom script")),
                              (ref, ("Chips", "Notes & about"))):
@@ -322,7 +324,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
         row = ttk.Frame(f)
         row.pack(fill="x")
         ttk.Label(row, textvariable=self.profile).pack(side="left")
-        ttk.Checkbutton(row, text="Custom keys only", variable=self.chip,
+        ttk.Checkbutton(row, text="Other TI gauge (technician key)", variable=self.chip,
                         onvalue="tibqcustom", offvalue="bq40z50").pack(side="left", padx=10)
         ttk.Button(row, text="Load saved key", command=self.load_saved_key).pack(side="left", padx=4)
 
@@ -349,12 +351,8 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
         for label, action in [("Unseal", "unseal"), ("Full access", "fullaccess"), ("Seal", "seal")]:
             ttk.Button(btns, text=label, command=lambda a=action: self.do_action(a)).pack(side="left", padx=2)
         ttk.Button(btns, text="Read lock status", command=self.do_lock).pack(side="left", padx=10)
-        ttk.Button(btns, text="Cell replacement service…", command=self.cell_service).pack(side="left", padx=2)
-        self.svc_chip = ttk.Combobox(btns, width=12, state="readonly",
-                                     values=[k for k in core.SVC if k != "tibqcustom"])
-        self.svc_chip.set("bq40z50")
-        self.svc_chip.pack(side="left", padx=2)
-        ttk.Label(f, text="Cell replacement service = unseal, PF clear, reset, reseal and test, each step read back.",
+        ttk.Button(btns, text="Cell replacement service…", command=self.open_wizard).pack(side="left", padx=2)
+        ttk.Label(f, text="Cell replacement service opens the step-by-step page: pre-checks, keys, confirm, run, report.",
                   foreground="#6b7280").pack(anchor="w")
         self.service_txt = tk.Text(f, wrap="word", height=12)
         self.service_txt.pack(fill="both", expand=True, pady=6)
@@ -373,7 +371,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
         if out is None:
             out = self.service_txt
         if not self.accepted.get():
-            messagebox.showwarning(APP, "Open the About tab and accept the authorised-servicing notice first.")
+            messagebox.showwarning(APP, "Tick 'Authorised for this pack' (top right) first. Untick it before the next pack.")
             return
         if not self._need_adapter():
             return
@@ -603,7 +601,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
         if self._reader_active():
             return messagebox.showinfo(APP,"Stop the battery reader first.")
         if not self.accepted.get():
-            messagebox.showwarning(APP, "Accept the authorised-servicing notice on the About tab first.")
+            messagebox.showwarning(APP, "Tick 'Authorised for this pack' (top right) first. Untick it before the next pack.")
             return
         if self.scpi_test and self.scpi_test.running:
             return
@@ -715,7 +713,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
         if self._reader_active():
             return messagebox.showinfo(APP,"Stop the battery reader first.")
         if not self.accepted.get():
-            return messagebox.showwarning(APP, "Accept the authorised-servicing notice on the About tab first.")
+            return messagebox.showwarning(APP, "Tick 'Authorised for this pack' (top right) first. Untick it before the next pack.")
         if not self.adapter:
             return messagebox.showwarning(APP, "Connect the SMBus adapter first, so the app can see the gauge wake up.")
         if self.scpi_test and self.scpi_test.running:
@@ -1621,7 +1619,7 @@ class App(HomeUI, PackView, ProfileUI, EEPROMUI, Workbench):
         if not self._need_adapter():
             return
         if self.chip.get() != "bq40z50":
-            messagebox.showwarning(APP, "R4 diagnostics are unavailable in Custom keys only mode.")
+            messagebox.showwarning(APP, "R4 diagnostics are unavailable for Other TI gauge (technician key).")
             return
         if self.monitoring or self.reg_cont.get() or getattr(self.scpi_test, "running", False) or (
                 getattr(getattr(self, "wake", None), "running", False) or getattr(self.ac, "state", "") == "running"):
@@ -1801,7 +1799,7 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 18:
+        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 19:
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)

@@ -92,7 +92,7 @@ class ProfileUI:
             self.obi_port.pack(side="left")
             button("Ports", self.scan_obi)
             button("Read LXT", self.run_obi)
-            button("Clear errors after cell swap…", self.makita_clear)
+            button("Clear errors after cell swap…", self.open_wizard)
             button("Demo", self.obi_demo)
             self.scan_obi()
         elif model == p.CUSTOM:
@@ -113,7 +113,7 @@ class ProfileUI:
                 note += "Restart requires exact SBS name, clear status, zero current and an existing authorized session. "
                 button("Device restart…", self.restart_profile)
             if model in SERVICE_CHIP:
-                button("Cell replacement service…", self.cell_service)
+                button("Cell replacement service…", self.open_wizard)
                 note += "Cell replacement service: unseal, PF clear, reseal and test (TI manual " + p.PROFILES[model].split()[0] + "). "
             else:
                 note += "No live PF clear for this controller: no documented procedure."
@@ -162,7 +162,8 @@ class ProfileUI:
                 bar = row()
                 for label, action in (("Device reset", "reset"), ("Simulate PF reset", "pfclear"),
                                       ("Simulate full service", "service")):
-                    add(label, lambda a=action: self.do_action(a, self.reset_txt), sim or action == "reset")
+                    if sim or action == "reset":   # simulate buttons exist only on the simulated pack
+                        add(label, lambda a=action: self.do_action(a, self.reset_txt))
                 continue
             if model == p.MAKITA:
                 add("OBI port and read…", self.show_profiles)
@@ -256,7 +257,7 @@ class ProfileUI:
         if self.adapter or self.board_busy or not port:
             return messagebox.showinfo("Makita", "Disconnect the top adapter and select an idle OBI port.")
         if not self.accepted.get():
-            return messagebox.showwarning("Makita", "Open the About tab and accept the authorised-servicing notice first.")
+            return messagebox.showwarning("Makita", "Tick 'Authorised for this pack' (top right) first. Untick it before the next pack.")
         if not messagebox.askyesno("Makita", "CLEAR ERRORS (Makita LXT, authorised servicing only)\n\n"
                                    "Only after the faulty cells are replaced and all cells are within 0.1 V. "
                                    "The app reads the pack, sends test mode + clear errors (from the open-battery-information "
@@ -310,7 +311,7 @@ class ProfileUI:
         if not chip:
             return messagebox.showinfo("Service", "No documented service for this controller.")
         if not self.accepted.get():
-            return messagebox.showwarning("Service", "Open the About tab and accept the authorised-servicing notice first.")
+            return messagebox.showwarning("Service", "Tick 'Authorised for this pack' (top right) first. Untick it before the next pack.")
         if not self._need_adapter() or not messagebox.askyesno("Service", SERVICE_WARNING):
             return
         target = self.adapter

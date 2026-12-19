@@ -29,11 +29,19 @@ class HomeUI:
         self.chips[key].config(text=text, fg=fg, bg=bg)
 
     def clear_pack_chips(self):
+        """New pack or new controller: forget what was read and ask for the authorisation again."""
+        self.accepted.set(False)
+        self.last_serial = None
         self.set_chip("cells", "Cells: —")
         self.set_chip("lock", "Lock: —")
         self.set_chip("pf", "PF: —")
 
     def update_cells_chip(self, result):
+        serial = result.get("SerialNumber")
+        if serial and serial != getattr(self, "last_serial", None):
+            if getattr(self, "last_serial", None):
+                self.accepted.set(False)        # a different pack answered: authorise it again
+            self.last_serial = serial
         mv = []
         for i in range(1, 17):
             text = result.get("Cell%dVoltage" % i, "")
@@ -107,10 +115,7 @@ class HomeUI:
             self.do_read()
 
     def home_service(self):
-        model = self.profile.get()
-        if model == profiles.DEFAULT:
-            return self.go(self.service_page)
-        self.show_profiles()
+        self.open_wizard()
 
     def home_charge(self):
         self.go(self.scpi_page)
