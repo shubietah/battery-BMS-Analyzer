@@ -36,7 +36,7 @@ class Workbench:
     def _tab_measure(self, nb):
         f = ttk.Frame(nb,padding=8)
         nb.add(f,text="Bench")
-        ttk.Label(f,text="Select the controller under Battery Info → BMS profiles. "
+        ttk.Label(f,text="Choose the controller above the tabs. "
                   "File edits always create an offline copy. Measurement errors are gauge minus reference.",
                   wraplength=765).pack(anchor="w")
         for group in [(("Calibration",self.measure), ("Chemistry IDs",self.chemistry), ("USB-to-GPIO",extra.gpio_inventory)),
@@ -68,7 +68,7 @@ class Workbench:
     def design_read(self):
         model=self.profile.get()
         if model not in extra.DESIGN:
-            raise ValueError("Select BQ4050 or BQ78350-R1 in BMS profiles.")
+            raise ValueError("Select BQ4050 or BQ78350-R1 above the tabs.")
         if not self.profile_ready():
             return
         if not hasattr(self.adapter,"design_block"):

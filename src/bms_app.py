@@ -84,6 +84,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
 
         ttk.Checkbutton(top, variable=self.accepted, text="I am authorised to service this pack").pack(side="right")
 
+        self._controller_bar()
         nb = ttk.Notebook(self.root)
         nb.pack(fill="both", expand=True, padx=6, pady=4)
         self.main_nb = nb
@@ -115,6 +116,8 @@ class App(ProfileUI, EEPROMUI, Workbench):
         self._tab_about(hp)
         self._tab_drivers(hp)
         self._tab_help(hp)
+        self.profile.trace_add("write", lambda *_: self.profile_changed())
+        self.profile_changed()
 
     def _nested(self, nb, title):
         inner = ttk.Notebook(nb)
@@ -129,7 +132,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
             return messagebox.showinfo(APP, "Finish adapter operations first.")
         if self.adapter:
             return messagebox.showinfo(APP, "Disconnect the existing adapter first.")
-        self.profile_output("")
+        self.clear_profile()
         self.clear_faults()
         try:
             if self._kind() == "diy" and not os.environ.get("FWSTUDIO_BMS_FAKE"):
@@ -142,6 +145,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
             else:
                 self.adapter = adapters.open_adapter(self._kind())
             info = self.adapter.probe()
+            self.refresh_actions()
             self.status.config(text="connected: " + info.get("detail", info.get("adapter", "")), foreground="#15803d")
         except Exception as e:  # noqa: BLE001
             if self.adapter:
@@ -151,7 +155,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
             messagebox.showerror(APP, "Could not open the adapter:\n%s" % e)
 
     def disconnect(self):
-        self.profile_output("")
+        self.clear_profile()
         if hasattr(self, "reset_txt"):
             self.clear_faults()
         self.stop_monitor()
@@ -167,6 +171,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
         self.last_snapshot = None
         self.last_report = None
         self.adapter = None
+        self.refresh_actions()
         self.status.config(text="not connected", foreground="#b45309")
 
     def _need_adapter(self):
@@ -237,13 +242,19 @@ class App(ProfileUI, EEPROMUI, Workbench):
 
     # ---- Service ----
     def _tab_service(self, nb):
-        f = ttk.Frame(nb, padding=8)
-        nb.add(f, text="Service")
+        page = ttk.Frame(nb)
+        nb.add(page, text="Service")
+        self.legacy_service = f = ttk.Frame(page, padding=8)
+        self.alt_service = ttk.Frame(page, padding=8)
+        self.service_actions = ttk.Frame(self.alt_service)
+        self.service_actions.pack(fill="x")
+        self.alt_text = tk.Text(self.alt_service, wrap="word", state="disabled")
+        self.alt_text.pack(fill="both", expand=True)
         row = ttk.Frame(f)
         row.pack(fill="x")
-        ttk.Label(row, text="Chip:").pack(side="left")
-        ttk.Combobox(row, textvariable=self.chip, width=38, state="readonly",
-                     values=list(core.SVC.keys())).pack(side="left", padx=4)
+        ttk.Label(row, textvariable=self.profile).pack(side="left")
+        ttk.Checkbutton(row, text="Custom keys only", variable=self.chip,
+                        onvalue="tibqcustom", offvalue="bq40z50").pack(side="left", padx=10)
         ttk.Button(row, text="Load saved key", command=self.load_saved_key).pack(side="left", padx=4)
 
         keyf = ttk.LabelFrame(f, text="Keys (used this session only unless you save them)", padding=6)
@@ -1382,6 +1393,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
             return
         self.sc_stop_ev.clear()
         self.sc_running = True
+        self.controller.config(state="disabled")
         self.sc_log.delete("1.0", "end")
         def work():
             try:
@@ -1391,26 +1403,15 @@ class App(ProfileUI, EEPROMUI, Workbench):
                 self._sc_say("-- ended: %s --" % e)
             finally:
                 self.sc_running = False
+                self._post(lambda: self.controller.config(state="readonly"))
         threading.Thread(target=work, daemon=True).start()
 
     # ---- Reset ----
     def _tab_reset(self, nb):
         f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Reset")
-        ttk.Label(f, text="BQ40Z50-R4 diagnostics • Select bq40z50 in Service and verify the revision separately. "
-                  "Compare consecutive reads of the same pack. Disconnect between packs. PF reset and full service "
-                  "are simulator only. Use the pack manufacturer’s procedure for hardware recovery.",
-                  wraplength=800).pack(anchor="w")
-        tools = ttk.Frame(f)
-        tools.pack(fill="x", pady=4)
-        ttk.Button(tools, text="Read R4 faults", command=self.read_faults).pack(side="left")
-        ttk.Button(tools, text="Save fault report…", command=self.save_faults).pack(side="left")
-        ttk.Button(tools, text="Clear comparison", command=self.clear_faults).pack(side="left")
-        bar = ttk.Frame(f)
-        bar.pack(fill="x", pady=6)
-        for label, action in [("Device reset", "reset"), ("Simulate PF reset", "pfclear"),
-                              ("Simulate full service", "service")]:
-            ttk.Button(bar, text=label, command=lambda a=action: self.do_action(a, self.reset_txt)).pack(side="left", padx=2)
+        self.reset_actions = ttk.Frame(f)
+        self.reset_actions.pack(fill="x")
         self.reset_txt = tk.Text(f, wrap="word", height=16)
         self.reset_txt.pack(fill="both", expand=True)
 
@@ -1424,7 +1425,7 @@ class App(ProfileUI, EEPROMUI, Workbench):
         if not self._need_adapter():
             return
         if self.chip.get() != "bq40z50":
-            messagebox.showwarning(APP, "Select bq40z50 only for a confirmed BQ40Z50-R4.")
+            messagebox.showwarning(APP, "R4 diagnostics are unavailable in Custom keys only mode.")
             return
         if self.monitoring or self.reg_cont.get() or getattr(self.scpi_test, "running", False) or (
                 getattr(getattr(self, "wake", None), "running", False) or getattr(self.ac, "state", "") == "running"):
@@ -1588,11 +1589,27 @@ def main():
             raise RuntimeError("Simulator unavailable")
         for name in profiles.CHOICES:
             app.profile.set(name)
-            app.profile_changed()
+            root.update_idletasks()
+            legacy = name == profiles.DEFAULT
+            if (app.controller.get() != name or bool(app.legacy_service.winfo_manager()) != legacy
+                    or bool(app.alt_service.winfo_manager()) == legacy
+                    or name not in app.reset_actions.winfo_children()[0].cget("text")
+                    or "SIMULATED" in app.reset_txt.get("1.0", "end")):
+                raise RuntimeError("Controller selection failed for " + name)
+            if not legacy and name not in app.service_actions.winfo_children()[0].cget("text"):
+                raise RuntimeError("Service selection failed for " + name)
             if name in profiles.PFS:
                 app.demo_profile()
             if name == profiles.MAKITA:
                 app.obi_demo()
+            if name in profiles.PFS or name == profiles.MAKITA:
+                for view in (app.profile_text, app.alt_text, app.reset_txt):
+                    if "SIMULATED" not in view.get("1.0", "end"):
+                        raise RuntimeError("Missing demo for " + name)
+            if name in profiles.PFS:
+                app.demo_profile()
+                if "Previous" not in app.reset_txt.get("1.0", "end"):
+                    raise RuntimeError("Missing comparison for " + name)
         app.disconnect()
         root.destroy()
         return

@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.1.0
+# Shubietah Battery BMS Analyzer 1.1.1
 
 Experimental desktop release. Physical adapters and battery packs have not been validated.
 
@@ -10,6 +10,9 @@ Experimental desktop release. Physical adapters and battery packs have not been 
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 ## What changed
+
+* The shared Controller menu updates Battery Info, Device Control and Reset for 34 choices. Confirm any SBS name suggestion against the board. Compare consecutive captures from the same source and save the report before switching. Hardware capabilities vary by profile.
+* Tools → Hardware firmware includes both SMBus and Makita OBI images for the ATmega328P Uno R3. Disconnect the pack first. Uno R4 is unsupported.
 
 * New BMS profiles, standard Makita LXT telemetry via ArduinoOBI, 4S–23S CSV review, adapter updates and a simulator.
 * Tools → EEPROM supports CP2112 reads with two matching passes and backup-first programming for selected isolated I²C memory chips. Never program a connected pack. External-programmer images are supported for other listed parts.
