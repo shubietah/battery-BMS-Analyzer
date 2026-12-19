@@ -12,6 +12,7 @@ from tkinter.scrolledtext import ScrolledText
 from ev_menu import MENU, FILES, FORMS, inspect_file
 import ev_data as ev
 import ev_links as links
+import ev_diagnostics as diag
 
 BG, PANEL, LINE, WHITE, MUTED, MINT, GOLD = (
     "#101824", "#1c2a3b", "#33465a", "#f1f6fa", "#b5c7da", "#64e1cc", "#ffc277")
@@ -59,6 +60,11 @@ class Workshop(tk.Frame):
         super().__init__(parent, bg=BG, padx=15, pady=10)
         self.rows, self.after_rows, self.volts = [], [], ()
         self.worker = None
+        self.live = None
+        self.live_baseline = None
+        self.live_after = None
+        self.live_label = None
+        self.poll_interval = tk.StringVar(value="0.25")
         self.source = "No capture"
         self.vehicle = tk.StringVar(value="")
         self.identity = None
@@ -113,6 +119,16 @@ class Workshop(tk.Frame):
         self.identify()
         self.repair()
         self.show(0)
+        self.bind("<Unmap>", self._on_hidden)
+        self.bind("<Destroy>", self._on_destroyed)
+
+    def _on_hidden(self, event):
+        if event.widget is self:
+            self.stop_simulated_live()
+
+    def _on_destroyed(self, event):
+        if event.widget is self:
+            self.stop_simulated_live()
 
     def show(self, index):
         self.index = index
@@ -152,7 +168,18 @@ class Workshop(tk.Frame):
             go("Open local file", lambda: self.import_tool(n))
             display(self.files.get(n, "No file loaded for this job."))
         elif n == 3:
-            tip("Single snapshots only. Use Vehicle Identification to select a verified pack interface. No continuous stream or J2534 vehicle polling.")
+            tip("EV-only simulated live diagnostics. Hardware voltage reads remain one-shot until a validated polling profile is selected. All simulator results are synthetic.")
+            label(body, "Poll interval (seconds)", MUTED).pack(anchor="w")
+            ttk.Combobox(body, textvariable=self.poll_interval,
+                         values=("0.1", "0.25", "0.5", "1", "2"),
+                         state="readonly", width=12).pack(anchor="w", pady=4)
+            go("Start simulated live session", self.start_simulated_live)
+            go("Stop / disconnect live session", self.stop_simulated_live)
+            go("Reconnect simulator explicitly", self.start_simulated_live)
+            go("Capture simulated post-repair state", self.simulated_after_repair)
+            go("Export simulated CSV log", self.export_live_csv)
+            self.live_label = label(body, self.live_status(), GOLD, 10, justify="left")
+            self.live_label.pack(fill="x", pady=8)
             go("Select measurement source", lambda: self.show(1))
             if self.rows or self.volts:
                 go("Inspect captured voltages", lambda: self.show(4))
@@ -175,6 +202,13 @@ class Workshop(tk.Frame):
             else:
                 go("Load readings", lambda: self.show(1))
         elif n in (11,19):
+            if self.live_baseline is not None:
+                result = diag.analyze(self.live_baseline)
+                tip("SIMULATED protection flags and group deviations. Confirm wiring, load and sensor evidence; no fault-clearing commands.")
+                display("Fault flags: " + hex(self.live_baseline.flags) + "\\n" +
+                        "\\n".join(f["meaning"] + " — " + f["check"] for f in result["faults"]) +
+                        f"\\nWeakest G{result['minimum'][0]:03}: {result['minimum'][1]} mV; spread {result['spread_mv']} mV")
+                return
             tip("Local rule-based review. No AI model is connected. Validate findings with the OEM procedure." if n == 19
                 else "Review captured evidence and record the final diagnosis under Cell & Module Replacement.")
             go("Troubleshooting guide", self.guide)
@@ -429,7 +463,86 @@ class Workshop(tk.Frame):
         except (ValueError, OSError, csv.Error) as exc:
             messagebox.showerror("Capture rejected", str(exc), parent=self)
 
+    def live_status(self):
+        s = self.live
+        if s is None:
+            return "No live session. Simulated, imported and measured results are separate."
+        if not s.history:
+            return "Live session starting…" if not s.stale else "No current sample / STALE"
+        latest = s.history[-1]
+        stats = diag.analyze(latest)
+        age = "STALE / DISCONNECTED" if s.stale else "CURRENT"
+        hz = s.sample_rate
+        return (f"{age} — SIMULATED — {len(s.history)} samples; approx {hz:.1f} samples/s; "
+                f"min G{stats['minimum'][0]:03}={stats['minimum'][1]} mV; "
+                f"spread={stats['spread_mv']} mV; fault flags={latest.flags:#x}; "
+                f"current={latest.current_a} A; SOC={latest.soc_pct}%")
+
+    def start_simulated_live(self):
+        if self.worker or (self.live and not self.live.stale):
+            return
+        if self.live:
+            self.live.stop()
+        self.live = diag.LiveSession(diag.DeterministicSimulator(), interval=float(self.poll_interval.get()))
+        self.live.start()
+        self.source = "SIMULATED live / no physical BMS"
+        self.after(100, self.poll_simulated_live)
+
+    def poll_simulated_live(self):
+        session = self.live
+        if not session:
+            return
+        while True:
+            try:
+                kind, value = session.events.get_nowait()
+            except queue.Empty:
+                break
+            if kind == "sample":
+                if self.live_baseline is None:
+                    self.live_baseline = value
+                self.volts = value.groups_mv
+            elif kind == "error":
+                self.source = "SIMULATOR ERROR / STALE: " + value
+        if self.live_label is not None and self.live_label.winfo_exists():
+            self.live_label.config(text=self.live_status())
+        if not session.stop_event.is_set():
+            self.after(100, self.poll_simulated_live)
+
+    def stop_simulated_live(self):
+        if self.live:
+            self.live.stop()
+        if self.live_label is not None and self.live_label.winfo_exists():
+            self.live_label.config(text=self.live_status())
+
+    def simulated_after_repair(self):
+        if self.live and not self.live.stale:
+            self.stop_simulated_live()
+        if self.live_baseline is None:
+            messagebox.showerror("Missing baseline", "Start the simulator first.", parent=self)
+            return
+        self.live_after = diag.DeterministicSimulator(job=self.live_baseline.job, repaired=True).read()
+        try:
+            result = diag.compare(self.live_baseline, self.live_after)
+        except ValueError as exc:
+            messagebox.showerror("Comparison rejected", str(exc), parent=self)
+            return
+        self.sample_after = self.live_after.groups_mv
+        self.result.config(text="SIMULATED before/after: " + str(result))
+        self.show(20)
+
+    def export_live_csv(self):
+        if not self.live or not self.live.history:
+            return
+        path = filedialog.asksaveasfilename(parent=self, defaultextension=".csv",
+                                             filetypes=[("CSV", "*.csv")])
+        if path:
+            try:
+                Path(path).write_text(diag.export_csv(tuple(self.live.history)), encoding="utf-8")
+            except OSError as exc:
+                messagebox.showerror("Export failed", str(exc), parent=self)
+
     def clear(self, keep_identity=False):
+        self.stop_simulated_live()
         if self.worker:
             self.cancel()
             return False
@@ -439,6 +552,9 @@ class Workshop(tk.Frame):
                     "New job", "Discard the current measurements and repair record?", parent=self):
             return False
         self.rows, self.after_rows, self.volts = [], [], ()
+        self.live = None
+        self.live_baseline = None
+        self.live_after = None
         self.source = "No capture"
         self.files.clear()
         self.previous_report = "No prior report selected."
@@ -618,6 +734,12 @@ class Workshop(tk.Frame):
             lines.append(field + ": " + (var.get() or "Not recorded"))
         lines.extend(("[x] " if v.get() else "[ ] ") + t for v, t in zip(self.checks, CHECKS))
         lines.append(self.notes.get("1.0", "end"))
+        if self.live_baseline is not None:
+            lines.append("SIMULATED ONLY / no hardware read or safety certification")
+            lines.append("Baseline diagnostic: " + str(diag.analyze(self.live_baseline)))
+            if self.live_after is not None:
+                lines.append("SIMULATED post-service comparison: " +
+                             str(diag.compare(self.live_baseline, self.live_after)))
         if self.volts:
             lines.append("Group order, mV: " + ", ".join(map(str, self.volts)))
         if self.sample_after:
