@@ -1197,7 +1197,7 @@ class App(PackView, ProfileUI, EEPROMUI, Workbench):
                 self.sample.config(text=f"{label}  •  Attempt {self.presence.attempts}",foreground="#944b0f")
                 return schedule(250 if rows else 900)
             if found:
-                self._reg_draw(rows)
+                self._reg_draw(list(rows))
                 self.sample.config(text="Simulator found" if isinstance(adapter,adapters.SimAdapter) else
                                    "Battery responding  •  Reading…",foreground="#00756a")
                 self._notify_found()
@@ -1796,7 +1796,7 @@ def main():
             return original(cmd)
         app.adapter.read_word = delayed_read
         def done():
-            if len(app.reg_rows) == len(sbs.REGS):
+            if not app.reg_busy and len(app.reg_rows) == len(sbs.REGS):
                 root.quit()
             else:
                 root.after(50,done)
@@ -1806,7 +1806,7 @@ def main():
         root.mainloop()
         if (len(attempts) < 3 or notifications != [True] or app.adapter.writes or
                 len(app.reg_rows) != len(sbs.REGS) or app.fields["health"].cget("text") != "100.0 %"):
-            raise RuntimeError("Battery search failed")
+            raise RuntimeError(f"Battery search failed: probes={len(attempts)}, alerts={len(notifications)}, rows={len(app.reg_rows)}, busy={app.reg_busy}")
         app.disconnect()
         root.destroy()
         return
