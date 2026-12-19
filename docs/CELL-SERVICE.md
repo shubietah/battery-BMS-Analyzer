@@ -44,7 +44,8 @@ F0513-type packs are read-only in OBI and stay read-only here.
 ## Dyson V6 / V7 / V8 (Service → Cell replacement → tick *Dyson V6, V7 or V8 battery*)
 
 For packs on stock Dyson firmware (PIC16LF1847 + ISL94208) that lock out with 31/32 red blinks after a cell swap.
-The app never drives the chip: a PICkit 3 or 4 reads and writes the PIC's 256-byte data EEPROM (wiring: the Dyson
+No app adapter is used (leave Simulated/CP2112/DIY/USB-ISS/EV2400 disconnected). The app never drives the chip: a
+PICkit 3, 4 or 5, with Microchip's own software, reads and writes the PIC's 256-byte data EEPROM (wiring: the Dyson
 section of [HARDWARE.md](HARDWARE.md)). Program memory is never touched; it holds Dyson's firmware and cannot be backed up.
 
 | Step | What happens |

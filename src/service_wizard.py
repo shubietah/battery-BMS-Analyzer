@@ -28,6 +28,17 @@ SPREAD_MAX_MV, CELL_MIN_MV, TEMP_RANGE_C, REST_MAX_MA = 50, 3000, (0.0, 45.0), 1
 PROFILE_CHIP = {"BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
                 "BQ30Z554-R1": "bq30z554", "BQ28Z610": "bq28z610"}
 DEFAULT_CHIPS = ("bq40z50", "bq4050", "bq40z80", "bq78350", "bq40z60", "bq30z554", "bq28z610", "bq78z100", "tibqcustom")
+DYSON_HOWTO = (
+    "Dyson packs are NOT read through the app's adapters (Simulated, CP2112, DIY Uno/ESP32-C3, USB-ISS, EV2400). "
+    "Leave the top-bar adapter disconnected; nothing is selected or connected there for this job.",
+    "You need a PICkit 3, 4 or 5 and its own Microchip software (PICkit 3 Programmer app or MPLAB IPE). "
+    "Wiring and settings: Connect > Adapter & wiring, Dyson section of docs/HARDWARE.md.",
+    "1. Read the EEPROM with the PICkit software (EEPROM only, Program Memory unticked) and export the HEX file.",
+    "2. Import that file here (next step). The app checks it and makes a backup.",
+    "3. The app makes the patched file (only bytes 0x1E-0x21 change).",
+    "4. Write the patched file back with the PICkit software, EEPROM only, no erase.",
+    "5. Read again with the PICkit software and import the re-read here: the app verifies it.",
+)
 SIM_DEMO = ("bq30z554", "bq78z100", "bq28z610")   # simulated pack of the right kind for these chips
 
 
@@ -169,9 +180,9 @@ class ServiceWizard:
                        text="Yes: Dyson V6, V7 or V8 battery (PIC16LF1847 + ISL94208), stock firmware, 31/32 red "
                             "blinks after a cell swap").pack(anchor="w")
         if is_dy.get():
-            self._wz_line(dbox, "File-based: you read and write the PIC's EEPROM with a PICkit 3 or 4 (wiring: "
-                                "Connect > Adapter & wiring, docs/HARDWARE.md). The app checks the read, makes the "
-                                "patched file and verifies your re-read. It never drives the chip.")
+            note = self._wz_box("No adapter for Dyson: this job uses a PICkit and files", AMBER)
+            for line in DYSON_HOWTO:
+                self._wz_line(note, line)
             self._wz_line(dbox, "Procedure source: " + dy.SOURCE + " Dyson has not published what the bytes mean.",
                           SLATE)
             return self._wz_ready(True)
@@ -531,6 +542,7 @@ class ServiceWizard:
 
     # ---- Dyson V6/V7/V8: file-based steps ----
     def _wz_dyson_checks(self, box):
+        self._wz_line(box, "PICkit and files only: no app adapter is used for Dyson.", AMBER)
         self._wz_line(box, "1. Measure every cell group with a meter (6 groups) and type the voltages, e.g. "
                            "3.91 3.90 3.92 3.91 3.89 3.90")
         cells = ttk.Entry(box, width=50)
@@ -540,8 +552,8 @@ class ServiceWizard:
         serial = ttk.Entry(box, width=24)
         serial.insert(0, self.wz.get("serial") or "")
         serial.pack(anchor="w", pady=2)
-        self._wz_line(box, "3. Read the EEPROM with the PICkit (target power off, Program Memory unticked, EEPROM "
-                           "ticked), export the HEX and open it here.")
+        self._wz_line(box, "3. Read the EEPROM with the PICkit's own software (target power off, Program Memory "
+                           "unticked, EEPROM ticked), export the HEX and import it here.")
         out = tk.Frame(box, bg="white")
 
         def update(*_):
@@ -581,7 +593,7 @@ class ServiceWizard:
                 return messagebox.showerror("EEPROM read", str(exc))
             self.wz.update(dy_before=data, dy_src=path, dy_check=dy.check(data))
             update()
-        ttk.Button(box, text="Open PICkit EEPROM read…", command=open_read).pack(anchor="w", pady=4)
+        ttk.Button(box, text="Import PICkit EEPROM file…", command=open_read).pack(anchor="w", pady=4)
         out.pack(fill="x")
         cells.bind("<KeyRelease>", update)
         serial.bind("<KeyRelease>", update)
