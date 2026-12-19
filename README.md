@@ -254,9 +254,15 @@ tests/      test_bms.py
 ## Tests
 
 ```
-FWSTUDIO_BMS_FAKE=1 python3 -I tests/test_bms.py     # 90+ checks; also compiles + runs the firmware host test if gcc exists
+FWSTUDIO_BMS_FAKE=1 python3 -I tests/test_bms.py     # 300+ checks; also compiles + runs the firmware host test if gcc exists
+python3 tests/test_bench.py                          # bench view and dashboard (needs Tkinter)
+python3 tests/test_diagnostics.py                    # fault reports (needs Tkinter)
+python3 tests/test_profiles.py                       # controller profiles
+python3 tests/portable_check.py                      # only after a portable build exists in dist/
 firmware/build_firmware.sh                           # rebuilds the Uno image and manifest
 ```
+
+On a headless Linux machine run the Tkinter tests under `xvfb-run -a`.
 
 ## Licence
 
