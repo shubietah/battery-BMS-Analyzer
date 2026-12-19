@@ -7,9 +7,11 @@
 - GitHub repository tree, EV files, source register, tests and CI were inspected via GitHub connector. The sandbox cannot clone from github.com (DNS unavailable). Baseline tests were therefore NOT executed locally before modifications; CI validation is requested on the PR. Initial CI surfaced a simulator checksum error; commit 8052752 corrected the checksum scope. Later CI EV+legacy test step has passed, while firmware build and binary packaging remain in progress. Check the latest run before claiming the full workflow passed. Do not interpret CI green as hardware validation.
 
 ## Implemented (software only)
-- `src/ev_jbd.py`: JBD Protocol V4 command-03 basic-info parser (signed current, pack voltage, capacity, cycle count, SOC, protection/balance flags, NTCs and raw evidence) from the documented General Protocol V4, pages 2–3. Software fixtures only; no physical validation.\n- `src/ev_diagnostics.py`: immutable timestamped samples with provenance, group min/max/median/spread and per-group deviations; known flags with an explicit unknown/unsupported state; before/after job, profile, group topology, provenance, SOC/current checks; raw-evidence CSV export; deterministic simulator and read-only worker loop with bounded history/events, stop, stale state, error propagation and explicit new-session reconnect.
+- `src/ev_jbd.py`: JBD Protocol V4 command-03 basic-info parser (signed current, pack voltage, capacity, cycle count, SOC, protection/balance flags, NTCs and raw evidence) from the documented General Protocol V4, pages 2–3. Software fixtures only; no physical validation.
+- `src/ev_diagnostics.py`: immutable timestamped samples with provenance, group min/max/median/spread and per-group deviations; known flags with an explicit unknown/unsupported state; before/after job, profile, group topology, provenance, SOC/current checks; raw-evidence CSV export; deterministic simulator and read-only worker loop with bounded history/events, stop, stale state, error propagation and explicit new-session reconnect.
 - `src/ev_workshop.py`: simulator controls on tool 03, weakness/fault evidence on 11 and simulated before/after report data on 20. Legacy adapter is never invoked by these controls.
-- `tests/test_ev_jbd.py`: documented protocol sample, signed current, active fault and malformed-packet cases.\n- `tests/test_ev_diagnostics.py`: synthetic normal/weak group variation, flag interpretations, invalid voltages, mismatched jobs, disconnection, stale state, reconnect and export.
+- `tests/test_ev_jbd.py`: documented protocol sample, signed current, active fault and malformed-packet cases.
+- `tests/test_ev_diagnostics.py`: synthetic normal/weak group variation, flag interpretations, invalid voltages, mismatched jobs, disconnection, stale state, reconnect and export.
 - GitHub Actions test job includes both EV test files.
 
 ## Simulated only
@@ -38,3 +40,9 @@ J2534 adapter make/model, driver version and 32/64-bit architecture; first targe
 
 ## Evidence and verification state
 No hardware-tested or manufacturer-approved EV service operation has been added. The existing `docs/EV-Workshop/SOURCES.md` contains protocol research leads; do not upgrade them to verified variant profiles without original reference documentation and packet traces.
+
+## Confirmed adapter development scope
+- Primary: Tactrix Openport 2.0 (user confirmed).
+- Secondary: VXDIAG VCX SE (exact variant, driver and license pending).
+- THINKDIAG deferred at user request.
+- Implement a shared J2534 backend with explicit DLL selection, architecture checks, bounded reads and cleanup. No speculative vehicle requests or service writes. Both adapters remain hardware-unverified.
