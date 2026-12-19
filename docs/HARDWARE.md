@@ -179,11 +179,58 @@ wire stays **off** (N8-1 is only for checking the board voltage with a meter). W
 | MPLAB Snap | **No** (Microchip lists Snap and PICkit Basic as low-voltage only) | none | **No**: the stock firmware has LVP off, so Snap cannot enter programming mode |
 | XGecu T56 / T48 / TL866II Plus | ICSP port with programmable VPP | Xgpro | **Check your device list**, see below |
 
-**PICkit 3.** 6-pin header, pin 1 at the ▲ arrow: 1 VPP/MCLR, 2 VDD, 3 GND, 4 PGD, 5 PGC, 6 not used. Wire 1, 3, 4, 5;
-leave 2 and 6 open. In the PICkit 3 app pick *Device Family → Midrange → 1.8V Min* (or let it auto-detect), leave
-*VDD PICkit 3 → On* unticked, untick *Program Memory → Enabled*, keep *EEPROM Data → Enabled*. *Read* then
-*File → Export Hex* for the backup. To write the patched file: *File → Import Hex*, check Program Memory is still
-unticked (the red note *Write and Read EEPROM data only* shows), then *Write*.
+**PICkit 3: full read and write guide.** The PICkit 3 is Microchip's older programmer (clones are common). It can
+be driven by two programs. Use **one** of them.
+
+*Software (official Microchip downloads):*
+
+| Program | Where | Notes |
+|---|---|---|
+| **PICkit 3 Programmer App v3.10** (recommended for this job) | [PICkit3 Programmer Application v3.10.zip](https://ww1.microchip.com/downloads/en/DeviceDoc/PICkit3%20Programmer%20Application%20v3.10.zip), also listed on the [MPLAB ecosystem downloads archive](https://www.microchip.com/en-us/tools-resources/archives/mplab-ecosystem) | Windows. Small standalone app with an EEPROM-only mode; it is what the community reports used |
+| **MPLAB X IDE v6.20 or older** (it installs **MPLAB IPE**) | [MPLAB ecosystem downloads archive](https://www.microchip.com/en-us/tools-resources/archives/mplab-ecosystem) | Windows, Linux, macOS. Microchip [dropped PICkit 3 support from MPLAB X v6.25](https://www.microchip.com/en-us/about/media-center/blog/2024/discontinued-ide-support-for-gen3-tools), so the current MPLAB X will not see a PICkit 3 |
+
+The standalone app and MPLAB use different firmware inside the PICkit 3. If the app says the PICkit 3 operating
+system does not match, use *Tools → Download PICkit Operating System* and pick the `.hex` file in the app's folder.
+MPLAB IPE puts its own firmware back by itself the next time it connects.
+
+*Wiring:* 6-pin header, pin 1 at the ▲ arrow: 1 VPP/MCLR → N8-4, 2 VDD → **not connected**, 3 GND → N9 (connect
+first), 4 PGD → N8-2, 5 PGC → N8-3, 6 not used. Hold the wires so they keep contact (or solder short wires to the pads)
+for the whole read or write.
+The PICkit makes the 8–9 V VPP itself during the read and write; never feed VPP from anything else. Dyson's
+firmware cannot be read out or backed up, so only the 256-byte EEPROM is ever read or written.
+
+*READ (backup, and the file you open in the battery app):*
+
+1. All cell groups ≥ 3.0 V. Insulate the cell tabs. Nothing on the pack's output terminals.
+2. Plug the PICkit 3 into the PC, start **PICkit 3 Programmer**.
+3. *Device Family → Midrange → 1.8V Min*. Leave **VDD PICkit 3 → On unticked** (and leave /MCLR unticked).
+4. Untick **Program Memory → Enabled**. Keep **EEPROM Data → Enabled** ticked. The red text *Write and Read EEPROM data
+   only* appears. Check it every time before you press any button.
+5. Wake the board (trigger button, or the charger; V7 also a magnet on the reed switch), connect the five wires.
+6. The status should show *PIC Device Found* and *Device: PIC16LF1847*. If not: check GND and the wake, and try
+   again. Do not continue on a different device name.
+7. Press **Read**. The EEPROM window fills with 256 bytes (rows 00 to F0).
+8. *File → Export Hex*. Save it as e.g. `SN1234_read.hex`. Copy this file somewhere safe: it is the pack's only backup.
+9. In the battery app: *Service → Cell replacement*, tick *Dyson V6, V7 or V8 battery*, and open this file.
+
+*WRITE (the patched file the app made, `…_lockclear_….hex`):*
+
+1. Same setup: Program Memory still **unticked**, red *EEPROM data only* text showing, VDD On unticked.
+2. *File → Import Hex* and pick the `_lockclear_` file. (Or press **Auto Import Hex + Write Device** and pick it.) Never
+   press **Erase**: it wipes program memory too, and Dyson's firmware with it.
+3. Press **Write**, then **Verify**. Both must report success.
+4. Press **Read** again, *File → Export Hex*, save as e.g. `SN1234_reread.hex`.
+5. In the battery app press **Open re-read and verify…** and pick that file. It must show `00 00 7F 00` at
+   `0x1E`–`0x21` and the `PS1 V1` header.
+6. Disconnect the PICkit, reassemble, bench-test (charge, discharge under load, temperature).
+
+*Using MPLAB IPE instead (v6.20 or older):* pick device `PIC16LF1847` → **Apply**, tool *PICkit 3* → **Connect**.
+*Settings → Advanced Mode* (Microchip's default password is `microchip`). Under *Power*, do **not** power the target
+from the tool. Under the memory selection, choose to select memories manually and tick **EEPROM only**: untick
+Program Memory, Configuration and ID, and make sure no *erase all before program* option is on (labels differ
+between IPE versions: verify in MPLAB IPE). Then **Read** and *File → Export → Hex* for the backup; to write,
+*File → Import → Hex*, check EEPROM is still the only memory selected, **Program**, **Verify**, **Read** and export the
+re-read for the app.
 
 **PICkit 4 / PICkit 5.** 8-pin header, pin 1 at the ▲ arrow: 1 MCLR/VPP, 2 VDD, 3 GND, 4 PGD, 5 PGC, 6–8 not used here.
 Wire 1, 3, 4, 5. In MPLAB IPE: *Settings → Advanced Mode*; Device `PIC16LF1847`; *Power*: do not power the target
