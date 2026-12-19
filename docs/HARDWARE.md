@@ -124,6 +124,55 @@ TI SLUU446), so do not assume the two connectors are the same. Wire only GND, SC
 The seller's list of chips the clone "works with" (gauges, monitors, chargers, wireless-charging ICs) is shown on the **Tools › Chips** tab as names only.
 It is a hardware-compatibility claim, not evidence of unseal or reset support: only the TI bq40z50 family is executable in this app.
 
+## Dyson V6 / V7 / V8 packs: PIC16LF1847 ICSP wiring (reference)
+
+These packs (V6 PCB 61462 and 188002, V7 PCB 279857, V8 PCB 180207) have no SMBus or data line. A Microchip
+**PIC16LF1847** runs the pack and talks only to an **ISL94208** cell monitor over I²C inside the pack. The only way in
+is the PIC's ICSP pads, with a **PICkit 3 or PICkit 4**. None of the four adapters above can do this: ICSP needs a
+8.0–9.0 V programming voltage on VPP.
+
+![Dyson PIC ICSP wiring](img/wiring_dyson_pic_icsp.svg)
+
+| PICkit pin | Board pad | PIC16LF1847 pin (UQFN-28) | Connect? |
+|---|---|---|---|
+| 1 VPP / MCLR | N8-4 VPP | 1 RA5/MCLR/VPP | Yes (the tool applies 8.0–9.0 V) |
+| 2 VDD | N8-1 VCC 3.3 V | 17, 19 VDD | **No.** The board runs on its own cells. PICkit VDD can damage the ISL94208 |
+| 3 GND | N9 GND | 3, 5, exposed pad VSS | Yes, first |
+| 4 ICSPDAT / PGD | N8-2 ICSPDAT | 16 RB7/ICSPDAT | Yes |
+| 5 ICSPCLK / PGC | N8-3 ICSPCLK | 15 RB6/ICSPCLK | Yes |
+| 6 N/C | none | none | Leave open |
+
+Before you connect:
+
+1. Every cell group must be at 3.0 V or more. Charge low groups on their own at 50–100 mA first.
+2. Turn the tool's target power off (PICkit 3 app: *VDD On* unticked; MPLAB IPE: power the target from the board).
+3. Wake the board from its own cells: press the trigger button or plug in the charger. A V7 also needs a magnet on
+   its reed switch. The LED lights when the PIC is awake.
+4. Program memory must stay **unticked**. The stock firmware is read-protected (CONFIG1 `0x0F7C`: CP on, CPD off) and
+   has low-voltage programming off (CONFIG2 `0x18FF`), so it cannot be backed up and anything that erases or writes
+   program memory deletes it for good. The 256-byte data EEPROM is not protected: it can be read and exported.
+5. Read the device and check the device ID is `0x14A0` to `0x14A3` (PIC16LF1847). Export the EEPROM as HEX and keep it
+   as the pack's backup.
+
+The ICSP pads have 100 kΩ pull-ups on V6 PCB 61462 and 100 kΩ pull-downs on V7 PCB 279857; both work with a PICkit.
+The N8/N9 names come from the reverse-engineered schematics. Other PCB revisions may place the pads differently, so
+check each pad with a meter against the PIC pin numbers before you connect. The cells can deliver more than 100 A
+into a short: insulate the cell tabs and keep the output terminals free.
+
+![Dyson PIC pin map](img/wiring_dyson_pic_pins.svg)
+
+Inside the pack (V7 PCB 279857): RB1/SDA1 (pin 8) and RB4/SCL1 (pin 12) are the I²C bus to the ISL94208 at 7-bit
+address `0x50`, with 4.7 kΩ pull-ups to the 3.3 V rail. To watch it, clip a logic analyser to SDA, SCL and GND and
+drive nothing. RB5 (pin 13) senses trigger or charger, RA7/RB3/RA6 drive the red/green/blue LED, RA3 takes the
+MCP1525 2.5 V reference, and RA0, RA1, RA4 are analog sense inputs whose roles differ between PCB revisions.
+
+Sources (facts only, redrawn; nothing copied): Microchip PIC16(L)F1847 datasheet DS40001453 (pinout) and memory
+programming specification DS41439A (VIHH 8.0–9.0 V, LVP, CP/CPD and device ID bits); tinfever,
+[FW-Dyson-BMS](https://github.com/tinfever/FW-Dyson-BMS) reverse-engineered schematics of PCB 61462 and 279857 and
+the PICkit wiring notes (GPL-3); Mark Roberts, [open-dyson-battery](https://github.com/dr-mark-roberts/open-dyson-battery)
+schematics of PCB 188002 and 180207 (MIT); the stock configuration words as read by
+[PIC16LF1847arduino-programmer](https://github.com/kumdzio/PIC16LF1847arduino-programmer) (GPL-3).
+
 ## Hardware firmware tab: flash / update the Uno or ESP32-C3
 
 Open **Hardware firmware** in the app:
