@@ -472,8 +472,7 @@ class Workshop(tk.Frame):
         latest = s.history[-1]
         stats = diag.analyze(latest)
         age = "STALE / DISCONNECTED" if s.stale else "CURRENT"
-        hz = 0.0 if len(s.history) < 2 else (len(s.history)-1) / max(
-            0.001, s.history[-1].timestamp-s.history[0].timestamp)
+        hz = s.sample_rate
         return (f"{age} — SIMULATED — {len(s.history)} samples; approx {hz:.1f} samples/s; "
                 f"min G{stats['minimum'][0]:03}={stats['minimum'][1]} mV; "
                 f"spread={stats['spread_mv']} mV; fault flags={latest.flags:#x}; "
