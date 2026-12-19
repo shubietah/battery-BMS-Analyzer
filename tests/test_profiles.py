@@ -60,6 +60,8 @@ class Profiles(unittest.TestCase):
                 p.decode(key,0,-1,0)
         self.assertIsNone(p.suggest("custom BQ4050"))
         self.assertEqual(p.suggest("bq4050"),"BQ4050")
+        self.assertEqual(p.suggest("bq40z50-R4"), p.DEFAULT)
+        self.assertIsNone(p.suggest("OEM bq40z50-R4"))
 
     def test_restarts(self):
         for name in p.BLOCK:

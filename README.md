@@ -2,13 +2,13 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.1.0
+### Portable desktop 1.1.1
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Help → Hardware drivers**. Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
 ### New profiles and adapter firmware
 
-See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scope of each profile, Makita LXT, 4S–23S CSV analysis, and hardware updates. Use Battery Info → BMS profiles. All new hardware paths are experimental.
+See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scope of each profile, Makita LXT, 4S–23S CSV analysis, and hardware updates. The Controller menu above the tabs synchronizes all 34 choices across Battery Info, Device Control and Reset. Open BMS profiles for details. All new hardware paths are experimental.
 
 ### BQ40Z50-R4 fault reports
 

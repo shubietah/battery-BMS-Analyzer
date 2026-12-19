@@ -15,7 +15,7 @@ GENERIC = ("BQ2083", "BQ2084", "BQ2085", "BQ80201", "M37512", "MAX1781", "R2J240
            "RAJ240090", "RAJ240100", "RAJ240 series", "PIC-based BMS", "Other SBS")
 PROFILES = {**BLOCK, **LEGACY, **OFFLINE, **DIRECT,
             **dict.fromkeys(GENERIC, "OEM firmware • only for confirmed SBS packs at 0x0B")}
-DEFAULT = "Existing BQ40Z50 service"
+DEFAULT = "BQ40Z50 family (R4 diagnostics)"
 MAKITA = "Makita LXT • OBI"
 CUSTOM = "Custom 4S–23S • CSV"
 CHOICES = (DEFAULT, *PROFILES, MAKITA, CUSTOM)
@@ -54,6 +54,8 @@ SAFE = {
 def suggest(name):
     """A user-programmable DeviceName is a hint, never an authorisation."""
     key = name.strip().strip("\0").upper()
+    if re.fullmatch(r"BQ40Z50(?:-R[0-9]+)?", key):
+        return DEFAULT
     return key if key in PROFILES else None
 
 

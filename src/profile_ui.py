@@ -14,18 +14,30 @@ import hw_firmware as hw
 
 
 class ProfileUI:
-    def _profile_tab(self, nb):
+    def _controller_bar(self):
         self.board_busy = False
         self.profile = tk.StringVar(value=p.DEFAULT)
-        tab = ttk.Frame(nb, padding=8)
+        top = ttk.Frame(self.root, padding=(6, 0))
+        top.pack(fill="x")
+        ttk.Label(top, text="Controller").pack(side="left")
+        self.controller = ttk.Combobox(top, textvariable=self.profile, state="readonly", width=34, values=p.CHOICES)
+        self.controller.pack(side="left", padx=6)
+        self.identify_btn = ttk.Button(top, text="Identify SBS device", command=self.identify_profile)
+        self.identify_btn.pack(side="left")
+        ttk.Button(top, text="BMS profiles", command=self.show_profiles).pack(side="left", padx=4)
+
+    def show_profiles(self):
+        self.main_nb.select(self.info_nb)
+        self.info_nb.select(self.profile_frame)
+
+    def _profile_tab(self, nb):
+        self.info_nb = nb
+        self.profile_frame = tab = ttk.Frame(nb, padding=8)
         nb.add(tab, text="BMS profiles")
         top = ttk.Frame(tab)
         top.pack(fill="x")
-        ttk.Label(top, text="Controller").pack(side="left")
-        pick = ttk.Combobox(top, textvariable=self.profile, state="readonly", width=32, values=p.CHOICES)
-        pick.pack(side="left", padx=6)
-        pick.bind("<<ComboboxSelected>>", lambda _: self.profile_changed())
-        ttk.Button(top, text="Identify SBS device", command=self.identify_profile).pack(side="left")
+        ttk.Label(top, textvariable=self.profile).pack(side="left")
+        ttk.Button(top, text="Clear comparison", command=self.clear_profile).pack(side="right")
         ttk.Button(top, text="Save report", command=self.save_profile).pack(side="right")
         self.profile_note = ttk.Label(tab, wraplength=785, justify="left")
         self.profile_note.pack(anchor="w", pady=6)
@@ -33,11 +45,28 @@ class ProfileUI:
         self.profile_buttons.pack(fill="x")
         self.profile_text = ScrolledText(tab, height=13, wrap="word", state="disabled")
         self.profile_text.pack(fill="both", expand=True, pady=6)
-        self.profile_changed()
 
     def profile_changed(self):
         model = self.profile.get()
-        self.profile_output("")
+        self.reset_txt.config(state="normal")
+        self.clear_faults()
+        self.clear_profile()
+        self.service_txt.delete("1.0", "end")
+        self.chip.set("bq40z50")
+        for entry in (self.e_unseal, self.e_full, self.e_packid):
+            entry.delete(0, "end")
+        for table in (self.read_tv, self.reg_tv):
+            table.delete(*table.get_children())
+        self.reg_rows = []
+        self.reg_sum.delete("1.0", "end")
+        for child in self.reg_flags.winfo_children():
+            child.destroy()
+        self.identify_btn.config(state="disabled" if model in (p.CUSTOM, p.MAKITA, *p.OFFLINE) else "normal")
+        self.legacy_service.pack_forget()
+        self.alt_service.pack_forget()
+        panel = self.legacy_service if model == p.DEFAULT else self.alt_service
+        panel.pack(fill="both", expand=True)
+        self.refresh_actions()
         bar = self.profile_buttons
         for child in bar.winfo_children():
             child.destroy()
@@ -76,13 +105,97 @@ class ProfileUI:
             note += "No live PF clear. BQ40Z50 service actions do not apply here."
         self.profile_note.config(text=note)
 
-    def profile_output(self, text):
-        self.profile_text.config(state="normal")
-        self.profile_text.delete("1.0", "end")
+    def refresh_actions(self):
+        model = self.profile.get()
+        sim = isinstance(self.adapter, adapters.SimAdapter)
+        for panel in (self.reset_actions, self.service_actions):
+            for child in panel.winfo_children():
+                child.destroy()
+            if model == p.DEFAULT and panel == self.service_actions:
+                continue
+            if model == p.DEFAULT:
+                scope = "Verify R4 before reading faults. PF reset and full service require the simulator."
+            elif model == p.MAKITA:
+                scope = "Experimental OBI telemetry only. Choose the serial port in BMS profiles. No reset."
+            elif model == p.CUSTOM:
+                scope = "Offline cell analysis only. No hardware or reset."
+            elif model in p.OFFLINE:
+                scope = "Offline fault decoder only. No hardware or reset."
+            elif model in p.GENERIC:
+                scope = "Standard SBS only on confirmed 0x0B packs. No controller-specific faults or reset."
+            elif model in p.BLOCK:
+                scope = "Experimental faults and access status. Restart requires a verified, authorized live session and clear checks."
+            else:
+                scope = "Experimental fault diagnostics. Device restart unavailable."
+            ttk.Label(panel, text=model + " • " + scope, wraplength=770).pack(anchor="w")
+            ttk.Label(panel, text="Disconnect between packs. For permanent failure recovery follow the pack manufacturer's procedure.",
+                      wraplength=770).pack(anchor="w")
+
+            def row():
+                frame = ttk.Frame(panel)
+                frame.pack(fill="x", pady=3)
+                return frame
+
+            def add(label, callback, enabled=True):
+                ttk.Button(bar, text=label, command=callback,
+                           state="normal" if enabled else "disabled").pack(side="left", padx=2)
+
+            bar = row()
+            if model == p.DEFAULT:
+                add("Read R4 faults", self.read_faults)
+                add("Save fault report…", self.save_faults)
+                add("Clear comparison", self.clear_faults)
+                bar = row()
+                for label, action in (("Device reset", "reset"), ("Simulate PF reset", "pfclear"),
+                                      ("Simulate full service", "service")):
+                    add(label, lambda a=action: self.do_action(a, self.reset_txt), sim or action == "reset")
+                continue
+            if model == p.MAKITA:
+                add("OBI port and read…", self.show_profiles)
+                add("Demo", self.obi_demo)
+            elif model == p.CUSTOM:
+                add("Import CSV", self.import_cells)
+            elif model not in p.OFFLINE:
+                add("Read profile", self.read_profile)
+            if model in p.PFS:
+                add("Decode hex", self.decode_profile)
+                add("Demo", self.demo_profile)
+            if model in (*p.BLOCK, *p.LEGACY):
+                add("Access status", self.security_check)
+                if panel == self.service_actions:
+                    add("Reseal…", lambda: self.security_check(True))
+            if model in p.BLOCK:
+                add("Device restart…", self.restart_profile, bool(self.adapter) and not sim)
+            bar = row()
+            add("Save report…", self.save_profile)
+            add("Clear comparison", self.clear_profile)
+
+    def clear_profile(self):
+        self.previous_profile = None
+        self.profile_output("")
+
+    def profile_output(self, text, source=None):
+        model = self.profile.get()
+        stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        report = ""
         if text:
-            self.profile_text.insert("end", "%s\n%s   %s\n\n%s" %
-                                     (diag.COPYRIGHT, self.profile.get(), datetime.now(timezone.utc).isoformat(timespec="seconds"), text))
-        self.profile_text.config(state="disabled")
+            report = f"{diag.COPYRIGHT}\n{model}   {stamp}\n\n{text}"
+        if source:
+            previous = self.previous_profile
+            self.previous_profile = (source, stamp, text)
+            if previous and previous[0] == source:
+                change = "unchanged" if previous[2] == text else "changed"
+                report += f"\n\nPrevious ({previous[1]}) • {change}\n{previous[2]}"
+        views = [self.profile_text, self.alt_text]
+        if model != p.DEFAULT:
+            views.append(self.reset_txt)
+        for view in views:
+            view.config(state="normal")
+            view.delete("1.0", "end")
+            view.insert("end", report)
+            view.config(state="disabled")
+        if model == p.DEFAULT:
+            self.reset_txt.config(state="normal")
 
     def save_profile(self):
         report = self.profile_text.get("1.0", "end").strip()
@@ -113,12 +226,14 @@ class ProfileUI:
         def worker():
             try:
                 result = port + "\n" + obi.read(port)
+                source = "obi:" + port
             except Exception as exc:
+                source = None
                 result = "No valid LXT result. " + str(exc)
             def finish():
                 self.board_busy = False
                 if self.profile.get() == p.MAKITA:
-                    self.profile_output(result)
+                    self.profile_output(result, source)
             self._post(finish)
         threading.Thread(target=worker, daemon=True).start()
 
@@ -126,7 +241,7 @@ class ProfileUI:
         payload = bytearray(29)
         for pos, value in enumerate([19750, 3952, 3948, 3951, 3949, 3950, 0, 2250, 2300]):
             payload[pos*2:pos*2+2] = value.to_bytes(2, "little")
-        self.profile_output("SIMULATED\n" + obi.render("demo", "DEMO", bytes(40), payload))
+        self.profile_output("SIMULATED\n" + obi.render("demo", "DEMO", bytes(40), payload), "demo")
 
     def import_cells(self):
         path = filedialog.askopenfilename(filetypes=[("Cell CSV", "*.csv")])
@@ -135,7 +250,7 @@ class ProfileUI:
                 if os.path.getsize(path) > 65536:
                     raise ValueError("Expected a small cell table")
                 with open(path, encoding="utf-8-sig", newline="") as stream:
-                    self.profile_output("Imported • " + os.path.basename(path) + "\n" + p.cell_csv(stream))
+                    self.profile_output("Imported • " + os.path.basename(path) + "\n" + p.cell_csv(stream), "csv")
             except Exception as exc:
                 self.profile_output("No cell result. " + str(exc))
 
@@ -157,14 +272,18 @@ class ProfileUI:
         try:
             name = self.adapter.read_block(0x21).strip(b"\0 ").decode("ascii")
             hint = p.suggest(name)
-            self.profile_output("SBS DeviceName %r\nPossible match %s\nVerify the PCB and firmware before selecting. No profile changed."
-                                % (name, hint or "unknown"))
+            if hint and hint != self.profile.get():
+                if messagebox.askyesno("SBS identification", f"DeviceName {name!r} suggests {hint}. "
+                                       "Verify the board and revision independently. Switch profile?"):
+                    self.profile.set(hint)
+            messagebox.showinfo("SBS identification", f"DeviceName {name!r}\nPossible match • {hint or 'unknown'}"
+                                f"\nSelected • {self.profile.get()}\nDeviceName cannot verify the revision.")
         except Exception as exc:
-            self.profile_output("DeviceName unavailable. Check the chip marking. " + str(exc))
+            messagebox.showwarning("SBS identification", "DeviceName unavailable. Check the chip marking. " + str(exc))
 
     def demo_profile(self):
         model = self.profile.get()
-        self.profile_output("SIMULATED\n" + p.decode(model, 1, 2, 0x6000 if model in p.LEGACY else 0x0300))
+        self.profile_output("SIMULATED\n" + p.decode(model, 1, 2, 0x6000 if model in p.LEGACY else 0x0300), "demo")
 
     def decode_profile(self):
         model = self.profile.get()
@@ -173,7 +292,7 @@ class ProfileUI:
         if value is None:
             return
         try:
-            self.profile_output("OFFLINE\n" + p.decode(model, *p.parse_hex(value, width)))
+            self.profile_output("OFFLINE\n" + p.decode(model, *p.parse_hex(value, width)), "hex")
         except ValueError as exc:
             self.profile_output("Cannot decode. " + str(exc))
 
@@ -187,7 +306,7 @@ class ProfileUI:
                                    "This reads diagnostic registers and may send manufacturer read selectors."):
             return
         try:
-            self.profile_output(self.adapter.name + "\n" + p.live(self.adapter, model))
+            self.profile_output(self.adapter.name + "\n" + p.live(self.adapter, model), "sbs")
         except Exception as exc:
             self.profile_output("Unavailable. No fault conclusion. " + str(exc))
 
