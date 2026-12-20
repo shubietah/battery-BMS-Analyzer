@@ -102,6 +102,8 @@ def adapter(name):
         return 'PICkit 3/4 • external EEPROM file workflow only'
     if name.startswith('Makita LXT'):
         return 'Uno with ArduinoOBI firmware and LXT fixture • use OBI serial port, disconnect top adapter'
+    if name == 'Milwaukee M18':
+        return 'External m18-protocol • 3.3 V USB-UART and project fixture • diagnostics reference, no native driver'
     if name == 'Makita XGT':
         return 'No native adapter • external ESP32-S3 Super Mini project only. Uno OBI is for LXT.'
     if name == 'Hilti Nuron':

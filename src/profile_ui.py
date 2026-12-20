@@ -150,13 +150,16 @@ class ProfileUI:
     def profile_changed(self):
         model = self.profile.get()
         previous = getattr(self, '_selected_profile', None)
-        if previous and self.controller_busy():
+        if previous and model != previous and self.controller_busy():
             self.profile.set(previous)
             self.family.current(0)
             self.controller.configure(values=p.CHOICES)
             messagebox.showinfo("Controller", "Stop active operations before changing controllers.")
             return
+        if previous and model != previous and self.adapter is not None:
+            self.disconnect()
         self._selected_profile = model
+        self.update_connection_options()
         if model not in p.GROUPS.get(self.family.get(), p.CHOICES):
             self.family.current(0)
             self.controller.configure(values=p.CHOICES)

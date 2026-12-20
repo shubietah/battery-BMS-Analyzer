@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 
 import bms_core  # noqa: E402
 import chip_guide
+import connection_catalog
 import firmware_library
 import bms_obi  # noqa: E402
 import dyson_service  # noqa: E402
@@ -58,6 +59,7 @@ def export():
     return {
         "tool_packs": packs,
         "guide": chip_guide.web_data(),
+        "connections": connection_catalog.export(),
         "firmware_sources": firmware_library.CATALOG,
         "app": "Shubietah Battery BMS Analyzer", "version": version, "repo": REPO, "download": REPO + "/releases",
         "service": service_rows(),

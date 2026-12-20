@@ -2,11 +2,17 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.5.0
+### Portable desktop 1.5.1
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
-## New in 1.5.0
+## New in 1.5.1
+
+Controller-first adapter selection. Choose a controller, then a compatible adapter and port, check wiring, and connect. The bar now shows adapter firmware requirements and connection capability; inventory does not probe the pack. A read-only connection test is available after connecting. Changing the controller closes an idle shared session and clears authorization. Reference-only packs have no live Connect; alternate workflows open their existing tools or guides. Milwaukee M18 links to the external m18-protocol project; no native M18/M12 driver or new reset commands.
+
+[Connection manager guide](docs/CONNECTION_MANAGER.md)
+
+## Changes in 1.5.0
 
 **Files → Firmware library** adds an offline private archive, 18 source records, optional retrieval of four specific VESC BMS builds, independent backup comparison, target matching, integrity checks, guided file review and technician history. Use **Fetch starter** or import the separate starter ZIP. The app verifies all four SHA-256 hashes. Firmware sources for TI, Lenovo and Dyson are links only.
 

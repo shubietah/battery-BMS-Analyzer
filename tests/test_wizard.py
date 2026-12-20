@@ -220,6 +220,7 @@ class Flow(unittest.TestCase):
         import bms_profiles as profiles
         app=self.app
         app.connect()
+        original=app.adapter
         for name in cat.INDEX:
             with self.subTest(model=name):
                 self.assertTrue(app.select_record(name))
@@ -234,7 +235,8 @@ class Flow(unittest.TestCase):
                 for fault,expected in [(True,'STOP'),(False,'HOLD')]:
                     app.simulate_record(fault)
                     self.assertIn(expected,app.reset_txt.get('1.0','end'))
-        self.assertFalse(app.adapter.writes)
+        self.assertFalse(original.writes)
+        self.assertIsNone(app.adapter)
 
     def test_selector_and_workshop(self):
         import controller_catalog as cat
@@ -305,6 +307,10 @@ class Flow(unittest.TestCase):
             app.select_record('JBD / Xiaoxiang')
             app.open_smart()
             self.assertEqual(app.ev.fields[0].get(),ev_links.UART)
+            try:
+                import serial.tools.list_ports
+            except ImportError:
+                self.skipTest('pyserial unavailable in local environment')
             with patch('serial.tools.list_ports.comports',return_value=[SimpleNamespace(device='COM3')]):
                 app.ev.refresh_ports()
                 self.assertEqual(app.ev.port_box['values'],('COM3',))
@@ -313,6 +319,51 @@ class Flow(unittest.TestCase):
                 app.ev.refresh_ports()
                 self.assertFalse(app.ev.port_box['values'])
             self.assertIsNone(app.ev.worker)
+
+    def test_connection_manager(self):
+        import connection_catalog as cc
+        import bms_profiles as profiles
+        from unittest.mock import patch
+        app=self.app
+        app.connect()
+        old=app.adapter
+        self.assertIsNotNone(old)
+        self.assertEqual(str(app._adapter_cb['state']),'disabled')
+        app.accepted.set(True)
+        app.select_record('Milwaukee M12')
+        self.assertIsNone(app.adapter)
+        self.assertFalse(app.accepted.get())
+        self.assertFalse(old.writes)
+        self.assertEqual(str(app.connect_btn['state']),'disabled')
+        for name in profiles.CHOICES:
+            app.profile.set(name)
+            rows=cc.options(name)
+            self.assertEqual(tuple(app._adapter_cb['values']),tuple(cc.label(r) for r in rows))
+            self.assertIn(app._kind(),[r[0] for r in rows])
+        app.profile.set(profiles.DEFAULT)
+        app._adapter_cb.set(next(cc.label(r) for r in cc.options(profiles.DEFAULT) if r[0]=='cp2112'))
+        with patch('bms_adapters.open_adapter',side_effect=RuntimeError('missing adapter')),patch('bms_app.messagebox.showerror'):
+            app.connect()
+        self.assertIsNone(app.adapter)
+        self.assertEqual(app.status.cget('text'),'connection error')
+
+    def test_wrong_bridge_firmware(self):
+        import os
+        from unittest.mock import Mock, patch
+        import connection_catalog as cc
+        app=self.app
+        app.profile.set('BQ28Z610')
+        app._adapter_cb.set(next(cc.label(r) for r in cc.options('BQ28Z610') if r[0]=='diy'))
+        app.adapter_changed()
+        app.connection_port.set('COM_TEST')
+        fake=Mock()
+        fake.probe.return_value={'detail':'fwstudio-diy-bridge 3 uno'}
+        with patch.dict(os.environ,{'FWSTUDIO_BMS_FAKE':''}),patch('hw_adapters.DiyBridgeAdapter',return_value=fake),patch('bms_app.messagebox.showerror'):
+            app.connect()
+        fake.close.assert_called_once()
+        self.assertIsNone(app.adapter)
+        self.assertFalse(app.accepted.get())
+        self.assertEqual(app.status.cget('text'),'connection error')
 
     def test_unsupported_controller_cannot_start(self):
         app = self.app

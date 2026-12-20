@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.5.0
+# Shubietah Battery BMS Analyzer 1.5.1
 
 Stable desktop release. Hardware validation is still required for individual adapters and pack revisions.
 
@@ -11,7 +11,13 @@ Stable desktop release. Hardware validation is still required for individual ada
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
 
-## New in 1.5.0
+## New in 1.5.1
+
+Controller-first adapter selection. Choose a controller, then a compatible adapter and port, check wiring, and connect. The bar now shows adapter firmware requirements and connection capability; inventory does not probe the pack. A read-only connection test is available after connecting. Changing the controller closes an idle shared session and clears authorization. Reference-only packs have no live Connect; alternate workflows open their existing tools or guides. Milwaukee M18 links to the external m18-protocol project; no native M18/M12 driver or new reset commands.
+
+[Connection manager guide](https://github.com/shubietah/battery-BMS-Analyzer/blob/v1.5.1/docs/CONNECTION_MANAGER.md)
+
+## Changes in 1.5.0
 
 **Files → Firmware library** adds an offline private archive, 18 source records, optional retrieval of four specific VESC BMS builds, independent backup comparison, target matching, integrity checks, guided file review and technician history. Use **Fetch starter** or import the separate starter ZIP. The app verifies all four SHA-256 hashes. Firmware sources for TI, Lenovo and Dyson are links only.
 

@@ -523,7 +523,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### Milwaukee M18
 
 - **Support** — Manual checks • external evidence only
-- **Adapter** — Manual checks with the matching charger • no supported CP2112 or Uno driver
+- **Adapter** — External m18-protocol • 3.3 V USB-UART and project fixture • diagnostics reference, no native driver
 - **Firmware & software** — No pack communication firmware in this release. Confirm the model and PCB revision before using any external tool.
 - **Interface & wiring** — Match the M18 slide bay on the 48-59-1812. No verified signal terminal map in the app.
 - **What to check** — 48-11-1850 • XC5.0. Record charger model, LED color and cadence. On the cited multi-bay charger, slow red can indicate a queued pack. Fast red indicates temperature delay. Check its exact legend.

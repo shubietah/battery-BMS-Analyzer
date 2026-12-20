@@ -22,6 +22,8 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bms_core as core
+import connection_catalog as cc
+from connection_ui import ConnectionUI
 from pack_view import PackView
 from profile_ui import ProfileUI
 from eeprom_ui import EEPROMUI
@@ -55,7 +57,7 @@ APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip(
 EV_WORKSHOP = os.environ.get("BMS_EV_WORKSHOP", "1") == "1"
 
 
-class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
+class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -124,23 +126,8 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
 
     # ---- shared top bar ----
     def _build(self):
-        top = ttk.Frame(self.root, padding=6)
-        top.pack(fill="x")
-        ttk.Label(top, text="Adapter:").pack(side="left")
-        cb = ttk.Combobox(top, textvariable=self.adapter_kind, width=34, state="readonly",
-                          values=["%s — %s" % (k, d) for k, d in adapters.ADAPTERS])
-        cb.set("sim — Simulated pack (no hardware)")
-        cb.pack(side="left", padx=4)
-        self._adapter_cb = cb
-        ttk.Button(top, text="Connect", style="Accent.TButton", command=self.connect).pack(side="left", padx=2)
-        ttk.Button(top, text="Disconnect", command=self.disconnect).pack(side="left", padx=2)
-        self.status = ttk.Label(top, text="not connected", foreground="#b45309")
-        self.status.pack(side="left", padx=10)
-
-        self.status.configure(width=22,anchor="w")
-
         self._controller_bar()
-        ttk.Checkbutton(top, variable=self.accepted, text="Authorised for this pack").pack(side="right")
+        self.build_connection()
         self._pack_chips(self.controller.master)
         nav = self.nav = SideNav(self.root)
         self.main_nb = nav
@@ -253,37 +240,56 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         return self._adapter_cb.get().split(" — ")[0]
 
     def connect(self):
-        if self.profile.get() in profiles.SPECIAL:
-            self.go(self.reset_page)
-            return messagebox.showinfo("Controller", "This selection uses its own workflow. See Reset for available checks. The top adapter is for SBS packs.")
-        if self.board_busy or self.reg_busy:
+        kind=self._kind()
+        mode=cc.mode(self.profile.get(),kind)
+        if self.controller_busy() or self.pending_close is not None:
             return messagebox.showinfo(APP, "Finish adapter operations first.")
         if self.adapter:
             return messagebox.showinfo(APP, "Disconnect the existing adapter first.")
+        if mode in ('workflow','external'):
+            return self.open_connection_workflow(kind)
+        if mode not in ('native','simulation'):
+            return messagebox.showinfo("Controller", "No native connection for this choice. See Chip guide.")
+        self.clear_pack_chips()
         self.clear_profile()
         self.clear_faults()
         try:
-            if self._kind() == "diy" and not os.environ.get("FWSTUDIO_BMS_FAKE"):
-                port = simpledialog.askstring(APP, "SMBus bridge serial port (not Makita OBI)",
-                                              initialvalue=self._fw_port_name() or os.environ.get("FWSTUDIO_DIY_PORT", ""))
+            if kind in ('diy','usbiss') and not os.environ.get("FWSTUDIO_BMS_FAKE"):
+                port=self.selected_port()
+                if not port:
+                    port=simpledialog.askstring(APP,"Select the confirmed adapter's serial port",
+                        initialvalue=self._fw_port_name() or os.environ.get("FWSTUDIO_DIY_PORT" if kind=='diy' else "FWSTUDIO_USBISS_PORT",""))
                 if not port:
                     return
-                from hw_adapters import DiyBridgeAdapter
-                self.adapter = DiyBridgeAdapter(port.strip())
+                from hw_adapters import DiyBridgeAdapter, UsbIssAdapter
+                self.adapter=(DiyBridgeAdapter if kind=='diy' else UsbIssAdapter)(port.strip())
             else:
-                self.adapter = adapters.open_adapter(self._kind())
+                if kind=='cp2112' and not os.environ.get("FWSTUDIO_BMS_FAKE"):
+                    import hid
+                    if len(hid.enumerate(0x10c4,0xea90)) != 1:
+                        raise RuntimeError("Connect exactly one CP2112 and refresh the USB inventory.")
+                self.adapter = adapters.open_adapter(kind)
             info = self.adapter.probe()
+            if kind=='diy' and not isinstance(self.adapter,adapters.SimAdapter):
+                version=hwfw.parse_version("V "+info.get("detail",""))
+                minimum=4 if self.profile.get() in profiles.OFFLINE else 3 if self.profile.get() in profiles.DIRECT else 1
+                if not version or version['version']<minimum:
+                    raise RuntimeError("Wrong or outdated SMBus bridge firmware. Required v%d+. See Adapter firmware." % minimum)
             self.refresh_actions()
-            self._adapter_cb.config(state="disabled")
-            self.status.config(text="connected: " + info.get("detail", info.get("adapter", "")), foreground="#15803d")
+            self.session_buttons(True)
+            self.status.config(text="simulated pack" if isinstance(self.adapter,adapters.SimAdapter) else "adapter connected", foreground="#15803d")
+            self.connection_note.configure(text=info.get("detail",info.get("adapter",""))+" • pack identity unverified")
         except Exception as e:  # noqa: BLE001
             if self.adapter:
                 self.adapter.close()
             self.adapter = None
-            self.status.config(text="not connected", foreground="#b45309")
+            self.session_buttons(False)
+            self.status.config(text="connection error", foreground="#b45309")
             messagebox.showerror(APP, "Could not open the adapter:\n%s" % e)
 
     def disconnect(self):
+        if getattr(self,"wz_running",False) or getattr(self,"sc_running",False) or self.board_busy:
+            return messagebox.showinfo(APP,"Finish the active service/script/adapter operation first.")
         self.clear_pack_chips()
         self.clear_profile()
         if hasattr(self, "reset_txt"):
@@ -294,7 +300,6 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
             self.scpi_test.stop()
         if getattr(self, "wake", None):
             self.wake.stop()
-        self._adapter_cb.config(state="readonly")
         if self.adapter and self.reg_busy:
             self.pending_close = self.adapter
         elif self.adapter:
@@ -305,6 +310,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         self.last_snapshot = None
         self.last_report = None
         self.adapter = None
+        self.update_connection_options()
         self.refresh_actions()
         if self.profile.get() in profiles.SPECIAL or self.profile.get() in profiles.catalog.INDEX:
             self.show_record()
@@ -1920,6 +1926,7 @@ def main():
                 if "Previous" not in app.reset_txt.get("1.0", "end"):
                     raise RuntimeError("Missing comparison for " + name)
         app.profile.set(profiles.DEFAULT)
+        app.connect()
         notifications = []
         app._notify_found = lambda: notifications.append(True)
         # Simulate a missing connection on the first probe.

@@ -236,5 +236,25 @@ class FirmwareTests(unittest.TestCase):
                     self.assertEqual(self.lib.starter(self.root/'test.zip'),0)
 
 
+class ConnectionCatalogTests(unittest.TestCase):
+    def test_all_profiles_platform_routes(self):
+        import connection_catalog as cc
+        import bms_profiles as p
+        for model in p.CHOICES:
+            for platform in ('linux','win32'):
+                rows=cc.options(model,platform)
+                ids=[r[0] for r in rows]
+                self.assertTrue(rows)
+                self.assertEqual(len(ids),len(set(ids)))
+                self.assertTrue(all(k in cc.NATIVE for k,_,mode in rows if mode in ('native','simulation')))
+                if platform=='linux':
+                    self.assertNotIn('ev2400',ids)
+                if model in p.SPECIAL or model in (p.MAKITA,p.CUSTOM):
+                    self.assertFalse(any(r[2]=='native' for r in rows))
+        self.assertEqual(cc.options('unknown'),[])
+        self.assertEqual(cc.options('Milwaukee M12')[0][2],'reference')
+        self.assertEqual({r[0] for r in cc.options('BQ28Z610','win32')},{'sim','cp2112','diy'})
+        self.assertEqual({r[0] for r in cc.options('JK PB')},{'rs485','csv'})
+
 if __name__ == '__main__':
     unittest.main()
