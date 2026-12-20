@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import laptop_service as service
 import subprocess
 import sys
 import threading
@@ -39,6 +40,7 @@ def describe(name, model, serial, state, soc, design, full, remaining, unit,
 
 
 def linux_rows(root=Path('/sys/class/power_supply')):
+    vendor,model=service.linux_model()
     for path in sorted(root.glob('*')):
         def get(key):
             try:
@@ -55,20 +57,33 @@ def linux_rows(root=Path('/sys/class/power_supply')):
         choices = [(val(k+'_full_design',1000), val(k+'_full',1000), val(k+'_now',1000), u)
                    for k, u in [('energy', 'Wh'), ('charge', 'Ah')]]
         d, f, r, unit = max(choices, key=lambda x: (bool(x[0] and x[1]), sum(v is not None for v in x[:3])))
-        yield describe(path.name, get('model_name'), get('serial_number'), get('status'),
+        row = describe(path.name, get('model_name'), get('serial_number'), get('status'),
                        val('capacity'), d, f, r, unit, val('voltage_now',1000),
                        number(get('cycle_count')), val('power_now',1000), val('temp'), val('current_now',1000))
+
+
+        try:
+            device = (path/'device').resolve(strict=True)
+            driver = (device/'driver').resolve(strict=True).name if (device/'driver').exists() else 'unknown driver'
+            node = next((part for part in reversed(device.parts) if part.startswith('i2c-') and part[4:].isdigit()), None)
+            route = f"{driver} / {node or device.name}"
+        except (OSError, RuntimeError):
+            route = 'Driver path unavailable'
+        row['Laptop']=' '.join((vendor,model)).strip() or 'Unknown'
+        row['OS interface'] = 'Linux power_supply • '+route
+        yield row
 
 
 SCRIPT = r"""
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $data = @{}
+$data['system'] = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue | Select-Object Manufacturer,Model,SystemSKUNumber
 foreach ($class in 'BatteryStatus','BatteryStaticData','BatteryFullChargedCapacity','BatteryCycleCount') {
     $data[$class] = @(Get-CimInstance -Namespace root/wmi -ClassName $class -ErrorAction SilentlyContinue |
       Select-Object InstanceName,Active,DeviceName,SerialNumber,DesignedCapacity,FullChargedCapacity,CycleCount,RemainingCapacity,Voltage,Charging,Discharging,PowerOnline,ChargeRate,DischargeRate,Capabilities)
 }
 $data['basic'] = @(Get-CimInstance Win32_Battery -ErrorAction Stop |
-    Select-Object Name,EstimatedChargeRemaining,DesignCapacity,FullChargeCapacity,BatteryStatus)
+    Select-Object Name,PNPDeviceID,EstimatedChargeRemaining,DesignCapacity,FullChargeCapacity,BatteryStatus)
 $data | ConvertTo-Json -Depth 4 -Compress
 """
 
@@ -76,7 +91,7 @@ $data | ConvertTo-Json -Depth 4 -Compress
 def windows_rows(data):
     groups = {}
     for key, rows in data.items():
-        if key == 'basic':
+        if key in ('basic','system'):
             continue
         for item in rows:
             if item.get('Active') is False or not item.get('InstanceName'):
@@ -96,12 +111,19 @@ def windows_rows(data):
                  {3:'Full',6:'Charging',7:'Charging',8:'Charging',9:'Charging'}.get(base.get('BatteryStatus')))
         relative = (n('Capabilities') or 0) & 0x40000000
         rate = n('ChargeRate') if row.get('Charging') else n('DischargeRate')
-        yield describe(f'Battery {i}', row.get('DeviceName') or base.get('Name'), row.get('SerialNumber'),
+        result = describe(f'Battery {i}', row.get('DeviceName') or base.get('Name'), row.get('SerialNumber'),
                        state, number(base.get('EstimatedChargeRemaining')),
                        None if relative else n('DesignedCapacity') or number(base.get('DesignCapacity')),
                        None if relative else n('FullChargedCapacity') or number(base.get('FullChargeCapacity')),
                        None if relative else n('RemainingCapacity'), 'Wh', n('Voltage'), n('CycleCount'),
                        None if relative else rate)
+        identity = str(row.get('InstanceName') or base.get('PNPDeviceID') or '')
+        # Keep only the bus and device components. The instance may contain a serial.
+        route = '/'.join(identity.split(chr(92))[:2]) if chr(92) in identity else 'Device path unavailable'
+        system=data.get('system') or {}
+        result['Laptop']=' '.join(str(system[k]) for k in ('Manufacturer','Model','SystemSKUNumber') if system.get(k)) or 'Unknown'
+        result['OS interface'] = 'Windows CIM • '+route
+        yield result
 
 
 def read():
@@ -137,7 +159,7 @@ def open_reader(root, reader=read):
     footer.pack(side='bottom', fill='x', padx=16, pady=12)
     status = tk.StringVar(win)
     tk.Label(footer, textvariable=status, bg='#eef3f6', fg='#20435a').pack(side='left')
-    tk.Label(win, text='Capacity health = full charge ÷ design.   — means unavailable.\nFirmware readback unavailable through this interface. JSON saves readings only.',
+    tk.Label(win, text='Capacity health = full charge ÷ design.   — means unavailable.\nOS path only. Direct SMBus access is untested. JSON saves telemetry, not firmware.',
              bg='#eef3f6', fg='#40566b', justify='left').pack(anchor='w', padx=18)
     results = queue.Queue()
     rows = []
@@ -166,13 +188,14 @@ def open_reader(root, reader=read):
             win.after(100,poll)
             return
         refresh.config(state='normal')
+        check.config(state='normal')
         timestamp = datetime.now().astimezone().isoformat(timespec='seconds')
         status.set(error or ('Read at '+timestamp[11:19] if rows else 'No system battery detected'))
         if rows:
             save.config(state='normal')
             for i, key in enumerate(rows[0]):
                 for j, value in enumerate([key]+[row[key] for row in rows]):
-                    tk.Label(table, text=value, anchor='w', padx=14, pady=4,
+                    tk.Label(table, text=value, anchor='w', padx=14, pady=3,
                              bg='#f4f8fa' if i%2 else 'white', fg='#00786e' if j and i in (4,5) else '#173449',
                              font=('Helvetica',10,'bold' if j and i in (0,4,5) else 'normal')
                              ).grid(row=i,column=j,sticky='ew')
@@ -183,10 +206,13 @@ def open_reader(root, reader=read):
             widget.destroy()
         status.set('Reading system batteries…')
         refresh.config(state='disabled')
+        check.config(state='disabled')
         save.config(state='disabled')
         threading.Thread(target=collect,daemon=True).start()
         win.after(100,poll)
 
+    check = ttk.Button(footer,text='Firmware check',command=lambda:service.show(win,rows))
+    check.pack(side='right',padx=4)
     save = ttk.Button(footer, text='Save readings', command=export)
     save.pack(side='right')
     refresh = ttk.Button(footer, text='Refresh', command=start)

@@ -24,6 +24,42 @@ class LaptopTests(unittest.TestCase):
                              ('80 %','11.8 V','31.3 °C','—'))
             self.assertEqual((b['Charge'],b['Full charge']),('50 %','4 Ah'))
 
+    def test_interface_visibility(self):
+        row, = lb.windows_rows({'BatteryStatus':[dict(InstanceName=r'ACPI\PNP0C0A\serial_0')]})
+        self.assertEqual(row['OS interface'],'Windows CIM • ACPI/PNP0C0A')
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            bat=root/'BAT0'
+            bat.mkdir()
+            (bat/'type').write_text('Battery')
+            (bat/'device'/'i2c-7'/'7-000b').mkdir(parents=True)
+            (bat/'device').rename(bat/'path')
+            try:
+                (bat/'device').symlink_to(bat/'path'/'i2c-7'/'7-000b',target_is_directory=True)
+            except OSError:
+                self.skipTest('Host cannot create test symlink')
+            row,=lb.linux_rows(root)
+            self.assertIn('i2c-7',row['OS interface'])
+
+    def test_firmware_precheck(self):
+        import laptop_service as service
+        for name in service.SUPPORT:
+            self.assertEqual(service.brand(name.upper()+' Inc'),name)
+        self.assertEqual(service.brand('ASUSTeK COMPUTER INC.'),'ASUS')
+        self.assertEqual(service.brand('Hewlett-Packard'),'HP')
+        self.assertEqual(service.brand('Other'),'')
+        row,=lb.windows_rows({'basic':[{'Name':'Battery'}],'system':{'Manufacturer':'Dell Inc.','Model':'Demo'}})
+        self.assertEqual(row['Laptop'],'Dell Inc. Demo')
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.assertEqual(service.power(root),'Unknown')
+            ac=root/'AC'
+            ac.mkdir()
+            (ac/'type').write_text('Mains')
+            for val,expected in [('0','Offline'),('1','Online'),('9','Unknown')]:
+                (ac/'online').write_text(val)
+                self.assertEqual(service.power(root),expected)
+
     def test_windows(self):
         a,b = lb.windows_rows({'BatteryStatus':[dict(InstanceName='A',RemainingCapacity=20000),
                     dict(InstanceName='B',Voltage=4294967295)],'BatteryFullChargedCapacity':[

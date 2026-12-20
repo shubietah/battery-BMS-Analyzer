@@ -32,6 +32,38 @@ d=daly(148,bytes([4,2])+bytes(6))+daly(144,struct.pack('>4H',148,0,30025,620))+d
 k=jk(v+bytes(56))+jk(struct.pack('>IIihhIhBB',14791,0,-2500,250,240,1,0,0,62))
 
 class WorkshopTests(unittest.TestCase):
+    def test_studio_decode(self):
+        import protocol_studio as ps
+        for bus,options in ps.INTERFACES.items():
+            p=dict(ps.EXAMPLE,adapter=options[0],interface=bus,address='B' if bus in (*ps.IMPORT_ONLY,'CAN') else '')
+            self.assertEqual(ps.decode(p,'40 1F 9C FF')[0],{'Voltage':8,'Current':-1})
+        self.assertEqual(ps.decode(dict(ps.EXAMPLE,rules='X 0 i32be 1 A'),'FF FF FF FE')[0]['X'],-2)
+
+    def test_studio_rejects_invalid_input(self):
+        import protocol_studio as ps
+        for delta in [dict(command='reset'),dict(rules='import serial'),dict(size='2'),dict(address='FF'),
+                      dict(rules='X 0 u8 1 V\nX 1 u8 1 V'),dict(rate='-1'),dict(adapter='Unknown')]:
+            with self.assertRaises(ValueError):
+                ps.validate(dict(ps.EXAMPLE,**delta))
+        for data in ['','xx','10 12','00 00 00 00\n'*513]:
+            with self.assertRaises(ValueError):
+                ps.decode(ps.EXAMPLE,data)
+
+    def test_serial_receive_only(self):
+        import protocol_studio as ps
+        from unittest.mock import patch
+        import types
+        stop=threading.Event()
+        class Fake:
+            def __init__(self,*a,**kw): pass
+            def __enter__(self):return self
+            def __exit__(self,*a):pass
+            def read(self,n):
+                stop.set()
+                return bytes(4)
+        with patch.dict(sys.modules,serial=types.SimpleNamespace(Serial=Fake)):
+            self.assertEqual(ps.listen(ps.EXAMPLE,'COM4',stop),[bytes(4)])
+
     def test_protocols(self):
         for name,data in [(link.JBD,j),(link.DALY,d),(JK,k)]:
             with self.subTest(protocol=name):

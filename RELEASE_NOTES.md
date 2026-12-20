@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.4.2
+# Shubietah Battery BMS Analyzer 1.4.3
 
 Stable desktop release. Hardware validation is still required for individual adapters and pack revisions.
 
@@ -11,7 +11,15 @@ Stable desktop release. Hardware validation is still required for individual ada
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
 
-## New in 1.4.2
+## New in 1.4.3
+
+**Files → Protocol Studio** adds independent JSON profiles, a decoder editor, serial and Linux SocketCAN reception, imported SMBus and I2C payloads, simulated replay and before/after reports. Existing manual key fields and Scripts (advanced) remain available. No custom write or reset commands.
+
+**Laptop battery → Firmware check** shows system identity, OS path and external power. Look up Lenovo, HP, Dell, ASUS and Acer models. This read-only check cannot release the embedded controller or read or flash installed pack firmware. No physical hardware testing was performed.
+
+[Setup, examples and manufacturer references](https://github.com/shubietah/battery-BMS-Analyzer/blob/v1.4.3/docs/PROTOCOL_STUDIO.md)
+
+## Changes in 1.4.2
 
 **Chip and adapter guide** — Open **Reference → Chips → Chip guide** or use the shortcut on Reset, BMS profiles, Workshop or EEPROM. The guide follows the selected device. Search for a chip number, pack, protocol or adapter. Changing the guide selection leaves the working controller untouched. Each entry covers supported operations, firmware, interface, wiring limits, checks, service availability and sources. Community tools and vendor listings are labeled separately. No new reset commands.
 

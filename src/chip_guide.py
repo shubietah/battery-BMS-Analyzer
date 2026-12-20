@@ -56,9 +56,9 @@ def entry(group,name):
     if name==cat.LAPTOP:
         return row(group,name,'Local system telemetry','No external hardware','Windows PowerShell CIM/WMI or Linux power_supply drivers.',
             'Leave the battery installed. Availability depends on the operating system and laptop firmware.',
-            'Refresh charge, capacity health, voltage and cycles. Save readings as JSON. Missing readings appear as a dash.',
-            'No cell-level access, firmware extraction or protection reset via this reader.','Laptop battery → Refresh → Save readings.',
-            ['https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-battery','https://docs.kernel.org/power/power_supply_class.html'])
+            'Refresh charge, capacity health, voltage, cycles and the OS interface. Windows shows a device identifier and Linux reports driver information when available. An embedded controller may manage SMBus internally. An OS path alone cannot confirm direct bus access. Save readings as JSON. Firmware check displays external power and model lookup for Lenovo, HP, Dell, ASUS and Acer.',
+            'No cell-level access, firmware extraction or protection reset via this reader.','Laptop battery → Refresh → Firmware check or Save readings.',
+            [REPO+'docs/PROTOCOL_STUDIO.md','https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-battery','https://docs.kernel.org/power/power_supply_class.html','https://uefi.org/specs/ACPI/6.6/10_Power_Source_and_Power_Meter_Devices.html'])
     if name==p.MAKITA:
         return row(group,name,'OBI reader and conditional service',cat.adapter(name),
             'Use the bundled Uno ArduinoOBI image. It replaces the SMBus bridge. Select the correct target in Adapter firmware.',

@@ -370,10 +370,10 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Adapter** — No external hardware
 - **Firmware & software** — Windows PowerShell CIM/WMI or Linux power_supply drivers.
 - **Interface & wiring** — Leave the battery installed. Availability depends on the operating system and laptop firmware.
-- **What to check** — Refresh charge, capacity health, voltage and cycles. Save readings as JSON. Missing readings appear as a dash.
+- **What to check** — Refresh charge, capacity health, voltage, cycles and the OS interface. Windows shows a device identifier and Linux reports driver information when available. An embedded controller may manage SMBus internally. An OS path alone cannot confirm direct bus access. Save readings as JSON. Firmware check displays external power and model lookup for Lenovo, HP, Dell, ASUS and Acer.
 - **Reset & recovery** — No cell-level access, firmware extraction or protection reset via this reader.
-- **Where to start** — Laptop battery → Refresh → Save readings.
-- **Sources** — [Reference 1](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-battery) · [Reference 2](https://docs.kernel.org/power/power_supply_class.html)
+- **Where to start** — Laptop battery → Refresh → Firmware check or Save readings.
+- **Sources** — [Reference 1](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROTOCOL_STUDIO.md) · [Reference 2](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-battery) · [Reference 3](https://docs.kernel.org/power/power_supply_class.html) · [Reference 4](https://uefi.org/specs/ACPI/6.6/10_Power_Source_and_Power_Meter_Devices.html)
 
 ### M37512
 

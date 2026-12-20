@@ -171,6 +171,31 @@ class Flow(unittest.TestCase):
         app.profile.set("BQ4050")
         self.assertFalse(app.accepted.get())
 
+    def test_studio_is_separate(self):
+        from unittest.mock import patch
+        import protocol_ui as ui
+        app=self.app
+        app.e_unseal.insert(0,'test-only')
+        app.sc_ed.insert('1.0','# preserved')
+        before=(app.e_unseal.get(),ui.contents(app.sc_ed),app.profile.get(),app.chip.get())
+        studio=app.studio
+        app.go(studio)
+        self.assertIs(app.nav.shown,studio)
+        with patch.object(studio,'confirm_replace',return_value=True):
+            studio.demo()
+            self.assertIn('+0.200',ui.contents(studio.result))
+            base=Path(self.tmp.name)
+            with patch.object(ui.filedialog,'asksaveasfilename',side_effect=[base/'p.json',base/'result.txt']):
+                studio.save()
+                studio.export()
+            self.assertIn('Simulation',(base/'result.txt').read_text(encoding='utf8'))
+            with patch.object(ui.filedialog,'askopenfilename',return_value=base/'p.json'):
+                studio.load()
+            self.assertEqual(studio.profile(),ui.ps.EXAMPLE)
+            self.assertFalse(ui.contents(studio.boxes[0]))
+        self.assertEqual(before,(app.e_unseal.get(),ui.contents(app.sc_ed),app.profile.get(),app.chip.get()))
+        self.assertIsNone(app.adapter)
+
     def test_catalog_routing_and_simulations(self):
         import controller_catalog as cat
         import bms_profiles as profiles
