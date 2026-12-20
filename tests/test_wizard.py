@@ -387,6 +387,27 @@ class Flow(unittest.TestCase):
         self.assertEqual(app.wz["chip"],"dyson")
         self.assertTrue(app.identify_btn.winfo_manager())
 
+    def test_manual_service_buttons_follow_controller(self):
+        import bms_profiles as profiles
+        from profile_ui import SERVICE_CHIP
+        app=self.app
+        def texts(parent):
+            out=[]
+            for w in parent.winfo_children():
+                if w.winfo_class()=="TButton":
+                    out.append(w.cget("text"))
+                out+=texts(w)
+            return out
+        for model in SERVICE_CHIP:
+            app.profile.set(model)
+            for label in ("Unseal…","Full access…","Seal…","Clear PF after repair…","Read service status"):
+                self.assertIn(label,texts(app.reset_actions),model)
+        app.profile.set("Milwaukee M12")
+        self.assertNotIn("Unseal…",texts(app.reset_actions))
+        app.profile.set(profiles.MAKITA)
+        self.assertNotIn("Unseal…",texts(app.reset_actions))
+        self.assertIn("Clear errors after repair…",texts(app.reset_actions))
+
     def test_wrong_bridge_firmware(self):
         import os
         from unittest.mock import Mock, patch

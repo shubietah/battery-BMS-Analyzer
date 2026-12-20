@@ -2,9 +2,13 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.5.2
+### Portable desktop 1.5.3
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
+
+## New in 1.5.3
+
+Reset and Lock & keys expose documented individual service actions with compatible-adapter checks, explicit authorization, user-supplied keys and verified readback. BQ40Z60 and BQ78Z100 now have exact controller selections. Active safety faults block individual PF clear and reset. Makita and Dyson retain their separate service workflows; Files menu unchanged. Physical hardware testing pending.
 
 ## New in 1.5.2
 

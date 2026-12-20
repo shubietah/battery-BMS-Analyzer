@@ -9,13 +9,13 @@ from bms_core import decode_sec
 BLOCK = {"BQ40Z80": "SLUUBT5C", "BQ4050": "SLUUAQ3A", "BQ78350-R1": "SLUUBD3E"}
 LEGACY = {"BQ20Z45": "SLUU313A", "BQ20Z65-R1": "SLUU386",
           "BQ20Z75": "SLUU310", "BQ20Z90-V110": "SLUU264A"}
-OFFLINE = {"BQ28Z610": "SLUUA65E • I²C, use the TI tool to acquire the registers"}
+OFFLINE = {"BQ28Z610": "SLUUA65E • I²C, use the TI tool to acquire the registers", "BQ78Z100": "SLUUB63A • I²C service only"}
 DIRECT = {"BQ30Z554-R1": "SLUUA79 • direct block reads, access may be restricted"}
 GENERIC = ("BQ3060", "BQ20Z70", "BQ20Z80-V110", "BQ20Z95", "BQ20Z40", "BQ20Z60-R1",
            "BQ41Z50", "BQ40Z55", "BQ2083", "BQ2084", "BQ2085", "BQ80201", "M37512", "MAX1781", "R2J240", "SN8030", "BQ208X", "BQ20869",
            "BQ30Z55", "BQ78350", "BQ20Z65", "BQ20Z90", "BQ8030", "BQ8055", "BQ9000",
            "RAJ240090", "RAJ240100", "RAJ240 series", "PIC-based BMS", "Other SBS")
-PROFILES = {**BLOCK, **LEGACY, **OFFLINE, **DIRECT,
+PROFILES = {**BLOCK, **LEGACY, **OFFLINE, **DIRECT, "BQ40Z60": "SLUUA04D • documented service",
             **dict.fromkeys(GENERIC, "OEM firmware • only for confirmed SBS packs at 0x0B")}
 DEFAULT = "BQ40Z50 family (R4 diagnostics)"
 MAKITA = "Makita LXT • OBI"

@@ -114,13 +114,13 @@ def entry(group,name):
         docs.append(p.PROFILES[name].split()[0])
     links=[ti_url(d) for d in docs]+(r['sources'] if r else [])+[PROFILE,HARDWARE,CP]
     steps=where+' → BMS profiles → Read profile.'
-    if name in EXTRA_SERVICE:
+    if name in EXTRA_SERVICE and name not in p.CHOICES:
         steps='Controller → BQ40Z50 family → Cell replacement → Exact TI gauge → '+core.SVC[chip]['name']+'. Confirm chip before service.'
     if name in ('BQ28Z610','BQ78Z100'):
         return row(group,name,'I²C service • exact variant only','CP2112 or Uno with SMBus bridge v4',BRIDGE,
             'I²C at 0x55, AltManufacturerAccess. Confirm SDA, SCL, reference and logic levels from the OEM schematic. Separate from SBS at 0x0B.',
             'Match device and firmware independently. Use the offline hex decoder for BQ28Z610 only. This service requires the pack credentials.',
-            SERVICE,steps if name in EXTRA_SERVICE else where+' → Cell replacement for service or BMS profiles → Decode hex.',links)
+            SERVICE,steps if name in EXTRA_SERVICE and name not in p.CHOICES else where+' → Reset or Cell replacement for service.',links)
     checks=SBS_READ
     reset=NO_RESET
     adapter='CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.'
@@ -141,8 +141,8 @@ def entry(group,name):
     if chip:
         status='Desktop service • exact firmware required'
         reset=SERVICE
-        if name not in EXTRA_SERVICE:
-            steps+=' Use Cell replacement for supported service.'
+        if name in p.CHOICES:
+            steps+=' Use Reset or Cell replacement for supported service.'
     if name in EXTRA_SERVICE:
         checks='Verify the exact firmware independently. Use the wizard pre-checks and compare the resulting fault and protection states.'
     return row(group,name,status,adapter,BRIDGE,SMBUS,checks,reset,steps,links)
@@ -151,7 +151,7 @@ def entry(group,name):
 @lru_cache(maxsize=1)
 def guide():
     rows=[entry(group,name) for group,names in p.GROUPS.items() for name in names]
-    rows.extend(entry('Additional TI service',name) for name in EXTRA_SERVICE)
+    rows.extend(entry('Additional TI service',name) for name in EXTRA_SERVICE if name not in p.CHOICES)
     for name,size in ee.ALL.items():
         direct=name in ee.SIZES
         rows.append(row('EEPROM',name,'Isolated memory' if direct else 'External BIN only',

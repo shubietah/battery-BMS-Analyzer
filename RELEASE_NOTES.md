@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.5.2
+# Shubietah Battery BMS Analyzer 1.5.3
 
 Stable desktop release. Hardware validation is still required for individual adapters and pack revisions.
 
@@ -10,6 +10,10 @@ Stable desktop release. Hardware validation is still required for individual ada
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
+## New in 1.5.3
+
+Controller-specific individual service operations, including explicit 128-bit key entry for BQ30Z554-R1 (single attempt, no automatic recovery reset). BQ40Z60 and BQ78Z100 exact profiles. PF clear and reset require repaired isolated pack pre-checks and clear active safety flags. No new undocumented commands or changes to Files menu. Physical hardware remains unvalidated.
 
 ## New in 1.5.2
 

@@ -413,6 +413,10 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             ttk.Button(btns, text=label, command=lambda a=action: self.do_action(a)).pack(side="left", padx=2)
         ttk.Button(btns, text="Read lock status", command=self.do_lock).pack(side="left", padx=10)
         ttk.Button(btns, text="Cell replacement service…", command=self.open_wizard).pack(side="left", padx=2)
+        manual_row=ttk.Frame(f)
+        manual_row.pack(fill="x",pady=4)
+        for label,action in (("Read service status","status"),("Clear PF after repair…","pfclear"),("Device reset…","reset")):
+            ttk.Button(manual_row,text=label,command=lambda a=action:self.individual_service(a)).pack(side="left",padx=2)
         ttk.Label(f, text="Cell replacement service opens the step-by-step page: pre-checks, keys, confirm, run, report.",
                   foreground="#6b7280").pack(anchor="w")
         self.service_txt = tk.Text(f, wrap="word", height=12)

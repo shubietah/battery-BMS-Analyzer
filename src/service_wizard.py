@@ -25,7 +25,7 @@ INK, AMBER, GOOD, BAD, SLATE, TODO = "#16334a", "#b45309", "#15803d", "#b91c1c",
 STEPS = ("Identify", "Pre-checks", "Keys", "Confirm", "Run", "Verify & report")
 SPREAD_MAX_MV, CELL_MIN_MV, TEMP_RANGE_C, REST_MAX_MA = 50, 3000, (0.0, 45.0), 100
 # Controller profile -> service chip (the Default profile lets the technician pick the exact TI gauge).
-PROFILE_CHIP = {"BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
+PROFILE_CHIP = {"BQ40Z60": "bq40z60", "BQ78Z100": "bq78z100", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
                 "BQ30Z554-R1": "bq30z554", "BQ28Z610": "bq28z610"}
 DEFAULT_CHIPS = ("bq40z50", "bq4050", "bq40z80", "bq78350", "bq40z60", "bq30z554", "bq28z610", "bq78z100", "tibqcustom")
 DYSON_HOWTO = (

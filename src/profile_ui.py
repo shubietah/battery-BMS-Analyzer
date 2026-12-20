@@ -13,9 +13,11 @@ import controller_catalog as cat
 import bms_obi as obi
 import bms_service as svc
 import hw_firmware as hw
+import manual_service as manual
+import bms_core as core
 
 # Profiles that can run the documented TI cell-replacement service, and the service-table chip they use.
-SERVICE_CHIP = {p.DEFAULT: "bq40z50", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
+SERVICE_CHIP = {p.DEFAULT: "bq40z50", "BQ40Z60": "bq40z60", "BQ78Z100": "bq78z100", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
                 "BQ30Z554-R1": "bq30z554", "BQ28Z610": "bq28z610"}
 SERVICE_WARNING = (
     "CELL REPLACEMENT SERVICE (authorised servicing only)\n\n"
@@ -254,7 +256,7 @@ class ProfileUI:
             elif model == p.CUSTOM:
                 scope = "Offline cell analysis only. No hardware or reset."
             elif model in p.OFFLINE:
-                scope = "Offline fault decoder only. No hardware or reset."
+                scope = "Offline decoder where available; documented I²C service via compatible adapter."
             elif model in p.GENERIC:
                 scope = "Standard SBS only on confirmed 0x0B packs. No controller-specific faults or reset."
             elif model in p.BLOCK:
@@ -278,15 +280,24 @@ class ProfileUI:
                            state="normal" if enabled else "disabled").pack(side="left", padx=2)
 
             bar = row()
+            if model in SERVICE_CHIP:
+                chip=SERVICE_CHIP[model]
+                live=manual.supported(self._kind(), chip, self.adapter)
+                for label,action in (("Read service status","status"),("Unseal…","unseal"),("Full access…","fullaccess"),("Seal…","seal")):
+                    add(label,lambda a=action:self.individual_service(a),live)
+                bar=row()
+                for label,action in (("Clear PF after repair…","pfclear"),("Device reset…","reset")):
+                    add(label,lambda a=action:self.individual_service(a),live)
+                bar=row()
             if model == p.DEFAULT:
                 add("Cell replacement…", self.open_wizard)
                 add("Read R4 faults", self.read_faults)
                 add("Save fault report…", self.save_faults)
                 add("Clear comparison", self.clear_faults)
                 bar = row()
-                for label, action in (("Device reset", "reset"), ("Simulate PF reset", "pfclear"),
+                for label, action in (("Simulate PF reset", "pfclear"),
                                       ("Simulate full service", "service")):
-                    if sim or action == "reset":   # simulate buttons exist only on the simulated pack
+                    if sim:   # simulate buttons exist only on the simulated pack
                         add(label, lambda a=action: self.do_action(a, self.reset_txt))
                 continue
             if model in p.SPECIAL:
@@ -300,7 +311,8 @@ class ProfileUI:
                 self.record_buttons(add)
                 bar = row()
             if model == p.MAKITA:
-                add("OBI port and read…", self.show_profiles)
+                add("Read LXT…", self.show_profiles)
+                add("Clear errors after repair…", self.open_wizard)
                 add("Demo", self.obi_demo)
             elif model == p.CUSTOM:
                 add("Import CSV", self.import_cells)
@@ -309,11 +321,11 @@ class ProfileUI:
             if model in p.PFS:
                 add("Decode hex", self.decode_profile)
                 add("Demo", self.demo_profile)
-            if model in (*p.BLOCK, *p.LEGACY):
+            if model not in SERVICE_CHIP and model in (*p.BLOCK, *p.LEGACY):
                 add("Access status", self.security_check)
                 if panel == self.service_actions:
                     add("Reseal…", lambda: self.security_check(True))
-            if model in p.BLOCK:
+            if model in p.BLOCK and model not in SERVICE_CHIP:
                 add("Device restart…", self.restart_profile, bool(self.adapter) and not sim)
             bar = row()
             add("Save report…", self.save_profile)
@@ -410,6 +422,79 @@ class ProfileUI:
                 self.profile_output(result)
             self._post(finish)
         threading.Thread(target=worker, daemon=True).start()
+
+    def individual_service(self, action):
+        model=self.profile.get()
+        chip=SERVICE_CHIP.get(model)
+        if model==p.DEFAULT and self.chip.get()=="tibqcustom":
+            chip="tibqcustom"
+        if self.controller_busy() or not manual.supported(self._kind(),chip,self.adapter):
+            return messagebox.showinfo("Service","Connect a compatible idle adapter first. See Chip guide.")
+        if action!="status" and not self.accepted.get():
+            return messagebox.showwarning("Service","Confirm Authorized for this pack first.")
+        target=self.adapter
+        sim=isinstance(target,adapters.SimAdapter)
+        if sim and chip in ("bq30z554","bq78z100","bq28z610"):
+            ident=(target,chip)
+            if getattr(self,"_manual_demo_ident",None)!=ident:
+                self._manual_demo_ident=ident
+                self._manual_demo=adapters.SimAdapter(swapped=chip in ("bq30z554","bq78z100"),hmac=chip=="bq30z554")
+            target=self._manual_demo
+        if not messagebox.askyesno("Service",("SIMULATED: " if sim else "Confirm exact controller, firmware, fixture and OEM permission.\n\n")+core.SVC[chip]["name"]+" — "+action+"?",default="no"):
+            return
+        try:
+            keys={}
+            if action in ("unseal","fullaccess"):
+                c=core.SVC[chip]
+                name="unseal" if action=="unseal" else "full"
+                if sim and c.get("auth")=="hmac":
+                    keys[name+"_key"]=adapters.SimAdapter.DEMO_HMAC_KEY
+                elif sim and c.get("needs_keys"):
+                    keys[name]=[0x1234,0x5678] if name=="unseal" else [0xFFFF,0xFFFF]
+                else:
+                    typed=simpledialog.askstring("Service","Enter the pack's own "+name+" key ("+("32 hex digits" if c.get("auth")=="hmac" else "two 16-bit words")+")",show="*")
+                    if not typed:
+                        return
+                    if c.get("auth")=="hmac":
+                        keys[name+"_key"]=core.parse_key128(typed)
+                    else:
+                        keys[name]=core.parse_key(typed)
+            repaired=False
+            if action in ("pfclear","reset"):
+                from service_wizard import precheck_verdict
+                from bms_gauges import gauge_for
+                gauge=gauge_for(target,core.SVC[chip])
+                try:
+                    cells=adapters.read_cells(gauge)
+                except Exception:
+                    cells=[]
+                def word(cmd):
+                    try:
+                        v=gauge.read_word(cmd)
+                        return None if v in (None,0xFFFF) else v
+                    except Exception:
+                        return None
+                t,cur=word(8),word(10)
+                checks=precheck_verdict(cells,None if t is None else t/10-273.15,None if cur is None else cur-65536 if cur&32768 else cur)
+                if any(ok is False for ok,_ in checks):
+                    raise ValueError("Failed pre-check: "+"; ".join(text for ok,text in checks if ok is False))
+                repaired=messagebox.askyesno("Pre-checks","\n".join(text for _,text in checks)+"\n\nConfirm fault repaired, missing readings independently measured, matched balanced cells and isolated pack at rest. No charger or load connected.",default="no")
+                if not repaired:
+                    return
+            result=manual.individual(target,chip,action,keys,repair_confirmed=repaired)
+            text=("SIMULATED • " if sim else "")+core.SVC[chip]["name"]+"\n"+action+" readback: "+result["mode"]+"\nPFStatus 0x%08X\nSafetyStatus 0x%08X\nOperationStatus 0x%08X"%(result["pf"],result["safety"],result["op"])
+            self.update_lock_chip(result["mode"])
+            self.set_chip("pf","PF: clear" if not result["pf"] else "PF: active","good" if not result["pf"] else "warn")
+        except Exception as exc:
+            text="Not confirmed. "+str(exc)
+        if model==p.DEFAULT:
+            self.reset_txt.configure(state="normal")
+            self.reset_txt.delete("1.0","end")
+            self.reset_txt.insert("end",text)
+            self.service_txt.delete("1.0","end")
+            self.service_txt.insert("end",text)
+        else:
+            self.profile_output(text)
 
     def _service_keys(self, chip):
         """Keys for the service: typed in the Service tab, or asked for here. Never stored unless the user saves them."""

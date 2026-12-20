@@ -118,7 +118,7 @@ def adapter(name):
         return 'External TI tools • no direct driver for this revision in this app'
     if name in INDEX and not INDEX[name]['family'].startswith('TI '):
         return 'Manual checks with the matching charger • no supported CP2112 or Uno driver'
-    if name == 'BQ28Z610':
+    if name in ('BQ28Z610','BQ78Z100'):
         return 'CP2112 or Uno with SMBus bridge v4 • I²C 0x55 via Cell replacement. Offline decoder uses files.'
     if name.startswith('BQ') or name in (
             'M37512','MAX1781','R2J240','SN8030','RAJ240090','RAJ240100','RAJ240 series','PIC-based BMS','Other SBS'):

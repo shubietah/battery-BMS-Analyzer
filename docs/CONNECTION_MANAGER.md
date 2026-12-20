@@ -1,4 +1,4 @@
-# Controller and adapter selection (v1.5.2)
+# Controller and adapter selection (v1.5.3)
 
 Select the controller or pack family first. The adapter dropdown lists the driver routes implemented for that profile on the current OS. It changes when the controller changes, including selections made in Workshop. The list does not determine the PCB revision or connector pinout.
 
@@ -24,3 +24,7 @@ Select the controller or pack family first. The adapter dropdown lists the drive
 | Other supported offline records | CSV or existing reference screens. |
 
 For all routes, follow the profile's actual supported operations. Manufacturer or community projects remain external unless explicitly implemented. Simulation and offline diagnostic rehearsals remain available. Existing service features, manual keys, scripts, Protocol Studio and firmware library are unchanged. No physical adapters or packs have been validated in this release.
+
+## Individual service controls
+
+Reset and Lock & keys use the existing service table for exact TI profiles. A compatible connected adapter, technician confirmation and the pack’s own keys are required; each action reads back status. PF clear and reset require repaired, isolated pack checks and no active safety flags. For BQ30Z554-R1 individual authentication uses a single key attempt; no retry or reset is automatic. BQ78Z100 uses the documented I²C service transport. Files menu remains unchanged.

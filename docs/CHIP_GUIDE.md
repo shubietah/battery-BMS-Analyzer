@@ -18,7 +18,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Confirm revision independently. R4 diagnostics decode safety, permanent failure and operation status. Do not assume R4 bit definitions on other revisions.
 - **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
-- **Where to start** — Controller → TI gauges → BQ40Z50 family (R4 diagnostics) → Reset → Read R4 faults for confirmed R4 only. Use Cell replacement for supported service.
+- **Where to start** — Controller → TI gauges → BQ40Z50 family (R4 diagnostics) → Reset → Read R4 faults for confirmed R4 only. Use Reset or Cell replacement for supported service.
 - **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluubc1/sluubc1.pdf) · [Reference 2](https://www.ti.com/lit/ug/sluuch2/sluuch2.pdf) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 4](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 5](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
 
 ### BQ40Z80
@@ -29,7 +29,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read fixed manufacturer status blocks. Compare safety, permanent failure and security state before and after authorized service.
 - **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
-- **Where to start** — Controller → TI gauges → BQ40Z80 → BMS profiles → Read profile. Use Cell replacement for supported service.
+- **Where to start** — Controller → TI gauges → BQ40Z80 → BMS profiles → Read profile. Use Reset or Cell replacement for supported service.
 - **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluubt5c/sluubt5c.pdf) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 4](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
 
 ### BQ4050
@@ -40,7 +40,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read fixed manufacturer status blocks. Compare safety, permanent failure and security state before and after authorized service.
 - **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
-- **Where to start** — Controller → TI gauges → BQ4050 → BMS profiles → Read profile. Use Cell replacement for supported service.
+- **Where to start** — Controller → TI gauges → BQ4050 → BMS profiles → Read profile. Use Reset or Cell replacement for supported service.
 - **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluuaq3a/sluuaq3a.pdf) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 4](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
 
 ### BQ78350-R1
@@ -51,7 +51,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read fixed manufacturer status blocks. Compare safety, permanent failure and security state before and after authorized service.
 - **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
-- **Where to start** — Controller → TI gauges → BQ78350-R1 → BMS profiles → Read profile. Use Cell replacement for supported service.
+- **Where to start** — Controller → TI gauges → BQ78350-R1 → BMS profiles → Read profile. Use Reset or Cell replacement for supported service.
 - **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluubd3e/sluubd3e.pdf) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 4](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
 
 ### BQ20Z45
@@ -106,8 +106,19 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Interface & wiring** — I²C at 0x55, AltManufacturerAccess. Confirm SDA, SCL, reference and logic levels from the OEM schematic. Separate from SBS at 0x0B.
 - **What to check** — Match device and firmware independently. Use the offline hex decoder for BQ28Z610 only. This service requires the pack credentials.
 - **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
-- **Where to start** — Controller → TI gauges → BQ28Z610 → Cell replacement for service or BMS profiles → Decode hex.
+- **Where to start** — Controller → TI gauges → BQ28Z610 → Reset or Cell replacement for service.
 - **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluua65e/sluua65e.pdf) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 4](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
+
+### BQ78Z100
+
+- **Support** — I²C service • exact variant only
+- **Adapter** — CP2112 or Uno with SMBus bridge v4
+- **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
+- **Interface & wiring** — I²C at 0x55, AltManufacturerAccess. Confirm SDA, SCL, reference and logic levels from the OEM schematic. Separate from SBS at 0x0B.
+- **What to check** — Match device and firmware independently. Use the offline hex decoder for BQ28Z610 only. This service requires the pack credentials.
+- **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
+- **Where to start** — Controller → TI gauges → BQ78Z100 → Reset or Cell replacement for service.
+- **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluub63a/sluub63a.pdf) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 4](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
 
 ### BQ30Z554-R1
 
@@ -117,8 +128,19 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Check direct four-byte status blocks if accessible. The service path requires a technician-supplied authentication key.
 - **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
-- **Where to start** — Controller → TI gauges → BQ30Z554-R1 → BMS profiles → Read profile. Use Cell replacement for supported service.
+- **Where to start** — Controller → TI gauges → BQ30Z554-R1 → BMS profiles → Read profile. Use Reset or Cell replacement for supported service.
 - **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluua79/sluua79.pdf) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 4](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
+
+### BQ40Z60
+
+- **Support** — Desktop service • exact firmware required
+- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
+- **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
+- **What to check** — Verify the exact firmware independently. Use the wizard pre-checks and compare the resulting fault and protection states.
+- **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
+- **Where to start** — Controller → TI gauges → BQ40Z60 → BMS profiles → Read profile. Use Reset or Cell replacement for supported service.
+- **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluua04d/sluua04d.pdf) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 4](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
 
 ### BQ3060
 
@@ -800,28 +822,6 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Sources** — [Reference 1](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md)
 
 ## Additional TI service
-
-### BQ40Z60
-
-- **Support** — Desktop service • exact firmware required
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
-- **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
-- **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
-- **What to check** — Verify the exact firmware independently. Use the wizard pre-checks and compare the resulting fault and protection states.
-- **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
-- **Where to start** — Controller → BQ40Z50 family → Cell replacement → Exact TI gauge → TI bq40z60. Confirm chip before service.
-- **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluua04d/sluua04d.pdf) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 4](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
-
-### BQ78Z100
-
-- **Support** — I²C service • exact variant only
-- **Adapter** — CP2112 or Uno with SMBus bridge v4
-- **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
-- **Interface & wiring** — I²C at 0x55, AltManufacturerAccess. Confirm SDA, SCL, reference and logic levels from the OEM schematic. Separate from SBS at 0x0B.
-- **What to check** — Match device and firmware independently. Use the offline hex decoder for BQ28Z610 only. This service requires the pack credentials.
-- **Reset & recovery** — Desktop cell replacement workflow with authorization and independent post-service verification. Confirm the exact firmware, repair the underlying fault and preserve the original status. No automatic reset from this guide.
-- **Where to start** — Controller → BQ40Z50 family → Cell replacement → Exact TI gauge → TI bq78z100 (I2C, technician key). Confirm chip before service.
-- **Sources** — [Reference 1](https://www.ti.com/lit/ug/sluub63a/sluub63a.pdf) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 3](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 4](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
 
 ### Other TI BQ40Z50 family • technician key
 
