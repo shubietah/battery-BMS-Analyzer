@@ -1866,7 +1866,7 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 20:
+        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 21 or not any(page is app.studio for _,page in app.nav.order):
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)
