@@ -1,5 +1,7 @@
 """Connection bar helpers. Refresh inventories USB only; Connect is always explicit."""
 import os
+import threading
+import bms_obi as obi
 from tkinter import ttk, messagebox
 import tkinter as tk
 import bms_profiles as p
@@ -10,6 +12,7 @@ import hw_firmware as hw
 
 class ConnectionUI:
     def build_connection(self):
+        self.obi_verified = None
         top=ttk.Frame(self.root,padding=(6,3))
         top.pack(fill='x')
         ttk.Label(top,text='Adapter').pack(side='left')
@@ -43,7 +46,7 @@ class ConnectionUI:
         self.adapter_changed()
 
     def adapter_changed(self):
-        if self.adapter is not None:
+        if self.adapter is not None or self.obi_verified:
             return
         self.connection_port.set('')
         self.connection_port.configure(values=())
@@ -51,7 +54,7 @@ class ConnectionUI:
         md=cc.mode(self.profile.get(),kind)
         self.status.configure(text='not connected' if md in ('native','simulation') else 'separate workflow',foreground='#b45309')
         self.connection_note.configure(text=cc.capabilities(self.profile.get(),kind)+' • '+cc.firmware(self.profile.get(),kind))
-        self.connect_btn.configure(text={'native':'Connect','simulation':'Connect','workflow':'Open setup','external':'Open guide'}.get(md,'Connect'),
+        self.connect_btn.configure(text='Connect' if kind=='obi' else {'native':'Connect','simulation':'Connect','workflow':'Open setup','external':'Open guide'}.get(md,'Connect'),
                                    state='normal' if md in ('native','simulation','workflow','external') else 'disabled')
         self.disconnect_btn.configure(state='disabled')
         self.test_btn.configure(state='disabled')
@@ -64,7 +67,7 @@ class ConnectionUI:
             self.refresh_connection_devices()
 
     def refresh_connection_devices(self):
-        if self.adapter is not None:
+        if self.adapter is not None or self.obi_verified or self.board_busy:
             return
         kind=self._kind()
         if kind in cc.SERIAL:
@@ -78,7 +81,13 @@ class ConnectionUI:
             elif not ports:
                 self.status.configure(text='no serial ports detected')
             else:
-                self.status.configure(text=f'{len(ports)} serial ports (verify)')
+                candidates=[r for r in ports if r.get('board')]
+                if kind=='obi' and len(candidates)==1 and not self.selected_port():
+                    r=candidates[0]
+                    self.connection_port.set(r['port']+' — '+r['desc'])
+                    self.status.configure(text='USB candidate (verify)')
+                else:
+                    self.status.configure(text=f'{len(ports)} serial ports (verify)')
         elif kind=='cp2112':
             try:
                 import hid
@@ -111,9 +120,7 @@ class ConnectionUI:
 
     def open_connection_workflow(self, kind):
         if kind=='obi':
-            self.go(self.profile_frame)
-            if self.selected_port():
-                self.obi_port.set(self.selected_port())
+            return self.connect_obi()
         elif kind=='os':
             from laptop_battery import open_reader
             open_reader(self.root)
@@ -138,7 +145,58 @@ class ConnectionUI:
         else:
             self.chip_guide()
 
+    def clear_obi_connection(self):
+        """OBI uses transaction-scoped serial handles, never a shared SBS adapter."""
+        self.obi_verified = None
+        self.clear_pack_chips()
+        self.session_buttons(False)
+        self.status.configure(text='not connected',foreground='#b45309')
+        self.connection_note.configure(text=cc.capabilities(p.MAKITA,'obi')+' • '+cc.firmware(p.MAKITA,'obi'))
+
+    def connect_obi(self, retest=False):
+        port=self.selected_port()
+        if self.controller_busy() or not port or self.adapter:
+            return messagebox.showinfo('Makita','Select the idle ArduinoOBI fixture port first.')
+        if retest and self.obi_verified != port:
+            return self.clear_obi_connection()
+        if not retest and not messagebox.askyesno('Makita','Confirm the dedicated ArduinoOBI LXT fixture on '+port+'? Only the bridge firmware version is requested.'):
+            return
+        self.clear_pack_chips()
+        self.board_busy=True
+        self.session_buttons(True)
+        self.disconnect_btn.configure(state='disabled')
+        self.test_btn.configure(state='disabled')
+        self.status.configure(text='checking OBI adapter…',foreground='#b45309')
+        def worker():
+            try:
+                version=obi.read(port,version_only=True)
+                error=None
+            except Exception as exc:
+                version=None
+                error=str(exc)
+            def finish():
+                self.board_busy=False
+                if version is None:
+                    self.clear_obi_connection()
+                    self.status.configure(text='connection error',foreground='#b45309')
+                    self.profile_output('No valid ArduinoOBI response. '+error)
+                    return
+                self.obi_verified=port
+                self.session_buttons(True)
+                self.status.configure(text='OBI adapter verified',foreground='#15803d')
+                self.connection_note.configure(text=port+' • ArduinoOBI '+version+' • port released; Read LXT checks the pack')
+                self.wz_reset()
+                if self.nav.shown != self.wizard_page:
+                    self.go(self.profile_frame)
+                self.profile_output('ArduinoOBI firmware '+version+' on '+port+'. Adapter verified; battery not yet read.')
+            self._post(finish)
+        threading.Thread(target=worker,daemon=True).start()
+
     def test_connection(self):
+        if self._kind()=='obi':
+            if self.obi_verified:
+                return self.connect_obi(retest=True)
+            return
         if not self.adapter or self.controller_busy():
             return
         try:

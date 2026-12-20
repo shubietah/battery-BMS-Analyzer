@@ -204,7 +204,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
 
     def switch_mode(self, index):
         if index:
-            if self.adapter is not None or self.board_busy or self.monitoring or self._reader_active() or self.sc_running:
+            if self.adapter is not None or self.obi_verified or self.board_busy or self.monitoring or self._reader_active() or self.sc_running:
                 return messagebox.showinfo("EV Workshop", "Stop pack tasks and disconnect the pack adapter first.")
             if self.ev is None:
                 self.ev = Workshop(self.root)
@@ -290,6 +290,11 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
     def disconnect(self):
         if getattr(self,"wz_running",False) or getattr(self,"sc_running",False) or self.board_busy:
             return messagebox.showinfo(APP,"Finish the active service/script/adapter operation first.")
+        if self.obi_verified or self._kind()=="obi":
+            self.clear_obi_connection()
+            self.clear_profile()
+            self.wz_reset()
+            return
         self.clear_pack_chips()
         self.clear_profile()
         if hasattr(self, "reset_txt"):
@@ -906,7 +911,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         return self.fw_port.get().split(" — ")[0].strip()
 
     def fw_read(self):
-        if self.board_busy or self.adapter:
+        if self.board_busy or self.adapter or self.obi_verified:
             return messagebox.showinfo(APP, "Disconnect the top adapter and wait for other operations.")
         port = self._fw_port_name()
         if not port:
@@ -929,7 +934,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
     def fw_flash(self):
         board, port = self.fw_board.get(), self._fw_port_name()
         target = self.fw_target.get()
-        if self.adapter or self.board_busy or self.sc_running:
+        if self.adapter or self.obi_verified or self.board_busy or self.sc_running:
             return messagebox.showinfo(APP, "Stop scripts and disconnect the top adapter first.")
         ports, reason = hwfw.list_ports()
         if not port or not any(item["port"] == port for item in ports):

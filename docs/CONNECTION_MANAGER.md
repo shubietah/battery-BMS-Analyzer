@@ -1,4 +1,4 @@
-# Controller and adapter selection (v1.5.1)
+# Controller and adapter selection (v1.5.2)
 
 Select the controller or pack family first. The adapter dropdown lists the driver routes implemented for that profile on the current OS. It changes when the controller changes, including selections made in Workshop. The list does not determine the PCB revision or connector pinout.
 
@@ -12,7 +12,7 @@ Select the controller or pack family first. The adapter dropdown lists the drive
 
 | Selected controller | Route |
 |---|---|
-| Makita LXT | ArduinoOBI fixture. Open setup to read with its existing OBI reader. |
+| Makita LXT | ArduinoOBI fixture. Choose port once, Connect (firmware query only), then Read LXT. Test repeats firmware query. Serial handles close after each transaction. Disconnect clears verified state and authorization. Cell replacement uses the verified selected port; only the Makita procedure appears. |
 | Makita XGT | External ESP32 project reference. |
 | Milwaukee M18 | [External M18 protocol project](https://github.com/mnh-jansson/m18-protocol). It describes a 3.3 V USB serial adapter and dedicated circuit for diagnostics. No native M18 communication or reset in this app. |
 | Milwaukee M12 and other reference-only packs | Manual checks and Chip guide. Connect disabled. |

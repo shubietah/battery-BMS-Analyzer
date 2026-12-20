@@ -186,45 +186,15 @@ class ServiceWizard:
             self._wz_line(box, p.catalog.details(model))
             ttk.Button(box, text="Open Reset & checks", command=lambda:self.go(self.reset_page)).pack(anchor="w")
             return self._wz_ready(False, "No hardware service for this profile")
-        dbox = self._wz_box("Dyson V6 / V7 / V8 pack?")
-        is_dy = tk.BooleanVar(value=self.wz.get("chip") == "dyson")
-
-        def toggle():
-            self.wz["chip"] = "dyson" if is_dy.get() else None
-            self.wz_show(0)
-        tk.Checkbutton(dbox, variable=is_dy, bg="white", command=toggle,
-                       text="Yes: Dyson V6, V7 or V8 battery (PIC16LF1847 + ISL94208), stock firmware, 31/32 red "
-                            "blinks after a cell swap").pack(anchor="w")
-        if is_dy.get():
-            note = self._wz_box("No adapter for Dyson: this job uses a PICkit and files", AMBER)
-            for line in DYSON_HOWTO:
-                self._wz_line(note, line)
-            self._wz_line(dbox, "Procedure source: " + dy.SOURCE + " Dyson has not published what the bytes mean.",
-                          SLATE)
-            return self._wz_ready(True)
-        model = self.profile.get()
         box = self._wz_box("Controller: " + model)
         if model == p.MAKITA:
             self.wz["chip"] = "makita"
-            self._wz_line(box, "Makita LXT over an OBI fixture (not SMBus). Disconnect the top adapter and pick the "
-                               "fixture's serial port.")
-            row = tk.Frame(box, bg="white")
-            row.pack(anchor="w", pady=4)
-            self.wz_port = ttk.Combobox(row, width=18, values=[i["port"] for i in hw.list_ports()[0]])
-            self.wz_port.pack(side="left")
-            if self.wz.get("port"):
-                self.wz_port.set(self.wz["port"])
-            ttk.Button(row, text="Ports", command=lambda: self.wz_port.configure(
-                values=[i["port"] for i in hw.list_ports()[0]])).pack(side="left", padx=4)
-
-            def check(*_):
-                self.wz["port"] = self.wz_port.get().strip()
-                busy = self.adapter is not None or self.board_busy
-                self._wz_ready(bool(self.wz["port"]) and not busy,
-                               "Disconnect the top adapter first" if busy else "" if self.wz["port"] else "Pick the port")
-            self.wz_port.bind("<<ComboboxSelected>>", check)
-            self.wz_port.bind("<KeyRelease>", check)
-            return check()
+            port = self.selected_port()
+            self.wz["port"] = port
+            self._wz_line(box, "Makita LXT over an ArduinoOBI fixture (not SMBus). Use the single port selector and Connect in the top bar.")
+            self._wz_line(box, "Selected port: " + (port or "none"))
+            ready = bool(port) and self.obi_verified == port and not self.controller_busy() and not self.adapter
+            return self._wz_ready(ready, "" if ready else "Verify the OBI adapter using Connect first.")
         if model == p.DEFAULT:
             row = tk.Frame(box, bg="white")
             row.pack(anchor="w", pady=4)
@@ -449,6 +419,10 @@ class ServiceWizard:
         if not chip or (self.profile.get() in p.SPECIAL and
                         (self.profile.get() != p.catalog.DYSON or chip != "dyson")):
             return self.wz_reset()
+        if chip == "makita" and (self.profile.get() != p.MAKITA or self.controller_busy()
+                                  or not self.obi_verified or self.obi_verified != self.wz.get("port")
+                                  or self.selected_port() != self.obi_verified):
+            return self.wz_reset()
         if not self.accepted.get():
             return
         if chip not in ("makita", "dyson") and not self._need_adapter():
@@ -492,6 +466,7 @@ class ServiceWizard:
                 self.wz_running = False
                 if chip == "makita":
                     self.board_busy = False
+                    self.clear_obi_connection()
                 self.wz["report"] = r
                 self.wz["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
                 if getattr(self, "auto_job", None) is not None and self.auto_job.get():

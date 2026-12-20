@@ -156,6 +156,8 @@ class ProfileUI:
             self.controller.configure(values=p.CHOICES)
             messagebox.showinfo("Controller", "Stop active operations before changing controllers.")
             return
+        if previous and model != previous and self.obi_verified:
+            self.clear_obi_connection()
         if previous and model != previous and self.adapter is not None:
             self.disconnect()
         self._selected_profile = model
@@ -175,6 +177,15 @@ class ProfileUI:
             entry.delete(0, "end")
         self.reset_sample()
         self.identify_btn.config(state="disabled" if model in (p.CUSTOM, p.MAKITA, *p.OFFLINE, *p.SPECIAL) else "normal")
+        # SBS status chips are not OBI data.
+        if model == p.MAKITA:
+            self.identify_btn.pack_forget()
+            for lab in self.chips.values():
+                lab.pack_forget()
+        elif not self.identify_btn.winfo_manager():
+            self.identify_btn.pack(side="left")
+            for key,lab in self.chips.items():
+                lab.pack(side="left",padx=(8 if key=="cells" else 2,2))
         self.legacy_service.pack_forget()
         self.alt_service.pack_forget()
         panel = self.legacy_service if model == p.DEFAULT else self.alt_service
@@ -194,15 +205,11 @@ class ProfileUI:
             self.record_buttons(button)
             self.show_record()
         elif model == p.MAKITA:
-            note = ("Use an OBI LXT fixture, not SMBus. Disconnect the top adapter. In Tools → Hardware firmware choose "
-                    "Makita OBI, then select the matching serial port here. Standard LXT only. No XGT or F0513.")
-            self.obi_port = ttk.Combobox(bar, width=18)
-            self.obi_port.pack(side="left")
-            button("Ports", self.scan_obi)
+            note = ("Select the ArduinoOBI fixture port above, then Connect and Read LXT. "
+                    "Standard LXT only; no XGT or F0513. The serial port is released after each operation.")
             button("Read LXT", self.run_obi)
             button("Clear errors after cell swap…", self.open_wizard)
             button("Demo", self.obi_demo)
-            self.scan_obi()
         elif model == p.CUSTOM:
             note = "Offline only. Export cell groups as UTF-8 CSV. First line cell,mV then one row per group, e.g. 1,3710. Use integers and consecutive group numbers."
             button("Import CSV", self.import_cells)
@@ -351,18 +358,10 @@ class ProfileUI:
             except OSError as exc:
                 messagebox.showerror("Report", str(exc))
 
-    def scan_obi(self):
-        ports, why = hw.list_ports()
-        self.obi_port["values"] = [item["port"] for item in ports]
-        if why:
-            self.profile_output(why)
-
     def run_obi(self):
-        port = self.obi_port.get().strip()
-        if self.adapter or self.board_busy or not port:
-            return messagebox.showinfo("Makita", "Disconnect the top adapter and select an idle OBI port.")
-        if not messagebox.askyesno("Makita", "Confirm a dedicated ArduinoOBI LXT fixture on " + port + "?"):
-            return
+        port = self.selected_port()
+        if self.adapter or self.controller_busy() or not port or self.obi_verified != port:
+            return messagebox.showinfo("Makita", "Select the fixture port and Connect first.")
         self.board_busy = True
         self.profile_output("Reading LXT…")
         def worker():
@@ -375,12 +374,18 @@ class ProfileUI:
             def finish():
                 self.board_busy = False
                 if self.profile.get() == p.MAKITA:
+                    if source:
+                        self.status.configure(text="LXT read successful",foreground="#15803d")
+                        self.connection_note.configure(text=port+" • last read successful; serial port released")
+                    else:
+                        self.clear_obi_connection()
+                        self.status.configure(text="communication error",foreground="#b45309")
                     self.profile_output(result, source)
             self._post(finish)
         threading.Thread(target=worker, daemon=True).start()
 
     def makita_clear(self):
-        port = self.obi_port.get().strip()
+        port = self.selected_port()
         if self.adapter or self.board_busy or not port:
             return messagebox.showinfo("Makita", "Disconnect the top adapter and select an idle OBI port.")
         if not self.accepted.get():

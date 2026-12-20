@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.5.1
+# Shubietah Battery BMS Analyzer 1.5.2
 
 Stable desktop release. Hardware validation is still required for individual adapters and pack revisions.
 
@@ -10,6 +10,10 @@ Stable desktop release. Hardware validation is still required for individual ada
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
+## New in 1.5.2
+
+Makita LXT has a single port selector with explicit Connect, firmware-only Test, Disconnect and Read LXT. OBI serial handles are released after each transaction. Cell replacement requires the verified port and shows only the selected controller's procedure. No new reset or write commands. Hardware validation remains pending.
 
 ## New in 1.5.1
 

@@ -2,9 +2,15 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.5.1
+### Portable desktop 1.5.2
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
+
+## New in 1.5.2
+
+Makita LXT now uses one port selector, Connect (adapter-only firmware check), Test, Disconnect and Read LXT. Serial handles are released after each transaction. Cell replacement follows the selected controller; Dyson is only shown for its own profile. No new reset sequences.
+
+[Download the latest tested release](../../releases/latest)
 
 ## New in 1.5.1
 

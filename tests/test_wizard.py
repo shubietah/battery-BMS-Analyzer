@@ -347,6 +347,46 @@ class Flow(unittest.TestCase):
         self.assertIsNone(app.adapter)
         self.assertEqual(app.status.cget('text'),'connection error')
 
+    def test_obi_connect_and_controller_specific_cell_replacement(self):
+        import bms_profiles as profiles
+        from unittest.mock import patch
+        app = self.app
+        app.profile.set(profiles.MAKITA)
+        app.connection_port.set("COM5 — Arduino")
+        self.assertEqual(app.connect_btn.cget("text"), "Connect")
+        self.assertFalse(app.identify_btn.winfo_manager())
+        self.assertFalse(any(lab.winfo_manager() for lab in app.chips.values()))
+        app.open_wizard()
+        self.assertEqual(app.wz["chip"], "makita")
+        self.assertEqual(app.wz["port"], "COM5")
+        self.assertEqual(str(app.wz_next["state"]), "disabled")
+        def labels(widget):
+            return [str(c.cget("text")) for c in widget.winfo_children() if c.winfo_class() in ("Label","Checkbutton")] + [t for c in widget.winfo_children() for t in labels(c)]
+        self.assertFalse(any("Dyson" in t for t in labels(app.wz_body)))
+        class InlineThread:
+            def __init__(self,target,**kwargs): self.target=target
+            def start(self): self.target()
+        with patch("connection_ui.threading.Thread",InlineThread), patch.object(app,"_post",lambda fn:fn()), patch("connection_ui.messagebox.askyesno",return_value=True), patch("bms_obi.read",return_value="0.2.5") as read:
+            app.connect()
+            read.assert_called_once_with("COM5",version_only=True)
+            self.assertEqual(app.obi_verified,"COM5")
+            self.assertEqual(app.status.cget("text"),"OBI adapter verified")
+            self.assertEqual(str(app.wz_next["state"]),"normal")
+            self.assertEqual(str(app.connection_port["state"]),"disabled")
+            app.test_connection()
+            self.assertEqual(read.call_count,2)
+        app.disconnect()
+        self.assertIsNone(app.obi_verified)
+        self.assertFalse(app.accepted.get())
+        self.assertEqual(str(app.connection_port["state"]),"normal")
+        with patch("connection_ui.threading.Thread",InlineThread), patch.object(app,"_post",lambda fn:fn()), patch("connection_ui.messagebox.askyesno",return_value=True), patch("bms_obi.read",side_effect=IOError("wrong firmware")):
+            app.connect()
+            self.assertIsNone(app.obi_verified)
+            self.assertEqual(app.status.cget("text"),"connection error")
+        app.profile.set(profiles.catalog.DYSON)
+        self.assertEqual(app.wz["chip"],"dyson")
+        self.assertTrue(app.identify_btn.winfo_manager())
+
     def test_wrong_bridge_firmware(self):
         import os
         from unittest.mock import Mock, patch

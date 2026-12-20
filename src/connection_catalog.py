@@ -61,6 +61,8 @@ def firmware(model, kind):
 
 def capabilities(model, kind):
     md=mode(model,kind)
+    if kind=='obi':
+        return 'OBI firmware check, LXT read and existing service wizard; per-operation serial connection'
     if md=='simulation':
         return 'Simulation only'
     if md=='native':
