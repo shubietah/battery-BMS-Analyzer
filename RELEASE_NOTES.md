@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.4.3
+# Shubietah Battery BMS Analyzer 1.5.0
 
 Stable desktop release. Hardware validation is still required for individual adapters and pack revisions.
 
@@ -11,7 +11,15 @@ Stable desktop release. Hardware validation is still required for individual ada
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
 
-## New in 1.4.3
+## New in 1.5.0
+
+**Files → Firmware library** adds an offline private archive, 18 source records, optional retrieval of four specific VESC BMS builds, independent backup comparison, target matching, integrity checks, guided file review and technician history. Use **Fetch starter** or import the separate starter ZIP. The app verifies all four SHA-256 hashes. Firmware sources for TI, Lenovo and Dyson are links only.
+
+**Service limits** — No automatic flashing, internal battery firmware extraction or new reset commands. Hardware compatibility has not been tested. Keep the local database private and back it up.
+
+[Library instructions and source index](https://github.com/shubietah/battery-BMS-Analyzer/blob/v1.5.0/docs/FIRMWARE_LIBRARY.md)
+
+## Changes in 1.4.3
 
 **Files → Protocol Studio** adds independent JSON profiles, a decoder editor, serial and Linux SocketCAN reception, imported SMBus and I2C payloads, simulated replay and before/after reports. Existing manual key fields and Scripts (advanced) remain available. No custom write or reset commands.
 

@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 
 import bms_core  # noqa: E402
 import chip_guide
+import firmware_library
 import bms_obi  # noqa: E402
 import dyson_service  # noqa: E402
 
@@ -57,6 +58,7 @@ def export():
     return {
         "tool_packs": packs,
         "guide": chip_guide.web_data(),
+        "firmware_sources": firmware_library.CATALOG,
         "app": "Shubietah Battery BMS Analyzer", "version": version, "repo": REPO, "download": REPO + "/releases",
         "service": service_rows(),
         "makita": {"name": "Makita LXT (ArduinoOBI adapter)",

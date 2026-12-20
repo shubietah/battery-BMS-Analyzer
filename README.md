@@ -2,11 +2,19 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.4.3
+### Portable desktop 1.5.0
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
-## New in 1.4.3
+## New in 1.5.0
+
+**Files → Firmware library** adds an offline private archive, 18 source records, optional retrieval of four specific VESC BMS builds, independent backup comparison, target matching, integrity checks, guided file review and technician history. Use **Fetch starter** or import the separate starter ZIP. The app verifies all four SHA-256 hashes. Firmware sources for TI, Lenovo and Dyson are links only.
+
+**Service limits** — No automatic flashing, internal battery firmware extraction or new reset commands. Hardware compatibility has not been tested. Keep the local database private and back it up.
+
+[Library instructions and source index](docs/FIRMWARE_LIBRARY.md)
+
+## Changes in 1.4.3
 
 **Files → Protocol Studio** adds independent JSON profiles, a decoder editor, serial and Linux SocketCAN reception, imported SMBus and I2C payloads, simulated replay and before/after reports. Existing manual key fields and Scripts (advanced) remain available. No custom write or reset commands.
 

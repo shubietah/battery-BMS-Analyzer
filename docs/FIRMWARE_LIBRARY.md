@@ -1,0 +1,40 @@
+# Firmware Library & Recovery • 1.5.0
+
+Open **BMS Analyzer → Files → Firmware library**. The desktop app keeps private files separate from its published list of manufacturer and community sources. Existing service, keys and script pages work independently. This page never communicates with a pack or starts an installer.
+
+## Start your collection
+
+1. **Fetch starter** requests confirmation, then retrieves four community VESC BMS builds directly from a pinned upstream GitHub revision. **Import starter ZIP** accepts the separate BMS_Starter_1.5.0.zip offline. Both methods require all four expected sizes and SHA-256 digests. Importing again skips stored hashes. No VESC build is an OEM laptop, tool or vacuum image. Source and license are available from the [upstream project](https://github.com/vedderb/vesc_bms_fw/tree/591d57dadb14d4392d4cf859a5187264a8aafed8).
+2. Search by model, controller, revision, source, job or digest. A **Link** row opens the publisher page. Check its requirements and terms. Use **Import file** for authorized downloads or your own exported backups. Packages are stored as opaque bytes. The library does not execute, unpack or automatically apply vendor firmware.
+3. Choose original backup, donor, controller image, community image, OEM package or data flash / EEPROM. Record the exact battery part number and source or job. Add controller, board revision, chemistry, series count and version when known. Leave unknowns blank. Use the optional expected SHA-256 from an independent reference. For backups and donors you can choose a second independent read. Matching files cannot establish read provenance or pack safety.
+4. **Verify** recalculates the stored hash. HEX and S-record checks cover record lengths, checksums and termination. Raw files have no general firmware validity test. ZIP and EXE checks only recognize headers. A uniform image is suspect. Each import accepts up to 32 MiB. **Compare file** compares raw file bytes, including formatting and headers.
+5. **Target** evaluates declared identifiers and prioritizes agreements. Incomplete data cannot produce an exact match. Controller names alone are insufficient. Check all identifiers against the physical pack and manufacturer. Do not apply another unit's calibration, serial data or safety configuration. A firmware update, data-flash restoration and PF recovery are separate operations.
+6. Select a local record and open **Recovery review** for preservation, integrity and matching checks. Retain the original even when suspect. Stop on uncertainty or physical damage. Refer hardware recovery to the applicable manufacturer procedure. **Log result** records technician observations on the selected record. These entries do not confer verification on other units.
+7. **Export copy** writes the original bytes to a new file after hashing. **Back up library** makes a separate SQLite snapshot of files, metadata and history. Neither overwrites existing files. Protect this private, unencrypted database with OS account controls and disk encryption. It is never part of the website export. Close the app and preserve the prior database before restoring a trusted snapshot to its exact local path.
+
+Windows uses %LOCALAPPDATA%/Shubietah-BMS/firmware.sqlite3. Linux uses $XDG_DATA_HOME/Shubietah-BMS/firmware.sqlite3, defaulting to ~/.local/share/Shubietah-BMS/firmware.sqlite3. A local row displays the actual path. Do not put the database in a public repository.
+
+## Source index
+
+Versions identify the entries reviewed for this release. Manufacturer pages may change. No vendor-supplied firmware is bundled. The Dyson references are aftermarket projects. The VESC rows become local only after explicit download or import. The [machine-readable catalog](../data/firmware_sources.json) contains available hashes and sizes.
+
+| Source | Target | Release | Scope |
+|---|---|---|---|
+| [VESC 12s7p](https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/12s7p/vesc_default.bin) | VESC BMS | 591d57dadb | Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility. |
+| [VESC 18s_light](https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light/vesc_default.bin) | VESC BMS | 591d57dadb | Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility. |
+| [VESC 18s_light_lmp](https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_lmp/vesc_default.bin) | VESC BMS | 591d57dadb | Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility. |
+| [VESC 18s_light_mk2](https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_mk2/vesc_default.bin) | VESC BMS | 591d57dadb | Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility. |
+| [Dyson V10](https://github.com/davidmpye/V10_Dyson_BMS/releases/tag/v1.2) | Confirm board | v1.2 | Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations. |
+| [Dyson V12 toggle](https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1) | ATSAMD20E15 family | v1.0.1 | Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations. |
+| [Dyson V11 / V15](https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1) | ATSAMD20E15 family | v1.0.1 | Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations. |
+| [Dyson V11 / V15](https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.0) | ATSAMD20E15 family | v1.0.0 | Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations. |
+| [BQ40Z50-DEVICE-FW](https://www.ti.com/tool/download/BQ40Z50-DEVICE-FW) | BQ40Z50 | R5-V5.05 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
+| [SLUC594](https://www.ti.com/tool/download/SLUC594) | BQ78350-R1 | 01.00.00.0A | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
+| [BQ78350-DEVICE-FW](https://www.ti.com/tool/download/BQ78350-DEVICE-FW) | BQ78350 | R3-V3.00 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
+| [SLUC601](https://www.ti.com/tool/download/SLUC601) | BQ78Z100 | 0.05 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
+| [BQ28Z610-DEVICE-FW](https://www.ti.com/tool/download/BQ28Z610-DEVICE-FW) | BQ78Z100 | R1B | TI lists this R1B package for BQ78Z100 hardware. Incompatible with original BQ28Z610. TI approval may be required. Follow the source for release history. |
+| [BQ34Z100-DEVICE-FW](https://www.ti.com/tool/download/BQ34Z100-DEVICE-FW) | BQ34Z100 | 2.02.31 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
+| [BQ27Z746-DEVICE-FW](https://www.ti.com/tool/download/BQ27Z746-DEVICE-FW) | BQ27Z746 | R1-V1.05 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
+| [BQ28Z620-DEVICE-FW](https://www.ti.com/tool/download/BQ28Z620-DEVICE-FW) | BQ28Z620 | R1-V1.01 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
+| [Lenovo ThinkPad DS550872](https://support.lenovo.com/us/en/downloads/ds550872) | Check FRU | Windows 10/11 | Selected ThinkPads only. Match machine type and battery FRU against the vendor list. Updater, not a raw image. |
+| [Lenovo ThinkPad DS001322](https://support.lenovo.com/us/en/downloads/ds001322) | Check FRU | Legacy Windows | Selected ThinkPads only. Match machine type and battery FRU against the vendor list. Updater, not a raw image. |

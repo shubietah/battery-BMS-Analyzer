@@ -1,0 +1,247 @@
+"""Private offline image store and public reference index. No hardware or executables invoked."""
+import hashlib
+import json
+import os
+import sqlite3
+import io
+import urllib.request
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = json.loads((ROOT/'data'/'firmware_sources.json').read_text(encoding='utf8'))
+CAP = 32 * 1024 * 1024
+FIELDS = ('model','chip','board','chemistry','series','version')
+LABELS = ('Battery part / model','Controller','PCB revision','Chemistry','Series count','Firmware version')
+KINDS = ('Original backup','Donor','Controller image','Community image','OEM package','Data flash / EEPROM')
+OUTCOMES = ('Pending','Stopped','Failed','Successful','Verified on this unit')
+EXTENSIONS = ('.bin','.rom','.hex','.srec','.s19','.s28','.s37','.sxx','.df','.dfi','.senc','.fs','.eep','.gg','.csv','.bqfs','.dffs','.zip','.exe')
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def read(path):
+    path=Path(path)
+    if not path.is_file():
+        raise ValueError('Choose a regular file.')
+    with path.open('rb') as file:
+        data=file.read(CAP+1)
+    if not 0<len(data)<=CAP:
+        raise ValueError('Expected a nonempty file up to 32 MiB.')
+    return data
+
+
+def validate_records(data, intel):
+    end=False
+    count=0
+    for n,line in enumerate(data.decode('ascii').splitlines(),1):
+        line=line.strip()
+        if not line:
+            continue
+        try:
+            if end or len(line)>525:
+                raise ValueError
+            if intel:
+                b=bytes.fromhex(line[1:])
+                if (line[0]!=':' or len(b)<5 or len(b)!=b[0]+5 or sum(b)%256 or b[3]>5
+                        or (b[3] and (b[0]!=(0,0,2,4,2,4)[b[3]] or b[1:3]!=bytes(2)))):
+                    raise ValueError
+                count+=b[0] if b[3]==0 else 0
+                end=b[3]==1
+            else:
+                b=bytes.fromhex(line[2:])
+                addr={'0':2,'1':2,'2':3,'3':4,'5':2,'6':3,'7':4,'8':3,'9':2}[line[1]]
+                if (line[0]!='S' or len(b)<addr+2 or len(b)!=b[0]+1 or sum(b)%256!=255
+                        or (line[1] in '56789' and len(b)!=addr+2)):
+                    raise ValueError
+                count+=len(b)-addr-2 if line[1] in '123' else 0
+                end=line[1] in '789'
+        except (ValueError,KeyError,IndexError):
+            raise ValueError(f'Invalid record or checksum at line {n}') from None
+    if not end or not count:
+        raise ValueError('Missing payload or end record.')
+    return ('Intel HEX' if intel else 'S-record')+f' • record checksums OK • {count} data bytes'
+
+
+def inspect(name,data):
+    ext=Path(name).suffix.lower()
+    if ext not in EXTENSIONS or not 0<len(data)<=CAP:
+        raise ValueError('Unsupported extension or size.')
+    if ext in ('.hex','.srec','.s19','.s28','.s37','.sxx'):
+        return validate_records(data,ext=='.hex')
+    if ext in ('.zip','.exe'):
+        if not data.startswith(b'PK\x03\x04' if ext=='.zip' else b'MZ'):
+            raise ValueError('Unexpected package header.')
+        return 'Package • header only • never executed'
+    if data.count(data[:1])==len(data):
+        return 'Warning • uniform bytes • suspect read'
+    return 'Opaque data • hash only'
+
+
+def identify(sha):
+    return [x for x in CATALOG if x.get('sha256')==sha]
+
+
+def assess(record,target):
+    """Exact declared metadata only. Missing fields never produce an exact match."""
+    missing=[]
+    mismatch=[]
+    for field,label in zip(FIELDS,LABELS):
+        a,b=(str(r.get(field,'')).strip().casefold() for r in (record,target))
+        if any(v in ('','unknown','?','-','—','n/a','unspecified','check fru','confirm board') for v in (a,b)):
+            missing.append(label)
+        elif a!=b:
+            mismatch.append(label)
+    if mismatch:
+        return 'Conflict • '+', '.join(mismatch)
+    if missing:
+        return 'Incomplete • '+', '.join(missing)
+    return 'Metadata agrees • independent OEM verification required'
+
+
+def compare(a,b):
+    size=min(len(a),len(b))
+    diff=abs(len(a)-len(b))
+    first=None
+    for i in range(0,size,65536):
+        x,y=a[i:i+65536],b[i:i+65536]
+        if x!=y:
+            for idx,(u,v) in enumerate(zip(x,y)):
+                if u!=v:
+                    diff+=1
+                    if first is None:
+                        first=i+idx
+    return 'Identical bytes' if not diff else f'{diff:,} differing bytes including length • first offset 0x{(size if first is None else first):X}'
+
+
+def location():
+    base=Path(os.getenv('LOCALAPPDATA') or Path.home()/'AppData'/'Local') if os.name=='nt' else Path(os.getenv('XDG_DATA_HOME') or Path.home()/'.local'/'share')
+    return base/'Shubietah-BMS'/'firmware.sqlite3'
+
+
+def download_starter():
+    """Reconstruct the four allowed payloads from pinned upstream sources in memory."""
+    out=io.BytesIO()
+    with zipfile.ZipFile(out,'w') as z:
+        for item in CATALOG:
+            if not item.get('file','').startswith('VESC_'):
+                continue
+            prefix='https://github.com/vedderb/vesc_bms_fw/blob/'
+            if not item['url'].startswith(prefix):
+                raise ValueError('Unknown upstream')
+            url='https://raw.githubusercontent.com/vedderb/vesc_bms_fw/'+item['url'][len(prefix):]
+            with urllib.request.urlopen(url,timeout=15) as response:
+                payload=response.read(item['size']+1)
+            if len(payload)!=item['size'] or digest(payload)!=item['sha256']:
+                raise ValueError('Unexpected upstream content. Use the offline ZIP.')
+            z.writestr(item['file'],payload)
+    out.seek(0)
+    return out
+
+
+class Library:
+    def __init__(self,path=None):
+        self.path=Path(path or location())
+        self.path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+        self.db=sqlite3.connect(self.path)
+        if os.name!='nt':
+            self.path.chmod(0o600)
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS images(sha TEXT PRIMARY KEY, data BLOB NOT NULL);
+            CREATE TABLE IF NOT EXISTS records(id INTEGER PRIMARY KEY, sha TEXT NOT NULL, info TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, record INTEGER, stamp TEXT, outcome TEXT, note TEXT);
+        """)
+
+    def rows(self):
+        return [dict(json.loads(info),id=i,sha256=sha) for i,sha,info in
+                self.db.execute('SELECT id,sha,info FROM records ORDER BY id DESC')]
+
+    def _add(self,name,data,meta,twice=False):
+        info={k:str(meta.get(k,'')).strip() for k in (*FIELDS,'kind','source')}
+        if info['kind'] not in KINDS or not info['model'] or not info['source']:
+            raise ValueError('Choose a category and enter the battery part or model and source / job.')
+        if info['series'] and (not info['series'].isascii() or not info['series'].isdigit() or not 1<=int(info['series'])<=999):
+            raise ValueError('Use a positive series count or leave it blank.')
+        sha=digest(data)
+        known=identify(sha)
+        if known and info['kind']!='Community image':
+            raise ValueError('Recognized community firmware. Use Community image to preserve its provenance.')
+        info.update(file=Path(name).name,size=len(data),stamp=now(),checks=inspect(name,data),paired=twice)
+        if Path(name).suffix.lower() in ('.zip','.exe') and info['kind']!='OEM package':
+            raise ValueError('Select OEM package for an archive or installer.')
+        self.db.execute('INSERT OR IGNORE INTO images VALUES (?,?)',(sha,data))
+        if self.fetch(sha)!=data:
+            raise ValueError('Stored data differs.')
+        return self.db.execute('INSERT INTO records(sha,info) VALUES (?,?)',(sha,json.dumps(info))).lastrowid
+
+    def add(self,path,meta,second=None,expected='',observed=''):
+        data=read(path)
+        if observed and observed!=digest(data):
+            raise ValueError('Source changed. Reopen the file.')
+        if expected.strip() and expected.strip().lower()!=digest(data):
+            raise ValueError('SHA-256 mismatch. No record added.')
+        if second and (os.path.samefile(path,second) or data!=read(second)):
+            raise ValueError('Choose two separate matching reads. No record added.')
+        with self.db:
+            return self._add(path,data,meta,bool(second))
+
+    def starter(self,path):
+        # Only fixed payload names with known sizes and digests. Never extract paths.
+        items=[item for item in CATALOG if item.get('file','').startswith('VESC_')]
+        if not isinstance(path,io.BytesIO) and Path(path).stat().st_size>2000000:
+            raise ValueError('Unexpected starter archive size.')
+        added=0
+        with self.db,zipfile.ZipFile(path) as z:
+            names=z.namelist()
+            present={r['sha256'] for r in self.rows()}
+            for item in items:
+                name=item['file']
+                if names.count(name)!=1 or z.getinfo(name).file_size!=item['size']:
+                    raise ValueError('Starter archive missing or wrong size • '+name)
+                data=z.read(name)
+                if digest(data)!=item['sha256']:
+                    raise ValueError('Starter digest mismatch • '+name)
+                if item['sha256'] not in present:
+                    self._add(name,data,dict(item,source=item['url']))
+                    added+=1
+        return added
+
+    def fetch(self,sha):
+        row=self.db.execute('SELECT data FROM images WHERE sha=?',(sha,)).fetchone()
+        if not row or digest(row[0])!=sha:
+            raise ValueError('Missing or damaged local copy. Retrieve an independent backup.')
+        return row[0]
+
+    def export(self,sha,path):
+        data=self.fetch(sha)
+        with Path(path).open('xb') as f:
+            f.write(data)
+
+    def log(self,i,outcome,note):
+        if outcome not in OUTCOMES or not note.strip():
+            raise ValueError('Select a result and enter observations.')
+        with self.db:
+            if not self.db.execute('SELECT 1 FROM records WHERE id=?',(i,)).fetchone():
+                raise ValueError('Unknown record')
+            self.db.execute('INSERT INTO events(record,stamp,outcome,note) VALUES(?,?,?,?)',(i,now(),outcome,note.strip()))
+
+    def history(self,i):
+        return list(self.db.execute('SELECT stamp,outcome,note FROM events WHERE record=? ORDER BY id DESC',(i,)))
+
+    def backup(self,path):
+        with Path(path).open('xb'):
+            pass
+        if os.name!='nt':
+            Path(path).chmod(0o600)
+        dest=sqlite3.connect(path)
+        try:
+            self.db.backup(dest)
+        finally:
+            dest.close()

@@ -171,6 +171,25 @@ class Flow(unittest.TestCase):
         app.profile.set("BQ4050")
         self.assertFalse(app.accepted.get())
 
+    def test_library_page(self):
+        import firmware_library as fw
+        page=self.app.fw_library
+        if page.store:
+            page.store.db.close()
+        page.store=fw.Library(Path(self.tmp.name)/'library.db')
+        self.app.go(page)
+        self.root.update()
+        page.query.set('SLUC594')
+        self.assertEqual(page.current()['chip'],'BQ78350-R1')
+        file=Path(self.tmp.name)/'demo.bin'
+        file.write_bytes(b'abc')
+        page.store.add(file,dict(kind='Donor',model='Unit 1',source='Job'))
+        page.clear()
+        page.scope.set('Local files')
+        page.review()
+        self.assertIn('Incomplete',page.info.get('1.0','end'))
+        self.assertIsNone(self.app.adapter)
+
     def test_studio_is_separate(self):
         from unittest.mock import patch
         import protocol_ui as ui

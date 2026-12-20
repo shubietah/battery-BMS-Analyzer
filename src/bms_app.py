@@ -176,6 +176,8 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         self._tab_script(files)
         from protocol_ui import Studio
         self.studio = Studio(files, self)
+        from library_ui import LibraryPage
+        self.fw_library = LibraryPage(files)
         self._tab_recover(eeprom)
         self._tab_eeprom(eeprom)
         self._tab_measure(files)
@@ -199,7 +201,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
                              (info, ("Diagnosis", "Summary", "Cells", "Registers", "BMS profiles")),
                              (ctl, ("Cell replacement", "Lock & keys", "Reset")),
                              (test, ("Charge / discharge", "Calibrate")),
-                             (files, ("Data flash files", "EEPROM & recover", "Bench", "Custom script", "Protocol Studio")),
+                             (files, ("Firmware library", "Data flash files", "EEPROM & recover", "Bench", "Custom script", "Protocol Studio")),
                              (ref, ("Chips", "Notes & about"))):
             nav.reorder(group, order)
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
@@ -1866,7 +1868,7 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 21 or not any(page is app.studio for _,page in app.nav.order):
+        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 22 or not {app.studio, app.fw_library}.issubset({page for _,page in app.nav.order}):
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)

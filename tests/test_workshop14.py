@@ -140,5 +140,92 @@ class WorkshopTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 w.compare_bins([a,b])
 
+class FirmwareTests(unittest.TestCase):
+    def setUp(self):
+        import firmware_library as fw
+        self.fw=fw
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name)
+        self.lib=fw.Library(self.root/'library.db')
+        self.addCleanup(self.lib.db.close)
+        self.file=self.root/'read.bin'
+        self.file.write_bytes(bytes(range(16)))
+        self.meta=dict(kind='Original backup',model='Demo',chip='DemoChip',series='4',board='A',chemistry='LFP',version='1',source='Job')
+
+    def test_identity_history_and_private_backup(self):
+        file2=self.root/'second.bin'
+        file2.write_bytes(self.file.read_bytes())
+        i=self.lib.add(self.file,self.meta,file2)
+        self.lib.add(self.file,dict(self.meta,kind='Donor'))
+        self.assertEqual(self.lib.db.execute('SELECT count(*) FROM images').fetchone()[0],1)
+        self.lib.log(i,'Stopped','check revision')
+        backup=self.root/'copy.db'
+        self.lib.backup(backup)
+        other=self.fw.Library(backup)
+        self.addCleanup(other.db.close)
+        self.assertEqual(len(other.rows()),2)
+        self.assertTrue(other.rows()[1]['paired'])
+        self.assertEqual(other.history(i)[0][2],'check revision')
+        with self.assertRaises(FileExistsError):
+            self.lib.export(other.rows()[0]['sha256'],self.file)
+
+    def test_reject_changed_reads(self):
+        with self.assertRaises(ValueError): self.lib.add(self.file,self.meta,self.file)
+        wrong=self.root/'wrong.bin'
+        wrong.write_bytes(b'bad')
+        with self.assertRaises(ValueError): self.lib.add(self.file,self.meta,wrong)
+        with self.assertRaises(ValueError): self.lib.add(self.file,self.meta,expected='bad')
+        self.assertFalse(self.lib.rows())
+        self.lib.add(self.file,self.meta)
+        self.lib.db.execute('UPDATE images SET data=?',(b'changed',))
+        with self.assertRaises(ValueError): self.lib.fetch(self.lib.rows()[0]['sha256'])
+
+    def test_records(self):
+        for name,data in [('x.hex',b':020000000102FB\n:00000001FF'),('x.srec',b'S10500000102F7\nS9030000FC')]:
+            self.assertIn('checksums OK',self.fw.inspect(name,data))
+            with self.assertRaises(ValueError): self.fw.inspect(name,data[:-1]+b'0')
+            with self.assertRaises(ValueError): self.fw.inspect(name,data.splitlines()[0])
+        self.assertIn('uniform',self.fw.inspect('test.bin',bytes(128)))
+
+    def test_match_and_diff(self):
+        self.assertIn('Incomplete',self.fw.assess(self.meta,{'chip':'DemoChip'}))
+        self.assertIn('Conflict',self.fw.assess(self.meta,dict(self.meta,board='B')))
+        self.assertIn('agrees',self.fw.assess(self.meta,self.meta))
+        self.assertIn('2 differing',self.fw.compare(b'1234',b'153'))
+        self.assertIn('0x3',self.fw.compare(b'1234',b'123'))
+
+    def test_fetch_verifies_all_inputs(self):
+        from unittest.mock import patch
+        fw=self.fw
+        images=[dict(x,size=3,sha256=fw.digest(bytes([n,1,2]))) for n,x in enumerate(fw.CATALOG[:4])]
+        with patch.object(fw,'CATALOG',images),patch.object(fw.urllib.request,'urlopen') as download:
+            download.return_value=io.BytesIO(b'bad')
+            with self.assertRaises(ValueError):
+                fw.download_starter()
+            self.assertFalse(self.lib.rows())
+            download.side_effect=[io.BytesIO(bytes([n,1,2])) for n in range(4)]
+            self.assertEqual(self.lib.starter(fw.download_starter()),4)
+            self.assertTrue(all(x.args[0].startswith('https://raw.githubusercontent.com/vedderb/vesc_bms_fw/') for x in download.call_args_list))
+
+    def test_catalog_and_zip(self):
+        from unittest.mock import patch
+        import zipfile
+        fw=self.fw
+        self.assertTrue(all(x['url'].startswith('https://') for x in fw.CATALOG))
+        images=[dict(x,size=3,sha256=fw.digest(bytes([n,1,2]))) for n,x in enumerate(fw.CATALOG[:4])]
+        with patch.object(fw,'CATALOG',images):
+            for bad in (True,False):
+                with zipfile.ZipFile(self.root/'test.zip','w') as z:
+                    for n,x in enumerate(images):
+                        z.writestr(x['file'],bytes([9 if n==3 and bad else n,1,2]))
+                if bad:
+                    with self.assertRaises(ValueError): self.lib.starter(self.root/'test.zip')
+                    self.assertFalse(self.lib.rows())
+                else:
+                    self.assertEqual(self.lib.starter(self.root/'test.zip'),4)
+                    self.assertEqual(self.lib.starter(self.root/'test.zip'),0)
+
+
 if __name__ == '__main__':
     unittest.main()
