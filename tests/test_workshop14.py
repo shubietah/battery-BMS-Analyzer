@@ -70,6 +70,33 @@ class WorkshopTests(unittest.TestCase):
         self.assertIn('PICkit',cat.adapter(cat.DYSON))
         self.assertIn('no supported',cat.adapter('Dyson V11 screw-in'))
 
+    def test_guide_coverage(self):
+        import chip_guide as g
+        import bms_profiles as p
+        import eeprom_reader as ee
+        import bms_core
+        import re
+        records=g.guide()
+        names={r['name'] for r in records}
+        self.assertEqual(len(records),len(names))
+        self.assertTrue(set(p.CHOICES)|set(ee.ALL) <= names)
+        self.assertEqual(set(g.SERVICE_IDS.values()),set(bms_core.SVC))
+        def norm(name):
+            return re.sub('[^A-Z0-9]','',name.upper())
+        for parts in bms_core.CLONE_COMPAT.values():
+            for name in parts:
+                self.assertTrue(any(norm(r)==norm(name) or (name=='bq40z50' and r==p.DEFAULT) for r in names),name)
+        data=g.web_data()
+        for record,(name,group,values,links) in zip(records,data['entries'],strict=True):
+            self.assertEqual(record['name'],name)
+            self.assertEqual(record['group'],data['text'][group])
+            self.assertEqual([record[k] for k in g.FIELDS],[data['text'][i] for i in values])
+            self.assertTrue(all(record[k] for k in g.FIELDS))
+            self.assertTrue(links and all(data['text'][i].startswith('https://') for i in links))
+        for name in ('USB-UART • TTL','CP2112','Makita XGT','J2534 • vehicle pass-through'):
+            self.assertIn(name,names)
+        self.assertEqual((Path(__file__).resolve().parents[1]/'docs/CHIP_GUIDE.md').read_text(encoding='utf-8'),g.markdown())
+
     def test_backup(self):
         with tempfile.TemporaryDirectory() as tmp:
             a,b=Path(tmp)/'a',Path(tmp)/'b'

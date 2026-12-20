@@ -238,6 +238,38 @@ class Flow(unittest.TestCase):
             self.assertEqual(app.ev.index,1)
             app.switch_mode(0)
 
+    def test_chip_guide_and_port_picker(self):
+        import tkinter as tk
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import ev_links
+        app=self.app
+        app.select_record('Makita XGT')
+        top=app.chip_guide()
+        def widgets(parent):
+            for child in parent.winfo_children():
+                yield child
+                yield from widgets(child)
+        text=next(w for w in widgets(top) if isinstance(w,tk.Text))
+        self.assertIn('ESP32-S3',text.get('1.0','end'))
+        search=next(w for w in widgets(top) if w.winfo_class()=='TEntry')
+        search.insert(0,'CP2102N')
+        self.assertIn('USB-UART',text.get('1.0','end'))
+        self.assertEqual(app.profile.get(),'Makita XGT')
+        top.destroy()
+        if len(app.mode_buttons)>1:
+            app.select_record('JBD / Xiaoxiang')
+            app.open_smart()
+            self.assertEqual(app.ev.fields[0].get(),ev_links.UART)
+            with patch('serial.tools.list_ports.comports',return_value=[SimpleNamespace(device='COM3')]):
+                app.ev.refresh_ports()
+                self.assertEqual(app.ev.port_box['values'],('COM3',))
+                self.assertFalse(app.ev.fields[2].get())
+                app.ev.fields[0].set(ev_links.NETWORK)
+                app.ev.refresh_ports()
+                self.assertFalse(app.ev.port_box['values'])
+            self.assertIsNone(app.ev.worker)
+
     def test_unsupported_controller_cannot_start(self):
         app = self.app
         app.profile.set("BQ20Z45")

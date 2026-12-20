@@ -109,6 +109,8 @@ def browser(parent, items, selected=None, choose=None):
         for title,key in [('Source','sources'),('Community','research')]:
             for i,url in enumerate(item[key],1):
                 ttk.Button(links,text=f'{title} {i}',command=lambda u=url:webbrowser.open(u)).pack(side='left')
+        from chip_guide_ui import show
+        ttk.Button(actions,text='Chip guide',command=lambda:current_action(lambda r:show(parent,controller_name(r)))).pack(side='left')
         ttk.Button(actions,text='Log test',command=lambda: current_action(log_test)).pack(side='right')
 
         if choose:

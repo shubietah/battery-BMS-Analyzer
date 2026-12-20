@@ -138,9 +138,9 @@ Match the serial and click-in assembly before selecting a part. Record the LCD w
 
 B 22-85 • 2251352
 
-Match the Nuron connector, latch and charger generation. For the Nuron health check, hold the battery button for more than three seconds. Wait for the final steady light. Green indicates a normal health result. Red indicates end of life. Refer other patterns to the exact manual. This check does not clear a lock.
+Match the Nuron connector, latch and charger generation. Short press for charge and faults. Rapid red flashing means locked. Contact Hilti Service. For the Nuron health check, hold the release button for more than three seconds and wait for the LED sequence to finish. Steady green means continued use is possible. Rapid yellow flashing means incomplete. Retry or contact Hilti. Steady red means below 50% remaining capacity if the tool still works, or end of life if it can no longer run. Consult Hilti for replacement. This check does not clear a lock.
 
-[Manufacturer reference 1](https://www.hilti.com/c/CLS_POWER_TOOLS_7125/CLS_BATT_CHARGERS_POWER_STATIONS_7125/r13250303?activeTab=preconfigured-kits-tabs&itemCode=2251352&salespackquantity=1+pc) · [Manufacturer reference 2](https://www.hilti.com/media-canonical/PUB_5826705_000_APC_RAW#page=18) · [Manufacturer reference 3](https://help.ontrack3.hilti.com/hc/en-us/articles/34399903098641-How-to-check-the-battery-State-of-Health-SoH-of-a-Nuron-battery) · [Manufacturer reference 4](https://www.hilti.com/medias/sys_master/documents/h88/hd6/10140728983582/Operating-Instruction-C-4-22-01-01-Operating-Instruction-PUB-5753686-000.pdf#page=20)
+[Manufacturer reference 1](https://www.hilti.com/c/CLS_POWER_TOOLS_7125/CLS_BATT_CHARGERS_POWER_STATIONS_7125/r13250303?activeTab=preconfigured-kits-tabs&itemCode=2251352&salespackquantity=1+pc) · [Manufacturer reference 2](https://www.hilti.com/media-canonical/PUB_5732920_000_APC_RAW#page=10) · [Manufacturer reference 3](https://help.ontrack3.hilti.com/hc/en-us/articles/34399903098641-How-to-check-the-battery-State-of-Health-SoH-of-a-Nuron-battery) · [Manufacturer reference 4](https://www.hilti.com/medias/sys_master/documents/h88/hd6/10140728983582/Operating-Instruction-C-4-22-01-01-Operating-Instruction-PUB-5753686-000.pdf#page=20)
 
 **Reset evidence** — Hilti documents a health check and locked state. No field reset established. 
 

@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.4.1
+# Shubietah Battery BMS Analyzer 1.4.2
 
 Stable desktop release. Hardware validation is still required for individual adapters and pack revisions.
 
@@ -10,6 +10,16 @@ Stable desktop release. Hardware validation is still required for individual ada
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
+## New in 1.4.2
+
+**Chip and adapter guide** — Open **Reference → Chips → Chip guide** or use the shortcut on Reset, BMS profiles, Workshop or EEPROM. The guide follows the selected device. Search for a chip number, pack, protocol or adapter. Changing the guide selection leaves the working controller untouched. Each entry covers supported operations, firmware, interface, wiring limits, checks, service availability and sources. Community tools and vendor listings are labeled separately. No new reset commands.
+
+**USB-UART (TTL)** — Open EV BMS Analyzer → 01 → Interface. Open Port / host to refresh the available serial ports, or type the confirmed COM or Linux tty name. Match the pack's documented electrical level and 8N1 baud rate, then select the exact protocol and group count. For supported JBD or Daly variants use page 03. A UART interface alone cannot identify the BMS. Never substitute it for RS-232, RS-485, SMBus or XGT TR.
+
+**Coverage** — 71 controller choices, three additional TI service choices, 22 EEPROM entries, 70 vendor-only listings and 10 adapter guides. Hardware capability is shown per record. The reference includes untested and offline workflows. No physical devices were tested for this release.
+
+[Read the full guide](https://github.com/shubietah/battery-BMS-Analyzer/blob/v1.4.2/docs/CHIP_GUIDE.md)
 
 ## Changes in 1.4.1
 

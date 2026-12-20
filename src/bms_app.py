@@ -1114,8 +1114,10 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
     def _tab_chips(self, nb):
         f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Chips")
-        ttk.Label(f, text="What this tool can execute vs what it hands to the maker's own tool.",
-                  foreground="#6b7280").pack(anchor="w")
+        bar=ttk.Frame(f)
+        bar.pack(fill="x")
+        ttk.Button(bar,text="Chip guide",command=self.chip_guide,style="Accent.TButton").pack(side="left")
+        ttk.Label(bar,text="Search adapters, firmware, wiring, checks and reset support.",foreground="#476078").pack(side="left",padx=10)
         cols = ("family", "key", "status")
         tv = ttk.Treeview(f, columns=cols, show="headings", height=16)
         for c, w in zip(cols, (300, 280, 220)):

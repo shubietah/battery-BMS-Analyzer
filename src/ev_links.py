@@ -7,7 +7,8 @@ JBD = "JBD / Xiaoxiang • 04"
 DALY = "Daly • 95 (host 40)"
 RTU = "Modbus RTU • FC04"
 CSV = "Workshop CSV • receive only"
-LINKS = ("RS-485", "RS-232", "USB serial", "Bluetooth Classic SPP", "Wi-Fi / Ethernet TCP")
+UART = "USB-UART (TTL)"
+LINKS = ("RS-485", "RS-232", UART, "USB serial", "Bluetooth Classic SPP", "Wi-Fi / Ethernet TCP")
 NETWORK = LINKS[-1]
 
 

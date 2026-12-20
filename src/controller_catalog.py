@@ -103,7 +103,7 @@ def adapter(name):
     if name.startswith('Makita LXT'):
         return 'Uno with ArduinoOBI firmware and LXT fixture • use OBI serial port, disconnect top adapter'
     if name == 'Makita XGT':
-        return 'No native adapter • external ESP32 XGT project only. Uno OBI is for LXT.'
+        return 'No native adapter • external ESP32-S3 Super Mini project only. Uno OBI is for LXT.'
     if name == 'Hilti Nuron':
         return 'Manual • built-in health indicator and matching Hilti charger. No CP2112 or Uno connection.'
     if name in DIRECT:

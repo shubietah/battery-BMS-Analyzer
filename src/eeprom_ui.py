@@ -28,6 +28,8 @@ class EEPROMUI:
             box.pack(side="left", padx=5)
             box.bind("<<ComboboxSelected>>", lambda _: self.ee_clear())
             self.ee_controls.append(box)
+        from chip_guide_ui import show
+        ttk.Button(bar,text="Chip guide",command=lambda:show(frame,self.ee_model.get())).pack(side="left",padx=5)
         self.ee_info = ttk.Label(frame, wraplength=780, justify="left")
         self.ee_info.pack(anchor="w", pady=6)
         actions = ttk.Frame(frame)

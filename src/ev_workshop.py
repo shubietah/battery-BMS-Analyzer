@@ -301,8 +301,12 @@ class Workshop(tk.Frame):
             label(form, name, MUTED).grid(row=i, column=0, sticky="w", pady=3, padx=(0, 8))
             var = tk.StringVar(value=default)
             self.fields.append(var)
-            field = (ttk.Combobox(form, textvariable=var, values=values, state="readonly", width=12)
-                     if values else ttk.Entry(form, textvariable=var))
+            if i == 2:
+                field = self.port_box = ttk.Combobox(form, textvariable=var, width=12, postcommand=self.refresh_ports)
+            elif values:
+                field = ttk.Combobox(form, textvariable=var, values=values, state="readonly", width=12)
+            else:
+                field = ttk.Entry(form, textvariable=var)
             field.grid(row=i, column=1, sticky="ew", pady=2)
         self.hint = label(right, "", MUTED, 9, justify="left", wraplength=420)
         self.hint.pack(fill="x", pady=7)
@@ -314,14 +318,35 @@ class Workshop(tk.Frame):
         self.read_btn = button(row, "Read snapshot", self.read, True)
         self.read_btn.pack(side="left")
         button(row, "Live data", lambda: self.show(3)).pack(side="left", padx=4)
-        button(row, "Cancel", self.cancel).pack(side="left", padx=6)
+        button(row, "Cancel", self.cancel).pack(side="left", padx=3)
+        button(row, "Guide", self.interface_guide).pack(side="left")
         self.notice = label(right, "", GOLD, 9, wraplength=390, justify="left")
         self.notice.pack(fill="x", pady=5)
+
+    def refresh_ports(self):
+        if self.fields[0].get()==links.NETWORK:
+            self.port_box.configure(values=())
+            return
+        try:
+            from serial.tools import list_ports
+            ports=sorted({p.device for p in list_ports.comports() if p.device})
+        except (ImportError,OSError):
+            ports=[]
+        self.port_box.configure(values=ports)
+        self.notice.configure(text=f"{len(ports)} serial ports. Select the confirmed adapter or enter the port manually.")
+
+    def interface_guide(self):
+        from chip_guide_ui import show
+        name=self.fields[0].get()
+        target={links.UART:"USB-UART • TTL","RS-232":"RS-232","RS-485":"RS-485","USB serial":"USB-UART • TTL"}
+        show(self,target.get(name,"Bluetooth / TCP"))
 
     def hints(self, *_):
         network = self.fields[0].get() == links.NETWORK
         protocol = self.fields[1].get()
         tip = "Use a trusted transparent TCP bridge." if network else "Confirm isolated adapter, pinout and signal levels. Serial uses 8N1."
+        if self.fields[0].get()==links.UART:
+            tip="Isolated UART • confirm TTL level and TX/RX, leave VCC disconnected. 8N1. Open Port / host for devices."
         self.hint.configure(text=tip + " " + {
             links.CSV: "Receive a blank-line terminated Workshop CSV. No group count needed.",
             links.RTU: "FC04, unsigned mV per register, zero-based offset. Not Modbus TCP.",

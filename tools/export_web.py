@@ -18,6 +18,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
 import bms_core  # noqa: E402
+import chip_guide
 import bms_obi  # noqa: E402
 import dyson_service  # noqa: E402
 
@@ -55,6 +56,7 @@ def export():
         packs = json.load(f)
     return {
         "tool_packs": packs,
+        "guide": chip_guide.web_data(),
         "app": "Shubietah Battery BMS Analyzer", "version": version, "repo": REPO, "download": REPO + "/releases",
         "service": service_rows(),
         "makita": {"name": "Makita LXT (ArduinoOBI adapter)",
@@ -82,5 +84,8 @@ def as_js(data):
 
 
 if __name__ == "__main__":
+    if "--guide" in sys.argv:
+        sys.stdout.buffer.write(chip_guide.markdown().encode("utf-8"))
+        sys.exit(0)
     d = export()
     print(as_js(d) if "--js" in sys.argv else json.dumps(d, indent=1, sort_keys=True))

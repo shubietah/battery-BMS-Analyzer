@@ -57,6 +57,10 @@ class ProfileUI:
         if self.profile.get() in (*p.SPECIAL, p.MAKITA, *cat.INDEX):
             self.go(self.reset_page)
 
+    def chip_guide(self):
+        from chip_guide_ui import show
+        return show(self.root,self.profile.get())
+
     def open_catalog(self):
         from workshop14 import open_workshop
         return open_workshop(self.root, self.profile.get(), self.select_record)
@@ -101,7 +105,7 @@ class ProfileUI:
             return
         self.ev.kind.set('Other smart pack')
         self.ev.vehicle.set(model)
-        self.ev.fields[0].set("RS-485" if model=="JK PB" else "USB serial")
+        self.ev.fields[0].set("RS-485" if model=="JK PB" else ev_links.UART if model in cat.DIRECT else "USB serial")
         self.ev.fields[1].set(dict(zip(cat.DIRECT, (ev_links.JBD, ev_links.DALY, pack_status.JK))).get(model,ev_links.CSV))
         for variable in self.ev.fields[2:]:
             variable.set('')
@@ -133,6 +137,7 @@ class ProfileUI:
         top = ttk.Frame(tab)
         top.pack(fill="x")
         ttk.Label(top, textvariable=self.profile).pack(side="left")
+        ttk.Button(top, text="Chip guide", command=self.chip_guide).pack(side="left", padx=8)
         ttk.Button(top, text="Clear comparison", command=self.clear_profile).pack(side="right")
         ttk.Button(top, text="Save report", command=self.save_profile).pack(side="right")
         self.profile_note = ttk.Label(tab, wraplength=785, justify="left")
@@ -247,8 +252,11 @@ class ProfileUI:
             else:
                 scope = "Experimental fault diagnostics. Device restart unavailable."
             ttk.Label(panel, text=model + " • " + scope, wraplength=770).pack(anchor="w")
-            ttk.Label(panel, text="Adapter  •  " + cat.adapter(model), foreground="#006c67",
-                      wraplength=750).pack(anchor="w")
+            route=ttk.Frame(panel)
+            route.pack(fill="x")
+            ttk.Button(route,text="Chip guide",command=self.chip_guide).pack(side="right",padx=4)
+            ttk.Label(route, text="Adapter  •  " + cat.adapter(model), foreground="#006c67",
+                      wraplength=575).pack(anchor="w")
 
             def row():
                 frame = ttk.Frame(panel)
