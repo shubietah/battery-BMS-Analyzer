@@ -263,9 +263,12 @@ class Workshop(tk.Frame):
     def identify(self):
         page = self.pages[1]
         left = box(page, padx=14, pady=10)
-        left.pack(side="left", fill="both", expand=True, padx=(0, 9))
+        page.rowconfigure(0, weight=1)
+        page.columnconfigure(0, weight=1, uniform="identify")
+        page.columnconfigure(1, weight=1, uniform="identify")
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 9))
         right = box(page, padx=14, pady=10)
-        right.pack(side="right", fill="both", expand=True)
+        right.grid(row=0, column=1, sticky="nsew")
         label(left, "Vehicle or pack", WHITE, 14).pack(fill="x")
         label(left, "Application  /  choose independently of model year", MUTED).pack(fill="x", pady=(8, 3))
         ttk.Combobox(left, textvariable=self.kind, values=CATEGORIES, state="readonly").pack(fill="x")
@@ -288,7 +291,7 @@ class Workshop(tk.Frame):
             button(row, title, fn).pack(side="left", padx=2)
         form = box(right)
         form.pack(fill="x")
-        form.columnconfigure(1, weight=1)
+        form.columnconfigure(1, weight=1, minsize=90)
         self.fields = []
         for i, (name, default, values) in enumerate((
             ("Interface", links.LINKS[0], links.LINKS),
@@ -298,7 +301,7 @@ class Workshop(tk.Frame):
             label(form, name, MUTED).grid(row=i, column=0, sticky="w", pady=3, padx=(0, 8))
             var = tk.StringVar(value=default)
             self.fields.append(var)
-            field = (ttk.Combobox(form, textvariable=var, values=values, state="readonly", width=30)
+            field = (ttk.Combobox(form, textvariable=var, values=values, state="readonly", width=12)
                      if values else ttk.Entry(form, textvariable=var))
             field.grid(row=i, column=1, sticky="ew", pady=2)
         self.hint = label(right, "", MUTED, 9, justify="left", wraplength=420)

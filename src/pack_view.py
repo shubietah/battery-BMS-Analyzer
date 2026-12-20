@@ -135,7 +135,7 @@ class PackView:
         self.reg_toggle()
 
     def offline_profile(self):
-        return self.profile.get() in (profiles.MAKITA,profiles.CUSTOM,*profiles.OFFLINE)
+        return self.profile.get() in (profiles.MAKITA,profiles.CUSTOM,*profiles.OFFLINE,*profiles.SPECIAL)
 
     def do_read(self):
         if self.offline_profile():

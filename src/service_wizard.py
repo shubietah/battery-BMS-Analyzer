@@ -133,6 +133,9 @@ class ServiceWizard:
     def wz_show(self, at):
         if self.wz_running or at < 0:
             return
+        if getattr(self, "_wz_auth_trace", None):
+            self.accepted.trace_remove("write", self._wz_auth_trace)
+            self._wz_auth_trace = None
         self.wz_at = at
         for i, lab in enumerate(self.wz_steps):
             lab.config(bg=GOOD if i < at else AMBER if i == at else TODO,
@@ -170,6 +173,19 @@ class ServiceWizard:
 
     # ---- step 1: identify ----
     def _wz_identify(self):
+        model = self.profile.get()
+        if model in p.SPECIAL:
+            box = self._wz_box(model)
+            self._wz_line(box, p.catalog.status(model))
+            if model == p.catalog.DYSON:
+                self.wz["chip"] = "dyson"
+                for line in DYSON_HOWTO:
+                    self._wz_line(box, line)
+                return self._wz_ready(True)
+            self.wz["chip"] = None
+            self._wz_line(box, p.catalog.details(model))
+            ttk.Button(box, text="Open Reset & checks", command=lambda:self.go(self.reset_page)).pack(anchor="w")
+            return self._wz_ready(False, "No hardware service for this profile")
         dbox = self._wz_box("Dyson V6 / V7 / V8 pack?")
         is_dy = tk.BooleanVar(value=self.wz.get("chip") == "dyson")
 
@@ -429,11 +445,10 @@ class ServiceWizard:
         return self.adapter, None
 
     def _wz_start(self):
-        try:
-            self.accepted.trace_remove("write", self._wz_auth_trace)
-        except (tk.TclError, AttributeError):
-            pass
-        chip = self.wz["chip"]
+        chip = self.wz.get("chip")
+        if not chip or (self.profile.get() in p.SPECIAL and
+                        (self.profile.get() != p.catalog.DYSON or chip != "dyson")):
+            return self.wz_reset()
         if not self.accepted.get():
             return
         if chip not in ("makita", "dyson") and not self._need_adapter():

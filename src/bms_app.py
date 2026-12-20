@@ -11,6 +11,7 @@ Safety rules (enforced in bms_core / bms_service): writes only to ManufacturerAc
 command values only; the key store starts empty and is the user's own; charge/discharge is monitor+log only.
 """
 import csv
+from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
 import os
 import sys
@@ -136,10 +137,10 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         self.status = ttk.Label(top, text="not connected", foreground="#b45309")
         self.status.pack(side="left", padx=10)
 
-        self.status.configure(width=32,anchor="w")
+        self.status.configure(width=22,anchor="w")
 
         self._controller_bar()
-        ttk.Checkbutton(self.controller.master, variable=self.accepted, text="Authorised for this pack").pack(side="right")
+        ttk.Checkbutton(top, variable=self.accepted, text="Authorised for this pack").pack(side="right")
         self._pack_chips(self.controller.master)
         nav = self.nav = SideNav(self.root)
         self.main_nb = nav
@@ -202,8 +203,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
             ttk.Button(self.legacy_tools, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
         from laptop_battery import open_reader
-        from workshop14 import open_workshop
-        ttk.Button(self.legacy_tools, text="Workshop", command=lambda: open_workshop(self.root)).pack(side="right", padx=2)
+        ttk.Button(self.legacy_tools, text="Workshop", command=self.open_catalog).pack(side="right", padx=2)
         ttk.Button(self.legacy_tools, text="Laptop battery", command=lambda: open_reader(self.root)).pack(side="right", padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
@@ -249,6 +249,9 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         return self._adapter_cb.get().split(" — ")[0]
 
     def connect(self):
+        if self.profile.get() in profiles.SPECIAL:
+            self.go(self.reset_page)
+            return messagebox.showinfo("Controller", "This selection uses its own workflow. See Reset for available checks. The top adapter is for SBS packs.")
         if self.board_busy or self.reg_busy:
             return messagebox.showinfo(APP, "Finish adapter operations first.")
         if self.adapter:
@@ -299,12 +302,16 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         self.last_report = None
         self.adapter = None
         self.refresh_actions()
+        if self.profile.get() in profiles.SPECIAL or self.profile.get() in profiles.catalog.INDEX:
+            self.show_record()
         self.status.config(text="not connected", foreground="#b45309")
 
     def _reader_active(self):
         return getattr(self,"reg_busy",False) or self.reg_cont.get()
 
     def _need_adapter(self, polling=False):
+        if hasattr(self, "profile") and self.profile.get() in profiles.SPECIAL:
+            return False
         if not polling and self._reader_active():
             messagebox.showinfo(APP,"Stop the battery reader before starting another operation.")
             return False
@@ -1626,6 +1633,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
             return
         self.sc_stop_ev.clear()
         self.sc_running = True
+        self.family.config(state="disabled")
         self.controller.config(state="disabled")
         self.sc_log.delete("1.0", "end")
         def work():
@@ -1636,7 +1644,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
                 self._sc_say("-- ended: %s --" % e)
             finally:
                 self.sc_running = False
-                self._post(lambda: self.controller.config(state="readonly"))
+                self._post(lambda: [w.config(state="readonly") for w in (self.family,self.controller)])
         threading.Thread(target=work, daemon=True).start()
 
     # ---- Reset ----
@@ -1645,7 +1653,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Work
         nb.add(f, text="Reset")
         self.reset_actions = ttk.Frame(f)
         self.reset_actions.pack(fill="x")
-        self.reset_txt = tk.Text(f, wrap="word", height=16)
+        self.reset_txt = ScrolledText(f, wrap="word", padx=12, pady=10, height=16, font=("TkDefaultFont",10))
         self.reset_txt.pack(fill="both", expand=True)
 
     def clear_faults(self):

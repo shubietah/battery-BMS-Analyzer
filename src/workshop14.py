@@ -1,50 +1,17 @@
 """Offline workshop records, binary comparisons and pack trends."""
 from datetime import datetime
 import hashlib
-import json
 from pathlib import Path
 import statistics
-import sys
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from tkinter.scrolledtext import ScrolledText
 import webbrowser
 
-import bms_core
+from controller_catalog import catalog, records, controller_name, adapter
 import ev_data
 
-DATA = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1])) / 'data'
 HISTORY = Path.home() / 'Documents' / 'Shubietah BMS jobs' / 'Workshop'
-
-
-def catalog():
-    return json.loads((DATA/'tool_packs.json').read_text(encoding='utf-8'))
-
-
-def records():
-    records = []
-    for family, description, path in bms_core.SVC_UNDOC:
-        if family.startswith("TI "):
-            import re
-            urls = []
-            for doc in re.findall(r'SLUU[A-Z0-9]+', description):
-                if doc in ('SLUU264A','SLUU265A','SLUU313A','SLUU276'):
-                    typ = 'er'
-                else:
-                    typ = 'ug'
-                urls.append(f'https://www.ti.com/lit/{typ}/{doc.lower()}/{doc.lower()}.pdf')
-            records.append(dict(family=family, model=description, connection=path,
-                diagnosis='Match the controller, firmware, pack ID and OEM permission. Preserve original flags and verify protection independently.',
-                reset='Manufacturer reference only • untested on this revision. '+description,
-                sources=urls, research=[]))
-    for name, route in [('JBD / Xiaoxiang','JBD 03/04'),('Daly','A5 host 40'),('JK PB','Modbus RTU'),
-                        ('ANT','Vendor export'),('Seplos','Vendor export'),('PACE','Vendor export'),
-                        ('Generic BMS','Workshop CSV or verified FC04 voltage map')]:
-        records.append(dict(family=name, model=route, connection='Confirm protocol, adapter level and board revision.',
-            diagnosis='Use EV BMS Analyzer → 01 for measured data. Convert vendor exports to the documented CSV format first.',
-            reset='No verified pack-specific recovery. A restart, capacity reset and protection clear serve different purposes.',
-            sources=[], research=[]))
-    return records
 
 
 def trend(before, after, hours):
@@ -101,7 +68,7 @@ def display(view, value):
     view.configure(state='disabled')
 
 
-def browser(parent, items):
+def browser(parent, items, selected=None, choose=None):
     search = tk.StringVar(parent)
     ttk.Label(parent, text='Search family, part number or charger').pack(anchor='w')
     ttk.Entry(parent, textvariable=search).pack(fill='x',pady=6)
@@ -116,6 +83,8 @@ def browser(parent, items):
                          exportselection=False,yscrollcommand=scroll.set)
     scroll.configure(command=listing.yview)
     listing.pack(fill='both',expand=True)
+    actions = ttk.Frame(right)
+    actions.pack(side='bottom',fill='x',pady=3)
     links = ttk.Frame(right)
     links.pack(side='bottom',fill='x')
     info = ScrolledText(right,wrap='word',width=54,height=14,padx=14,pady=12,bd=0,
@@ -123,19 +92,27 @@ def browser(parent, items):
     info.pack(fill='both',expand=True)
     visible = []
 
+    def current_action(callback):
+        index = listing.curselection()
+        if index:
+            callback(visible[index[0]])
+
     def select(*_):
-        for w in links.winfo_children():
+        for w in links.winfo_children()+actions.winfo_children():
             w.destroy()
         if not listing.curselection():
             return display(info,'No matching record')
         item = visible[listing.curselection()[0]]
-        display(info, item['family']+'    /    '+item['model']+'\n\nINTERFACE\n'+item['connection']+
+        display(info, item['family']+'    /    '+item['model']+'\n\nADAPTER\n'+adapter(controller_name(item))+'\n\nINTERFACE\n'+item['connection']+
                 '\n\nDIAGNOSIS\n'+item['diagnosis']+'\n\nRESET EVIDENCE   •   REFERENCE ONLY\n'+item['reset']+
                 '\n\nNo verified terminal map or service write is supplied by this record. Stop if damaged or overheating.')
         for title,key in [('Source','sources'),('Community','research')]:
             for i,url in enumerate(item[key],1):
                 ttk.Button(links,text=f'{title} {i}',command=lambda u=url:webbrowser.open(u)).pack(side='left')
-        ttk.Button(links,text='Log test',command=lambda: log_test(item)).pack(side='right')
+        ttk.Button(actions,text='Log test',command=lambda: current_action(log_test)).pack(side='right')
+
+        if choose:
+            ttk.Button(actions, text='Open Reset', command=lambda:current_action(lambda row: choose(controller_name(row)))).pack(side='right')
 
     def log_test(item):
         result = simpledialog.askstring('Test record', 'Pack ID, board, firmware, method, before/after flags and result', parent=parent)
@@ -150,7 +127,9 @@ def browser(parent, items):
                 visible.append(item)
                 listing.insert('end',item['family'])
         if visible:
-            listing.selection_set(0)
+            index = next((i for i,x in enumerate(visible) if controller_name(x)==selected),0)
+            listing.selection_set(index)
+            listing.see(index)
         select()
 
     listing.bind('<<ListboxSelect>>',select)
@@ -169,7 +148,7 @@ def save_log(parent,text):
         messagebox.showerror('Save failed',str(exc),parent=parent)
 
 
-def open_workshop(root):
+def open_workshop(root, selected=None, choose=None):
     win = tk.Toplevel(root)
     win.title('Battery workshop')
     win.geometry(f'{min(980,win.winfo_screenwidth()-50)}x{min(600,win.winfo_screenheight()-90)}')
@@ -182,8 +161,14 @@ def open_workshop(root):
         frame=ttk.Frame(tabs,padding=10)
         tabs.add(frame,text=name)
         return frame
-    browser(page('Tool batteries'),catalog())
-    browser(page('BMS & reset references'),records())
+    def route(name):
+        if choose(name):
+            win.destroy()
+    for title,items in [('Tool batteries',catalog()),('BMS & reset references',records())]:
+        tab=page(title)
+        browser(tab,items,selected,route if choose else None)
+        if any(controller_name(x)==selected for x in items):
+            tabs.select(tab)
     bench=page('Advanced diagnostics')
     bar=ttk.Frame(bench)
     bar.pack(fill='x')

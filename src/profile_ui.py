@@ -9,6 +9,7 @@ import threading
 import bms_adapters as adapters
 import bms_diagnostics as diag
 import bms_profiles as p
+import controller_catalog as cat
 import bms_obi as obi
 import bms_service as svc
 import hw_firmware as hw
@@ -33,10 +34,93 @@ class ProfileUI:
         top = ttk.Frame(self.root, padding=(6, 0))
         top.pack(fill="x")
         ttk.Label(top, text="Controller").pack(side="left")
+        self.family = ttk.Combobox(top, state="readonly", width=13, values=("All families", *p.GROUPS))
+        self.family.current(0)
+        self.family.pack(side="left", padx=(5,0))
+        self.family.bind("<<ComboboxSelected>>", self.filter_controllers)
         self.controller = ttk.Combobox(top, textvariable=self.profile, state="readonly", width=34, values=p.CHOICES)
         self.controller.pack(side="left", padx=6)
+        self.controller.bind("<<ComboboxSelected>>", lambda _: self.go(self.reset_page)
+                             if self.profile.get() in (*p.SPECIAL, *cat.INDEX, p.MAKITA) else None)
         self.identify_btn = ttk.Button(top, text="Identify SBS device", command=self.identify_profile)
         self.identify_btn.pack(side="left")
+
+    def filter_controllers(self, event=None):
+        names = p.GROUPS.get(self.family.get(), p.CHOICES)
+        if self.controller_busy():
+            self.family.current(0)
+            self.controller.configure(values=p.CHOICES)
+            return
+        self.controller.configure(values=names)
+        if self.profile.get() not in names:
+            self.profile.set(names[0])
+        if self.profile.get() in (*p.SPECIAL, p.MAKITA, *cat.INDEX):
+            self.go(self.reset_page)
+
+    def open_catalog(self):
+        from workshop14 import open_workshop
+        return open_workshop(self.root, self.profile.get(), self.select_record)
+
+    def select_record(self, name):
+        if self.ev is not None and self.ev.winfo_manager():
+            self.switch_mode(0)
+            if self.ev.winfo_manager():
+                return False
+        if self.controller_busy() or str(self.controller['state']) == 'disabled':
+            messagebox.showinfo("Controller", "Finish the active operation before changing controllers.")
+            return False
+        group = next(key for key, names in p.GROUPS.items() if name in names)
+        self.family.set(group)
+        self.controller.configure(values=p.GROUPS[group])
+        self.profile.set(name)
+        self.go(self.reset_page)
+        return True
+
+    def controller_busy(self):
+        return (self.board_busy or self.wz_running or self.monitoring or self.sc_running or self._reader_active()
+                or getattr(getattr(self, 'scpi_test', None),'running',False)
+                or getattr(getattr(self, 'ac', None),'state','')=='running'
+                or getattr(getattr(self,'wake',None),'running',False))
+
+    def show_record(self):
+        self.profile_output(cat.details(self.profile.get()))
+
+    def simulate_record(self, fault_present):
+        self.profile_output(cat.rehearsal(self.profile.get(), fault_present))
+
+    def open_smart(self):
+        import ev_links
+        import pack_status
+        model = self.profile.get()
+        if len(self.mode_buttons) < 2:
+            return messagebox.showinfo("EV Workshop", "EV Workshop is disabled in this session.")
+        if self.adapter is not None:
+            return messagebox.showinfo('Smart BMS','Disconnect the top SBS adapter before switching interfaces.')
+        self.switch_mode(1)
+        if not self.ev or not self.ev.winfo_manager() or not self.ev.clear():
+            return
+        self.ev.kind.set('Other smart pack')
+        self.ev.vehicle.set(model)
+        self.ev.fields[0].set("RS-485" if model=="JK PB" else "USB serial")
+        self.ev.fields[1].set(dict(zip(cat.DIRECT, (ev_links.JBD, ev_links.DALY, pack_status.JK))).get(model,ev_links.CSV))
+        for variable in self.ev.fields[2:]:
+            variable.set('')
+        self.ev.show(1)
+
+    def record_buttons(self, add):
+        from laptop_battery import open_reader
+        model = self.profile.get()
+        if model == cat.LAPTOP:
+            add("Read laptop battery", lambda:open_reader(self.root))
+        elif model == cat.DYSON:
+            add("PICkit file service…", self.open_wizard)
+        else:
+            if model in cat.SMART:
+                add("Smart BMS setup", self.open_smart)
+            add("Workshop & log", self.open_catalog)
+            add("Simulate • fault persists", lambda:self.simulate_record(True))
+            add("Simulate • no flag", lambda:self.simulate_record(False))
+        add("Show evidence", self.show_record)
 
     def show_profiles(self):
         self.main_nb.select(self.info_nb)
@@ -60,6 +144,18 @@ class ProfileUI:
 
     def profile_changed(self):
         model = self.profile.get()
+        previous = getattr(self, '_selected_profile', None)
+        if previous and self.controller_busy():
+            self.profile.set(previous)
+            self.family.current(0)
+            self.controller.configure(values=p.CHOICES)
+            messagebox.showinfo("Controller", "Stop active operations before changing controllers.")
+            return
+        self._selected_profile = model
+        if model not in p.GROUPS.get(self.family.get(), p.CHOICES):
+            self.family.current(0)
+            self.controller.configure(values=p.CHOICES)
+        self.wz_reset()
         self.clear_pack_chips()
         self.reset_txt.config(state="normal")
         self.fw_target.set("Makita OBI" if model == p.MAKITA else "SMBus bridge")
@@ -70,7 +166,7 @@ class ProfileUI:
         for entry in (self.e_unseal, self.e_full, self.e_packid):
             entry.delete(0, "end")
         self.reset_sample()
-        self.identify_btn.config(state="disabled" if model in (p.CUSTOM, p.MAKITA, *p.OFFLINE) else "normal")
+        self.identify_btn.config(state="disabled" if model in (p.CUSTOM, p.MAKITA, *p.OFFLINE, *p.SPECIAL) else "normal")
         self.legacy_service.pack_forget()
         self.alt_service.pack_forget()
         panel = self.legacy_service if model == p.DEFAULT else self.alt_service
@@ -85,6 +181,10 @@ class ProfileUI:
 
         if model == p.DEFAULT:
             note = "Use Device Control for existing BQ40Z50 credentials and Reset for the R4 decoder. For other packs select the exact controller here first."
+        elif model in p.SPECIAL:
+            note = cat.status(model)
+            self.record_buttons(button)
+            self.show_record()
         elif model == p.MAKITA:
             note = ("Use an OBI LXT fixture, not SMBus. Disconnect the top adapter. In Tools → Hardware firmware choose "
                     "Makita OBI, then select the matching serial port here. Standard LXT only. No XGT or F0513.")
@@ -116,8 +216,11 @@ class ProfileUI:
                 button("Cell replacement service…", self.open_wizard)
                 note += "Cell replacement service: unseal, PF clear, reseal and test (TI manual " + p.PROFILES[model].split()[0] + "). "
             else:
-                note += "No live PF clear for this controller: no documented procedure."
-        self.profile_note.config(text=note)
+                note += "Hardware PF clear unavailable for this profile."
+        if model in cat.INDEX and model not in p.SPECIAL:
+            button("Reset evidence", self.show_record)
+            self.show_record()
+        self.profile_note.config(text=cat.adapter(model)+"\n"+note)
 
     def refresh_actions(self):
         model = self.profile.get()
@@ -129,6 +232,8 @@ class ProfileUI:
                 continue
             if model == p.DEFAULT:
                 scope = "Verify R4 before reading faults. Cell replacement service is on the Service tab."
+            elif model in p.SPECIAL:
+                scope = cat.status(model)
             elif model == p.MAKITA:
                 scope = "OBI telemetry, plus Clear errors after a cell swap in BMS profiles."
             elif model == p.CUSTOM:
@@ -142,8 +247,8 @@ class ProfileUI:
             else:
                 scope = "Experimental fault diagnostics. Device restart unavailable."
             ttk.Label(panel, text=model + " • " + scope, wraplength=770).pack(anchor="w")
-            ttk.Label(panel, text="Disconnect between packs. For permanent failure recovery follow the pack manufacturer's procedure.",
-                      wraplength=770).pack(anchor="w")
+            ttk.Label(panel, text="Adapter  •  " + cat.adapter(model), foreground="#006c67",
+                      wraplength=750).pack(anchor="w")
 
             def row():
                 frame = ttk.Frame(panel)
@@ -156,6 +261,7 @@ class ProfileUI:
 
             bar = row()
             if model == p.DEFAULT:
+                add("Cell replacement…", self.open_wizard)
                 add("Read R4 faults", self.read_faults)
                 add("Save fault report…", self.save_faults)
                 add("Clear comparison", self.clear_faults)
@@ -165,6 +271,16 @@ class ProfileUI:
                     if sim or action == "reset":   # simulate buttons exist only on the simulated pack
                         add(label, lambda a=action: self.do_action(a, self.reset_txt))
                 continue
+            if model in p.SPECIAL:
+                self.record_buttons(add)
+                bar = row()
+                add("Save report…", self.save_profile)
+                continue
+            if model in SERVICE_CHIP or model == p.MAKITA:
+                add("Cell replacement…", self.open_wizard)
+            if model in cat.INDEX:
+                self.record_buttons(add)
+                bar = row()
             if model == p.MAKITA:
                 add("OBI port and read…", self.show_profiles)
                 add("Demo", self.obi_demo)
@@ -369,6 +485,8 @@ class ProfileUI:
                 self.profile_output("No cell result. " + str(exc))
 
     def profile_ready(self, polling=False):
+        if self.profile.get() in p.SPECIAL:
+            return False
         if not self._need_adapter(polling=polling):
             return False
         if (self.sc_running or self.monitoring or (self.reg_cont.get() and not polling) or self.board_busy
@@ -379,8 +497,10 @@ class ProfileUI:
         return True
 
     def identify_profile(self):
-        if self.profile.get() in (p.MAKITA, p.CUSTOM, *p.OFFLINE):
+        if self.profile.get() in (p.MAKITA, p.CUSTOM, *p.OFFLINE, *p.SPECIAL):
             return messagebox.showinfo("Identification", "This profile does not use the SBS reader.")
+        if self.adapter and not isinstance(self.adapter, adapters.SimAdapter) and self._kind() in ("cp2112","usbiss"):
+            return messagebox.showinfo("DeviceName", "Use the Uno SMBus bridge for variable-length DeviceName. Select a verified controller manually for word reads.")
         if not self.profile_ready() or not messagebox.askyesno("SBS", "Read DeviceName on a confirmed SBS 0x0B pack?"):
             return
         try:

@@ -171,6 +171,73 @@ class Flow(unittest.TestCase):
         app.profile.set("BQ4050")
         self.assertFalse(app.accepted.get())
 
+    def test_catalog_routing_and_simulations(self):
+        import controller_catalog as cat
+        import bms_profiles as profiles
+        app=self.app
+        app.connect()
+        for name in cat.INDEX:
+            with self.subTest(model=name):
+                self.assertTrue(app.select_record(name))
+                self.assertEqual(app.controller.get(), name)
+                self.assertIs(app.nav.shown,app.reset_page)
+                self.assertIn('RESET EVIDENCE',app.reset_txt.get('1.0','end'))
+                if name in profiles.SPECIAL:
+                    self.assertTrue(app.offline_profile())
+                    self.assertFalse(app._need_adapter())
+                    self.assertIsNone(app.wz.get('chip'))
+                    self.assertEqual(str(app.wz_next['state']),'disabled')
+                for fault,expected in [(True,'STOP'),(False,'HOLD')]:
+                    app.simulate_record(fault)
+                    self.assertIn(expected,app.reset_txt.get('1.0','end'))
+        self.assertFalse(app.adapter.writes)
+
+    def test_selector_and_workshop(self):
+        import controller_catalog as cat
+        import bms_profiles as profiles
+        app=self.app
+        app.family.set('Dyson')
+        app.filter_controllers()
+        self.assertEqual(app.wz['chip'],'dyson')
+        app.profile.set('Dyson V11 screw-in')
+        self.assertIsNone(app.wz['chip'])
+        self.assertFalse(app.profile_ready())
+        app.family.set('Power tools')
+        app.filter_controllers()
+        self.assertEqual(app.wz['chip'],'makita')
+        app.profile.set('Makita XGT')
+        self.assertIsNone(app.wz['chip'])
+        app.select_record('Hilti Nuron')
+        dialog=app.open_catalog()
+        self.root.update_idletasks()
+        def widgets(parent):
+            for child in parent.winfo_children():
+                yield child
+                yield from widgets(child)
+        controls=list(widgets(dialog))
+        listing=next(w for w in controls if w.winfo_class()=='Listbox')
+        self.assertEqual(listing.get(listing.curselection()[0]),'Hilti Nuron')
+        listing.selection_clear(0,'end')
+        listing.selection_set(0)
+        listing.event_generate('<<ListboxSelect>>')
+        self.root.update_idletasks()
+        next(w for w in widgets(dialog) if w.winfo_class()=='TButton' and w['text']=='Open Reset').invoke()
+        self.assertEqual(app.profile.get(),'Milwaukee M18')
+        self.assertIs(app.nav.shown,app.reset_page)
+
+    def test_smart_setup_does_not_connect(self):
+        import ev_links, pack_status
+        app=self.app
+        if len(app.mode_buttons)<2:
+            self.skipTest('EV disabled')
+        for name,protocol in [('Daly',ev_links.DALY),('JK PB',pack_status.JK),('JBD / Xiaoxiang',ev_links.JBD),('PACE',ev_links.CSV)]:
+            app.select_record(name)
+            app.open_smart()
+            self.assertEqual(app.ev.fields[1].get(),protocol)
+            self.assertIsNone(app.ev.worker)
+            self.assertEqual(app.ev.index,1)
+            app.switch_mode(0)
+
     def test_unsupported_controller_cannot_start(self):
         app = self.app
         app.profile.set("BQ20Z45")

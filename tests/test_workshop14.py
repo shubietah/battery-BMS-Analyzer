@@ -58,6 +58,18 @@ class WorkshopTests(unittest.TestCase):
         self.assertEqual(ai.can_row(struct.pack("=IB3x8s",0x80000123,2,b"AB")), "EXT  123   41 42")
         self.assertIsNone(ai.can_row(struct.pack("=IB3x8s",0x40000123,0,b"")))
 
+    def test_all_controllers_have_a_route(self):
+        import controller_catalog as cat
+        import bms_profiles as p
+        self.assertEqual(len(p.CHOICES),len(set(p.CHOICES)))
+        self.assertTrue(set(cat.INDEX) <= set(p.CHOICES))
+        for name in p.CHOICES:
+            self.assertNotEqual(cat.adapter(name),'No supported adapter for this profile',name)
+        self.assertIn('Uno',cat.adapter('BQ3060'))
+        self.assertIn('ArduinoOBI',cat.adapter(p.MAKITA))
+        self.assertIn('PICkit',cat.adapter(cat.DYSON))
+        self.assertIn('no supported',cat.adapter('Dyson V11 screw-in'))
+
     def test_backup(self):
         with tempfile.TemporaryDirectory() as tmp:
             a,b=Path(tmp)/'a',Path(tmp)/'b'
