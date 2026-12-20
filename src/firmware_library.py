@@ -3,13 +3,14 @@ import hashlib
 import json
 import os
 import sqlite3
+import sys
 import io
 import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parents[1]
 CATALOG = json.loads((ROOT/'data'/'firmware_sources.json').read_text(encoding='utf8'))
 CAP = 32 * 1024 * 1024
 FIELDS = ('model','chip','board','chemistry','series','version')

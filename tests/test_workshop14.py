@@ -153,6 +153,15 @@ class FirmwareTests(unittest.TestCase):
         self.file.write_bytes(bytes(range(16)))
         self.meta=dict(kind='Original backup',model='Demo',chip='DemoChip',series='4',board='A',chemistry='LFP',version='1',source='Job')
 
+    def test_single_file_data_path(self):
+        from unittest.mock import patch
+        import runpy
+        (self.root/'data').mkdir()
+        (self.root/'data'/'firmware_sources.json').write_text('[{"model":"frozen fixture"}]')
+        with patch.object(sys,'frozen',True,create=True),patch.object(sys,'_MEIPASS',str(self.root),create=True):
+            frozen=runpy.run_path(self.fw.__file__)
+        self.assertEqual(frozen['CATALOG'],[{'model':'frozen fixture'}])
+
     def test_identity_history_and_private_backup(self):
         file2=self.root/'second.bin'
         file2.write_bytes(self.file.read_bytes())
