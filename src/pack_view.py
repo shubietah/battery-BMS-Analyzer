@@ -129,13 +129,16 @@ class PackView:
         self.go(self.laptop_page)
 
     def toggle_live(self):
+        """Find battery: search until the pack answers, beep once, read every register, stop."""
         if not self.reg_cont.get() and self.offline_profile():
             return self.show_profiles()
+        if not self.reg_cont.get():
+            self.find_once = True
         self.reg_cont.set(not self.reg_cont.get())
         self.reg_toggle()
 
     def offline_profile(self):
-        return self.profile.get() in (profiles.MAKITA,profiles.CUSTOM,*profiles.OFFLINE,*profiles.SPECIAL)
+        return self.profile.get() in (*profiles.NO_SBS,*profiles.OFFLINE)
 
     def do_read(self):
         if self.offline_profile():

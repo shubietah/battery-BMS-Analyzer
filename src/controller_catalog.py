@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sys
 import bms_core
+import bms_dyson
 
 DATA = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1])) / 'data'
 
@@ -49,7 +50,8 @@ TOOLS = catalog()
 REFERENCES = records()
 INDEX = {controller_name(item):item for item in TOOLS + REFERENCES}
 SMART = tuple(r['family'] for r in REFERENCES if not r['family'].startswith('TI '))
-DYSON = 'Dyson V6 / V7 / V8 • PICkit'
+DYSON = bms_dyson.PIC          # 'Dyson V6 / V7 / V8 • PICkit'
+DYSON_LINE = bms_dyson.LINE    # V11 / V15 listen-only data line read
 LAPTOP = 'Internal laptop battery'
 DIRECT = ('JBD / Xiaoxiang', 'Daly', 'JK PB')
 
@@ -57,6 +59,8 @@ DIRECT = ('JBD / Xiaoxiang', 'Daly', 'JK PB')
 def status(name):
     if name == DYSON:
         return 'File service • PICkit and stock PIC16LF1847 + ISL94208 only'
+    if name == DYSON_LINE:
+        return 'Live read • listen-only data line: charge, runtime, charger, trigger. No writes'
     if name == LAPTOP:
         return 'Windows / Linux • read system battery without an adapter'
     if name in DIRECT:
@@ -71,6 +75,9 @@ def status(name):
 def details(name):
     if name == DYSON:
         return 'Use the file wizard with a verified PICkit EEPROM read. Excludes V10 and newer packs.'
+    if name == DYSON_LINE:
+        return ('Select the USB-serial port above and press Read Dyson. The app only listens on the pack data line '
+                '(115200 8N1) and decodes the pack data reply. Fit the pack to the vacuum, then pull the trigger or dock it.')
     if name == LAPTOP:
         return 'Reads OS telemetry and exports JSON. Firmware and reset access are unavailable.'
     item = INDEX[name]
@@ -100,6 +107,8 @@ def adapter(name):
         return 'No adapter • Windows CIM / Linux power_supply'
     if name == DYSON:
         return 'PICkit 3/4 • external EEPROM file workflow only'
+    if name == DYSON_LINE:
+        return '3.3 V USB-serial adapter • RX through 1 kΩ to the pack data pin, GND to pack negative, TX not connected'
     if name.startswith('Makita LXT'):
         return 'Uno with ArduinoOBI firmware and LXT fixture • use OBI serial port, disconnect top adapter'
     if name == 'Milwaukee M18':

@@ -17,7 +17,7 @@ FIELDS = ('model','chip','board','chemistry','series','version')
 LABELS = ('Battery part / model','Controller','PCB revision','Chemistry','Series count','Firmware version')
 KINDS = ('Original backup','Donor','Controller image','Community image','OEM package','Data flash / EEPROM')
 OUTCOMES = ('Pending','Stopped','Failed','Successful','Verified on this unit')
-EXTENSIONS = ('.bin','.rom','.hex','.srec','.s19','.s28','.s37','.sxx','.df','.dfi','.senc','.fs','.eep','.gg','.csv','.bqfs','.dffs','.zip','.exe')
+EXTENSIONS = ('.bin','.rom','.hex','.mot','.srec','.s19','.s28','.s37','.sxx','.df','.dfi','.senc','.fs','.eep','.gg','.csv','.bqfs','.dffs','.zip','.exe')
 
 
 def now():
@@ -75,7 +75,7 @@ def inspect(name,data):
     ext=Path(name).suffix.lower()
     if ext not in EXTENSIONS or not 0<len(data)<=CAP:
         raise ValueError('Unsupported extension or size.')
-    if ext in ('.hex','.srec','.s19','.s28','.s37','.sxx'):
+    if ext in ('.hex','.mot','.srec','.s19','.s28','.s37','.sxx'):
         return validate_records(data,ext=='.hex')
     if ext in ('.zip','.exe'):
         if not data.startswith(b'PK\x03\x04' if ext=='.zip' else b'MZ'):

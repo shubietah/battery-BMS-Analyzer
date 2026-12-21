@@ -8,6 +8,7 @@ NATIVE = dict(a.ADAPTERS)
 SPECIAL = {
     p.MAKITA: [('obi','ArduinoOBI • LXT fixture','workflow')],
     c.DYSON: [('pickit','External PICkit • EEPROM files','external')],
+    c.DYSON_LINE: [('dyson','USB-serial 3.3 V • RX only, listen','workflow')],
     c.LAPTOP: [('os','Windows / Linux system battery reader','workflow')],
     'Milwaukee M18': [('m18','External USB-UART fixture • M18 diagnostics','external')],
     'Makita XGT': [('xgt','External ESP32-S3 project • reference','external')],
@@ -16,7 +17,7 @@ SPECIAL = {
     'JK PB': [('rs485','Isolated USB-RS485 • JK PB','workflow')],
     'Generic BMS': [('rs485','Isolated USB-RS485 • verified FC04 map','workflow')],
 }
-SERIAL = {'diy','usbiss','obi','uart','rs485'}
+SERIAL = {'diy','usbiss','obi','uart','rs485','dyson'}
 
 def options(model, platform=None):
     platform = sys.platform if platform is None else platform
@@ -51,6 +52,8 @@ def firmware(model, kind):
         return 'External m18-protocol project; 3.3 V serial adapter and project fixture. No native M18 reset or connection.'
     if kind=='obi':
         return 'ArduinoOBI LXT firmware and matching fixture required.'
+    if kind=='dyson':
+        return 'Any 3.3 V USB-serial adapter; no firmware. RX through 1 kΩ, TX left unconnected.'
     if kind=='cp2112':
         return 'CP2112 HID factory firmware; fixed word/status reads, no variable blocks.'
     if kind=='usbiss':
@@ -63,6 +66,8 @@ def capabilities(model, kind):
     md=mode(model,kind)
     if kind=='obi':
         return 'OBI firmware check, LXT read and existing service wizard; per-operation serial connection'
+    if kind=='dyson':
+        return 'Listen-only Dyson V11 / V15 data line read; Read Dyson opens the port for one read'
     if md=='simulation':
         return 'Simulation only'
     if md=='native':
