@@ -74,6 +74,13 @@ def entry(group,name):
             'Verify exact MCU, board and stock firmware. Preserve independent matching EEPROM reads and check the file signature.',
             'Conditional EEPROM file preparation for matching V6/V7/V8 boards. External programmer and read-back required. Never apply to later generations.',
             where+' → PICkit file service → Cell replacement.',[HARDWARE,'https://github.com/kumdzio/PIC16LF1847arduino-programmer'])
+    if name==cat.DYSON_LINE:
+        return row(group,name,'Live read • listen-only data line',cat.adapter(name),
+            'No adapter firmware. Any 3.3 V USB-serial adapter at 115200 8N1; the app never transmits.',
+            'Pack data pin through 1 kΩ to adapter RX, pack negative to GND, adapter TX left unconnected. V11 and V15 only.',
+            'Pack data reply 0xC1 with CRC-32: charge, runtime, charger present and trigger. Pull the trigger or dock the vacuum while reading.',
+            'No reset over the data line. The read stops at the first valid reply.',
+            where+' → Device / port → Read Dyson.',[REPO+'docs/DYSON.md','https://github.com/vladislav1983/V11_Dyson_BMS'])
     if name=='Makita XGT':
         return xgt(group,name,r)
     if group in ('Power tools','Dyson'):

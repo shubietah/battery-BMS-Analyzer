@@ -204,9 +204,9 @@ class Flow(unittest.TestCase):
         app.pack_identity={'model':'5B10W13961','chip':'BQ40Z50','version':'FW 0x0105','serial':'1234'}
         app.ee_model.set('24C02')
         app.ee_clear()
-        self.assertEqual(str(app.ee_controls[7]['state']),'disabled')
+        self.assertEqual(str(app.ee_controls[8]['state']),'disabled')
         app.ee_accept('24C02',bytes(range(256)),'CP2112 • 0x50 • two matching passes')
-        self.assertEqual(str(app.ee_controls[7]['state']),'normal')
+        self.assertEqual(str(app.ee_controls[8]['state']),'normal')
         with patch.object(page,'form') as form,patch.object(lui.messagebox,'showinfo'):
             app.ee_library()
             title,fields,submit,defaults=form.call_args.args

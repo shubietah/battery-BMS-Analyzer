@@ -12,16 +12,34 @@ from pathlib import Path
 
 ROOT = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parents[1]
 CATALOG = json.loads((ROOT/'data'/'firmware_sources.json').read_text(encoding='utf8'))
-# Hash-only index of files the app recognises but never ships (vendor code or data). No file content.
-_KNOWN = ROOT/'data'/'firmware_known.json'
-KNOWN = json.loads(_KNOWN.read_text(encoding='utf8')) if _KNOWN.is_file() else []
+
+
+def known_files(manifest=ROOT/'firmware'/'dyson'/'manifest.json'):
+    """Files recognised by SHA-256 but never shipped (Dyson stock reads and images), from the Dyson manifest."""
+    try:
+        data=json.loads(Path(manifest).read_text(encoding='utf8'))
+    except (OSError,ValueError):
+        return []
+    out=[]
+    for e in data.get('stock_eeprom',()):
+        full='full device read' in e.get('model','')
+        out.append({'kind':'Donor' if full else 'Data flash / EEPROM','model':'Dyson '+e['model']+' (PCB '+e['pcb']+')',
+                    'chip':'PIC16LF1847','version':e.get('tag',''),'name':e['name'],'sha256':e['sha256'],
+                    'note':('Program memory is protected, so this is not firmware. ' if full else 'Known-good stock read. Use only for the same PCB. ')
+                    +'Dyson data: never bundled.'})
+    for e in data.get('other_images',()):
+        out.append({'kind':'Controller image','model':'Dyson V10 (SAMD20)','chip':e.get('chip','ATSAMD20'),'version':'stock',
+                    'name':e['name'],'sha256':e['sha256'],'note':e.get('note','')+' Dyson code: never bundled.'})
+    return [x for x in out if len(x['sha256'])==64]
+
+
+KNOWN = known_files()
 CAP = 32 * 1024 * 1024
 FIELDS = ('model','chip','board','chemistry','series','version')
 LABELS = ('Battery part / model','Controller','PCB revision','Chemistry','Series count','Firmware version')
 KINDS = ('Original backup','Donor','Controller image','Community image','OEM package','Data flash / EEPROM')
 OUTCOMES = ('Pending','Stopped','Failed','Successful','Verified on this unit')
-RECORDS = ('.srec','.s19','.s28','.s37','.sxx','.mot')
-EXTENSIONS = ('.bin','.rom','.hex','.srec','.s19','.s28','.s37','.sxx','.mot','.df','.dfi','.senc','.fs','.eep','.gg','.csv','.bqfs','.dffs','.zip','.exe')
+EXTENSIONS = ('.bin','.rom','.hex','.mot','.srec','.s19','.s28','.s37','.sxx','.df','.dfi','.senc','.fs','.eep','.gg','.csv','.bqfs','.dffs','.zip','.exe')
 
 
 def now():
@@ -79,7 +97,7 @@ def inspect(name,data):
     ext=Path(name).suffix.lower()
     if ext not in EXTENSIONS or not 0<len(data)<=CAP:
         raise ValueError('Unsupported extension or size.')
-    if ext=='.hex' or ext in RECORDS:
+    if ext in ('.hex','.mot','.srec','.s19','.s28','.s37','.sxx'):
         return validate_records(data,ext=='.hex')
     if ext in ('.zip','.exe'):
         if not data.startswith(b'PK\x03\x04' if ext=='.zip' else b'MZ'):

@@ -13,7 +13,8 @@ os.chdir(Path(__file__).resolve().parents[1])
 win = sys.platform == "win32"
 options = ["--clean","--noconfirm","--onefile","--name","battery-BMS-Analyzer","--paths","src",
            "--hidden-import","statistics","--hidden-import","hid","--hidden-import","serial.tools.list_ports"]
-for source, target in (("VERSION","."),("data","data"),("firmware/dist","firmware/dist"),("firmware/manifest.json","firmware")):
+for source, target in (("VERSION","."),("data","data"),("firmware/dist","firmware/dist"),("firmware/manifest.json","firmware"),
+                       ("firmware/dyson","firmware/dyson")):
     options.extend(["--add-data",source+os.pathsep+target])
 if win:
     options.extend(["--windowed","--version-file","build/windows_version.txt","--hidden-import","win32com.client"])

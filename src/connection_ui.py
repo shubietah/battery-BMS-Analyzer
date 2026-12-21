@@ -126,6 +126,9 @@ class ConnectionUI:
             open_reader(self.root)
         elif kind=='pickit':
             self.open_wizard()
+        elif kind=='dyson':
+            self.go(self.profile_frame)
+            self.run_dyson()
         elif kind=='m18':
             import webbrowser
             webbrowser.open('https://github.com/mnh-jansson/m18-protocol')

@@ -676,6 +676,17 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Where to start** — Controller → Dyson → Dyson V6 / V7 / V8 • PICkit → PICkit file service → Cell replacement.
 - **Sources** — [Reference 1](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 2](https://github.com/kumdzio/PIC16LF1847arduino-programmer)
 
+### Dyson V11 / V15 • data line
+
+- **Support** — Live read • listen-only data line
+- **Adapter** — 3.3 V USB-serial adapter • RX through 1 kΩ to the pack data pin, GND to pack negative, TX not connected
+- **Firmware & software** — No adapter firmware. Any 3.3 V USB-serial adapter at 115200 8N1; the app never transmits.
+- **Interface & wiring** — Pack data pin through 1 kΩ to adapter RX, pack negative to GND, adapter TX left unconnected. V11 and V15 only.
+- **What to check** — Pack data reply 0xC1 with CRC-32: charge, runtime, charger present and trigger. Pull the trigger or dock the vacuum while reading.
+- **Reset & recovery** — No reset over the data line. The read stops at the first valid reply.
+- **Where to start** — Controller → Dyson → Dyson V11 / V15 • data line → Device / port → Read Dyson.
+- **Sources** — [Reference 1](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/DYSON.md) · [Reference 2](https://github.com/vladislav1983/V11_Dyson_BMS)
+
 ### Dyson V10
 
 - **Support** — Manual checks • external evidence only
