@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the desktop app's data to a checkout of the website repo (shubietah/shubietah). Used by tools/sync_site.sh.
+"""Apply the desktop app's data to a checkout of the website repo (shubietah/shubietah). Run by the website repo's "Battery BMS app sync" workflow.
 
   python3 tools/site_patch.py <site checkout> <block.js from export_web.py --js> <version>
 
