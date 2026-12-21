@@ -88,7 +88,9 @@ class SideNav:
         root = parent.winfo_toplevel()
         root.bind("<Control-Tab>", lambda _: self.step(1))
         root.bind("<Control-Shift-Tab>", lambda _: self.step(-1))
-        root.bind("<Control-ISO_Left_Tab>", lambda _: self.step(-1))
+        # ISO_Left_Tab is an X11 keysym not available in older Windows Tk.
+        if root.tk.call("tk", "windowingsystem") == "x11":
+            root.bind("<Control-ISO_Left_Tab>", lambda _: self.step(-1))
 
     def _wheel(self, event):
         if self.inner.winfo_height() > self.canvas.winfo_height():

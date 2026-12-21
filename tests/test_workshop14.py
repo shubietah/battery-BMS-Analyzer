@@ -119,7 +119,8 @@ class WorkshopTests(unittest.TestCase):
             for name in parts:
                 self.assertTrue(any(norm(r)==norm(name) or (name=='bq40z50' and r==p.DEFAULT) for r in names),name)
         data=g.web_data()
-        for record,(name,group,values,links) in zip(records,data['entries'],strict=True):
+        self.assertEqual(len(records), len(data['entries']))
+        for record,(name,group,values,links) in zip(records,data['entries']):
             self.assertEqual(record['name'],name)
             self.assertEqual(record['group'],data['text'][group])
             self.assertEqual([record[k] for k in g.FIELDS],[data['text'][i] for i in values])

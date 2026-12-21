@@ -1,0 +1,12 @@
+# Windows 7 build: last versions that run on Python 3.8 (the last Python for Windows 7) and on Windows 7 SP1.
+# Install with Python 3.8.10 32-bit:  python -m pip install --only-binary=cryptography -r build\requirements-win7.txt
+pyinstaller==5.13.2
+pyinstaller-hooks-contrib==2023.10
+pyserial==3.5
+hidapi==0.14.0.post2
+pywin32==306
+esptool==4.8.1
+cryptography==42.0.8
+cffi==1.16.0
+bitstring==4.1.4
+bitarray==2.9.2
