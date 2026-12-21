@@ -1,0 +1,87 @@
+name: Windows 7 legacy v1.5.3
+on:
+  push:
+    branches: ["legacy/windows7-v1.5.3"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  legacy:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8.10"
+          architecture: x86
+      - name: Restore the original v1.5.3 firmware and verify its checksum
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.5.3 --repo "${{ github.repository }}" --pattern bridge_esp32c3.bin --pattern SHA256SUMS.txt --dir legacy-input
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $expected = ((Get-Content legacy-input/SHA256SUMS.txt | Where-Object { $_ -match 'bridge_esp32c3\.bin$' }) -split '\s+')[0]
+          $actual = (Get-FileHash legacy-input/bridge_esp32c3.bin -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "Firmware checksum mismatch" }
+          Copy-Item legacy-input/bridge_esp32c3.bin firmware/dist/bridge_esp32c3.bin
+          python firmware/make_manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install legacy build dependencies
+        run: |
+          python -m pip install "pip==24.3.1"
+          python -m pip install --only-binary=cryptography "pyinstaller==5.13.2" "pyinstaller-hooks-contrib==2023.10" "pyserial==3.5" "hidapi==0.14.0.post2" "pywin32==306" "esptool==4.8.1" "cryptography==42.0.8" "cffi==1.16.0" "bitstring==4.1.4" "bitarray==2.9.2"
+          python -m pip check
+      - name: Run Python 3.8 regression tests in simulation
+        env:
+          FWSTUDIO_BMS_FAKE: "1"
+        run: |
+          python -m compileall -q src
+          python -m unittest discover -s tests
+      - name: Build the portable executable
+        run: python build/portable.py
+      - name: Test executable in an empty folder on the Windows build host
+        run: python tests/portable_check.py
+      - name: Prepare distinctly named legacy artifact
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force legacy-package
+          Copy-Item dist/battery-BMS-Analyzer.exe legacy-package/battery-BMS-Analyzer-v1.5.3-win7-x86.exe
+          $hash = (Get-FileHash legacy-package/battery-BMS-Analyzer-v1.5.3-win7-x86.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  battery-BMS-Analyzer-v1.5.3-win7-x86.exe" | Set-Content -Encoding ascii legacy-package/SHA256SUMS-win7.txt
+          @"
+          Battery BMS Analyzer v1.5.3 - Windows 7 SP1 x86 legacy preview.
+          Intended for 32-bit Windows 7 and 64-bit Windows 7 via WOW64.
+          Bundles Python 3.8 and legacy dependencies. No Python installation needed.
+          Windows 7 SP1, Universal CRT (KB2999226) and compatible USB drivers may be needed.
+          Install trusted Microsoft/vendor updates only; do not download individual DLLs.
+          Use offline: Windows 7 and Python 3.8 are end-of-life.
+          Build-host simulator tests are not Windows 7 or physical-adapter validation.
+          First test with no battery attached; hardware service requires separate validation.
+          "@ | Set-Content -Encoding ascii legacy-package/README-win7.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: battery-BMS-Analyzer-win7-x86
+          path: legacy-package/*
+          if-no-files-found: error
+
+  release:
+    needs: legacy
+    if: github.ref == 'refs/heads/legacy/windows7-v1.5.3'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: battery-BMS-Analyzer-win7-x86
+          path: legacy-package
+      - name: Publish separate legacy prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag=legacy-v1.5.3-win7
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Battery BMS Analyzer v1.5.3 - Windows 7 Legacy Preview" --prerelease --latest=false --notes-file legacy-package/README-win7.txt legacy-package/*
