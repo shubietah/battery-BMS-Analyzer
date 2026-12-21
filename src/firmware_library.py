@@ -12,12 +12,16 @@ from pathlib import Path
 
 ROOT = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parents[1]
 CATALOG = json.loads((ROOT/'data'/'firmware_sources.json').read_text(encoding='utf8'))
+# Hash-only index of files the app recognises but never ships (vendor code or data). No file content.
+_KNOWN = ROOT/'data'/'firmware_known.json'
+KNOWN = json.loads(_KNOWN.read_text(encoding='utf8')) if _KNOWN.is_file() else []
 CAP = 32 * 1024 * 1024
 FIELDS = ('model','chip','board','chemistry','series','version')
 LABELS = ('Battery part / model','Controller','PCB revision','Chemistry','Series count','Firmware version')
 KINDS = ('Original backup','Donor','Controller image','Community image','OEM package','Data flash / EEPROM')
 OUTCOMES = ('Pending','Stopped','Failed','Successful','Verified on this unit')
-EXTENSIONS = ('.bin','.rom','.hex','.srec','.s19','.s28','.s37','.sxx','.df','.dfi','.senc','.fs','.eep','.gg','.csv','.bqfs','.dffs','.zip','.exe')
+RECORDS = ('.srec','.s19','.s28','.s37','.sxx','.mot')
+EXTENSIONS = ('.bin','.rom','.hex','.srec','.s19','.s28','.s37','.sxx','.mot','.df','.dfi','.senc','.fs','.eep','.gg','.csv','.bqfs','.dffs','.zip','.exe')
 
 
 def now():
@@ -75,7 +79,7 @@ def inspect(name,data):
     ext=Path(name).suffix.lower()
     if ext not in EXTENSIONS or not 0<len(data)<=CAP:
         raise ValueError('Unsupported extension or size.')
-    if ext in ('.hex','.srec','.s19','.s28','.s37','.sxx'):
+    if ext=='.hex' or ext in RECORDS:
         return validate_records(data,ext=='.hex')
     if ext in ('.zip','.exe'):
         if not data.startswith(b'PK\x03\x04' if ext=='.zip' else b'MZ'):
@@ -88,6 +92,39 @@ def inspect(name,data):
 
 def identify(sha):
     return [x for x in CATALOG if x.get('sha256')==sha]
+
+
+def recognise(sha):
+    """Known files that are never bundled (stock vendor images): metadata only."""
+    return [x for x in KNOWN if x.get('sha256')==sha]
+
+
+def suggest(name,data):
+    """Import defaults from a published source or a known file. Empty when the file is unknown."""
+    sha=digest(data)
+    hit=identify(sha)
+    if hit:
+        return dict({k:hit[0][k] for k in ('model','chip','version')},kind='Community image',source=hit[0]['url'])
+    hit=recognise(sha)
+    if hit:
+        return dict({k:hit[0][k] for k in ('kind','model','chip','version')},source='Known file • '+hit[0]['name'])
+    ext=Path(name).suffix.lower()
+    if ext in ('.zip','.exe'):
+        return {'kind':'OEM package'}
+    if ext in ('.df','.dfi','.eep','.gg','.csv','.dffs'):
+        return {'kind':'Data flash / EEPROM'}
+    return {}
+
+
+def oem_matches(*texts):
+    """Catalog updaters whose published pack list names one of these strings (FRU or ASM part numbers)."""
+    text=' '.join(str(t or '') for t in texts).upper()
+    out=[]
+    for row in CATALOG:
+        hits=[f for f in row.get('frus',()) if f in text]
+        if hits:
+            out.append((row,hits[0]))
+    return out
 
 
 def assess(record,target):
@@ -181,6 +218,46 @@ class Library:
         if self.fetch(sha)!=data:
             raise ValueError('Stored data differs.')
         return self.db.execute('INSERT INTO records(sha,info) VALUES (?,?)',(sha,json.dumps(info))).lastrowid
+
+    def add_data(self,name,data,meta,twice=False):
+        """Save bytes captured by the app (EEPROM read, recovery vote) without a temporary file."""
+        if not 0<len(data)<=CAP:
+            raise ValueError('Expected nonempty data up to 32 MiB.')
+        with self.db:
+            return self._add(name,bytes(data),meta,twice)
+
+    def import_folder(self,folder,limit=200):
+        """Add every recognised file in one folder (no subfolders). Unknown files are listed, never guessed."""
+        folder=Path(folder)
+        if not folder.is_dir():
+            raise ValueError('Choose a folder.')
+        present={r['sha256'] for r in self.rows()}
+        added,known,unknown=0,0,[]
+        files=sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in EXTENSIONS)
+        if len(files)>limit:
+            raise ValueError(f'More than {limit} candidate files. Choose a smaller folder.')
+        for path in files:
+            try:
+                data=read(path)
+            except ValueError:
+                unknown.append(path.name)
+                continue
+            meta=suggest(path.name,data)
+            if 'model' not in meta:
+                unknown.append(path.name)
+                continue
+            if digest(data) in present:
+                known+=1
+                continue
+            try:
+                with self.db:
+                    self._add(path.name,data,meta)
+            except ValueError as exc:
+                unknown.append(f'{path.name} ({exc})')
+                continue
+            present.add(digest(data))
+            added+=1
+        return added,known,unknown
 
     def add(self,path,meta,second=None,expected='',observed=''):
         data=read(path)

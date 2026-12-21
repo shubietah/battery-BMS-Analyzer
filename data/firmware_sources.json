@@ -88,6 +88,17 @@
     "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations."
   },
   {
+    "kind": "Community image",
+    "model": "Dyson V6 / V7 / V8",
+    "chip": "PIC16LF1847",
+    "version": "release-v1",
+    "file": "FW-Dyson-BMS_V1.hex",
+    "size": 41436,
+    "sha256": "8560a5b12688e93dd49b1258ed334ddf118c97d83010b03212f6d735b33280e3",
+    "url": "https://github.com/tinfever/FW-Dyson-BMS/releases/tag/release-v1",
+    "note": "Experimental open replacement (FU-Dyson-BMS, GPL-3 with hardware addendum), not stock recovery. Check PCB revision against the project list."
+  },
+  {
     "kind": "TI firmware",
     "model": "BQ40Z50-DEVICE-FW",
     "chip": "BQ40Z50",
@@ -152,12 +163,34 @@
     "note": "Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history."
   },
   {
+    "kind": "TI firmware",
+    "model": "BQ28Z610-DEVICE-FW R1",
+    "chip": "BQ28Z610-R1",
+    "version": "R1",
+    "url": "https://www.ti.com/tool/download/BQ28Z610-DEVICE-FW/R1",
+    "note": "TI package SLUC653 (June 2023) for BQ28Z610-R1 and newer hardware. TI states it is not compatible with original bq28z610 hardware. Export approval required."
+  },
+  {
     "kind": "OEM utility",
     "model": "Lenovo ThinkPad DS550872",
     "version": "Windows 10/11",
     "chip": "Check FRU",
     "url": "https://support.lenovo.com/us/en/downloads/ds550872",
-    "note": "Selected ThinkPads only. Match machine type and battery FRU against the vendor list. Updater, not a raw image."
+    "note": "Selected ThinkPads only. Match machine type and battery FRU against the vendor list. Updater, not a raw image.",
+    "frus": [
+      "5B10W51829",
+      "SB10W51928",
+      "5B10W51830",
+      "SB10W51929",
+      "5B10W13961",
+      "SB10T83204",
+      "5B10W13974",
+      "SB10T83217",
+      "5B10W13884",
+      "SB10T83127",
+      "5B10W13964",
+      "SB10T83207"
+    ]
   },
   {
     "kind": "OEM utility",

@@ -190,6 +190,49 @@ class Flow(unittest.TestCase):
         self.assertIn('Incomplete',page.info.get('1.0','end'))
         self.assertIsNone(self.app.adapter)
 
+    def test_library_capture_folder_and_lenovo_check(self):
+        from unittest.mock import patch
+        import firmware_library as fw
+        import library_ui as lui
+        import laptop_service as service
+        from tkinter import ttk
+        app=self.app
+        page=app.fw_library
+        if page.store:
+            page.store.db.close()
+        page.store=fw.Library(Path(self.tmp.name)/'capture.db')
+        app.pack_identity={'model':'5B10W13961','chip':'BQ40Z50','version':'FW 0x0105','serial':'1234'}
+        app.ee_model.set('24C02')
+        app.ee_clear()
+        self.assertEqual(str(app.ee_controls[7]['state']),'disabled')
+        app.ee_accept('24C02',bytes(range(256)),'CP2112 • 0x50 • two matching passes')
+        self.assertEqual(str(app.ee_controls[7]['state']),'normal')
+        with patch.object(page,'form') as form,patch.object(lui.messagebox,'showinfo'):
+            app.ee_library()
+            title,fields,submit,defaults=form.call_args.args
+            self.assertTrue(title.startswith('Two matching reads'))
+            self.assertEqual((defaults['kind'],defaults['chip'],defaults['model']),('Data flash / EEPROM','24C02','5B10W13961'))
+            self.assertEqual(defaults['source'],'Own read • pack S/N 1234')
+            submit(dict(defaults,board='',chemistry='',series=''),None)
+        row,=page.store.rows()
+        self.assertEqual((row['chip'],row['paired'],row['size']),('24C02',True,256))
+        dump=Path(self.tmp.name)/'pack.dfi'
+        dump.write_bytes(b'\x10\x20\x30')
+        with patch.object(page,'form') as form,patch.object(lui.filedialog,'askopenfilename',return_value=str(dump)):
+            page.add(app.library_defaults(kind='Data flash / EEPROM'))
+            defaults=form.call_args.args[3]
+        self.assertEqual((defaults['chip'],defaults['version']),('BQ40Z50','FW 0x0105'))
+        folder=Path(self.tmp.name)/'drop'
+        folder.mkdir()
+        (folder/'unknown.bin').write_bytes(b'\x01\x02')
+        with patch.object(lui.filedialog,'askdirectory',return_value=str(folder)):
+            page.add_folder()
+        self.assertIn('not recognised',page.info.get('1.0','end'))
+        win=service.show(self.root,[{'Laptop':'LENOVO 20XW','Battery':'Battery 1','Model':'5B10W13961','OS interface':'test'}])
+        texts=[w.cget('text') for w in win.winfo_children()[0].winfo_children() if isinstance(w,ttk.Label)]
+        self.assertTrue(any('DS550872 lists this pack' in t for t in texts))
+        win.destroy()
+
     def test_studio_is_separate(self):
         from unittest.mock import patch
         import protocol_ui as ui
