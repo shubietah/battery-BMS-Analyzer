@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 860" width="1240" height="860" font-family="Segoe UI,Arial,sans-serif" font-size="13">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 z" fill="#374151"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="30" font-size="20" font-weight="bold" fill="#111827">Shubietah battery service board — block diagram (PROPOSAL, not built or tested)</text>
+<text x="20" y="52" fill="#6b7280">Red = power path · blue = SMBus / I²C · orange = hardware safety chain (works without the MCU) · grey = control/measure</text>
+<rect x="20" y="90" width="170" height="92" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+<text x="105" y="109" font-weight="bold" text-anchor="middle" fill="#111827">DC input 12–24 V</text>
+<text x="105" y="127" text-anchor="middle" font-size="11.5" fill="#4b5563">laptop adapter 20 V / ≥3.25 A</text>
+<text x="105" y="141" text-anchor="middle" font-size="11.5" fill="#4b5563">5.5×2.5 barrel or XT30</text>
+<text x="105" y="155" text-anchor="middle" font-size="11.5" fill="#4b5563">TVS SMBJ28A</text>
+<rect x="225" y="90" width="185" height="92" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+<text x="317" y="109" font-weight="bold" text-anchor="middle" fill="#111827">Input eFuse TPS26630</text>
+<text x="317" y="127" text-anchor="middle" font-size="11.5" fill="#4b5563">reverse-polarity B-FET</text>
+<text x="317" y="141" text-anchor="middle" font-size="11.5" fill="#4b5563">OVP cut-off ≈26 V</text>
+<text x="317" y="155" text-anchor="middle" font-size="11.5" fill="#4b5563">ILIM 3.5 A, latch-off</text>
+<path d="M190 136 L223 136" fill="none" stroke="#dc2626" stroke-width="3" marker-end="url(#a)"/>
+<rect x="225" y="210" width="185" height="78" rx="8" fill="#f9fafb" stroke="#374151" stroke-width="1.6"/>
+<text x="317" y="229" font-weight="bold" text-anchor="middle" fill="#111827">Aux rails</text>
+<text x="317" y="247" text-anchor="middle" font-size="11.5" fill="#4b5563">TPS54202 → 12 V (fan, op-amps)</text>
+<text x="317" y="261" text-anchor="middle" font-size="11.5" fill="#4b5563">TPS54202 → 5 V → 3.3 V LDO</text>
+<text x="317" y="275" text-anchor="middle" font-size="11.5" fill="#4b5563">TLV75533</text>
+<path d="M317 182 L317 208" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#a)"/>
+<rect x="450" y="90" width="220" height="108" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+<text x="560" y="109" font-weight="bold" text-anchor="middle" fill="#111827">Charge source LM51772</text>
+<text x="560" y="127" text-anchor="middle" font-size="11.5" fill="#4b5563">4-switch buck-boost, I²C 0x6A</text>
+<text x="560" y="141" text-anchor="middle" font-size="11.5" fill="#4b5563">VOUT 2.5–25.5 V (10/20 mV steps)</text>
+<text x="560" y="155" text-anchor="middle" font-size="11.5" fill="#4b5563">ILIM 0.25–3.0 A via 20 mΩ (I²C DAC)</text>
+<text x="560" y="169" text-anchor="middle" font-size="11.5" fill="#4b5563">hard VOUT/ILIM by resistors too</text>
+<path d="M410 136 L448 136" fill="none" stroke="#dc2626" stroke-width="3" marker-end="url(#a)"/>
+<rect x="450" y="218" width="220" height="78" rx="8" fill="#fff7ed" stroke="#dc2626" stroke-width="1.6"/>
+<text x="560" y="237" font-weight="bold" text-anchor="middle" fill="#111827">Wake path LT3092</text>
+<text x="560" y="255" text-anchor="middle" font-size="11.5" fill="#4b5563">200 mA-max current source</text>
+<text x="560" y="269" text-anchor="middle" font-size="11.5" fill="#4b5563">50 / 100 / 200 mA steps</text>
+<text x="560" y="283" text-anchor="middle" font-size="11.5" fill="#4b5563">for gauge wake (app ≤ 0.5 A)</text>
+<path d="M560 198 L560 216" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#a)"/>
+<rect x="710" y="90" width="175" height="92" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+<text x="797" y="109" font-weight="bold" text-anchor="middle" fill="#111827">Back-feed LM74700-Q1</text>
+<text x="797" y="127" text-anchor="middle" font-size="11.5" fill="#4b5563">ideal diode + N-FET</text>
+<text x="797" y="141" text-anchor="middle" font-size="11.5" fill="#4b5563">EN = CHG_EN (safety-gated)</text>
+<text x="797" y="155" text-anchor="middle" font-size="11.5" fill="#4b5563">pack can't feed converter</text>
+<path d="M670 136 L708 136" fill="none" stroke="#dc2626" stroke-width="3" marker-end="url(#a)"/>
+<path d="M670 256 L905 256 L905 140" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#a)"/>
+<text x="690" y="250" font-size="11" fill="#dc2626">wake current joins CHG node</text>
+<rect x="925" y="90" width="295" height="150" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+<text x="1072" y="109" font-weight="bold" text-anchor="middle" fill="#111827">Pack port switch TPS48110-Q1</text>
+<text x="1072" y="127" text-anchor="middle" font-size="11.5" fill="#4b5563">back-to-back N-FETs (blocks both ways when OFF)</text>
+<text x="1072" y="141" text-anchor="middle" font-size="11.5" fill="#4b5563">short-circuit trip 4 µs · 2-level OCP</text>
+<text x="1072" y="155" text-anchor="middle" font-size="11.5" fill="#4b5563">OV / UV / remote over-temp, latch-off</text>
+<text x="1072" y="169" text-anchor="middle" font-size="11.5" fill="#4b5563">EN driven ONLY by the hardware safety chain</text>
+<text x="1072" y="183" text-anchor="middle" font-size="11.5" fill="#4b5563">+ 4 A fast fuse · TVS · INA228 (pack side)</text>
+<path d="M885 136 L923 136" fill="none" stroke="#dc2626" stroke-width="3" marker-end="url(#a)"/>
+<rect x="1000" y="300" width="220" height="92" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+<text x="1110" y="319" font-weight="bold" text-anchor="middle" fill="#111827">PACK terminals</text>
+<text x="1110" y="337" text-anchor="middle" font-size="11.5" fill="#4b5563">PACK+ / PACK− 4 mm posts</text>
+<text x="1110" y="351" text-anchor="middle" font-size="11.5" fill="#4b5563">SDA · SCL · T (thermistor)</text>
+<text x="1110" y="365" text-anchor="middle" font-size="11.5" fill="#4b5563">keyed 5-pin service lead</text>
+<path d="M1110 240 L1110 298" fill="none" stroke="#dc2626" stroke-width="3" marker-end="url(#a)"/>
+<text x="1118" y="270" font-size="11" fill="#dc2626">PACK+ (fused)</text>
+<rect x="925" y="430" width="295" height="120" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+<text x="1072" y="449" font-weight="bold" text-anchor="middle" fill="#111827">Electronic load (discharge)</text>
+<text x="1072" y="467" text-anchor="middle" font-size="11.5" fill="#4b5563">2 channels × 1.5 A, IXTH75N10L2 linear FETs</text>
+<text x="1072" y="481" text-anchor="middle" font-size="11.5" fill="#4b5563">OPA2192 CC loop, 0.2 Ω 5 W sense each</text>
+<text x="1072" y="495" text-anchor="middle" font-size="11.5" fill="#4b5563">MCP4728 DAC sets current · ≤ 60 W total</text>
+<text x="1072" y="509" text-anchor="middle" font-size="11.5" fill="#4b5563">heatsink + 60 mm PWM fan + 2 NTC + 80 °C cut-out</text>
+<path d="M940 240 L940 428" fill="none" stroke="#dc2626" stroke-width="3" marker-end="url(#a)"/>
+<text x="822" y="330" font-size="11" fill="#dc2626">switched pack node</text>
+<rect x="640" y="330" width="230" height="92" rx="8" fill="#f3f4f6" stroke="#374151" stroke-width="1.6"/>
+<text x="755" y="349" font-weight="bold" text-anchor="middle" fill="#111827">Measurement</text>
+<text x="755" y="367" text-anchor="middle" font-size="11.5" fill="#4b5563">INA228 20-bit V/I/P/charge (pack side)</text>
+<text x="755" y="381" text-anchor="middle" font-size="11.5" fill="#4b5563">ALERT → hardware fault latch</text>
+<text x="755" y="395" text-anchor="middle" font-size="11.5" fill="#4b5563">ADC: NTCs, SDA/SCL volts, VIN, polarity</text>
+<path d="M998 330 L872 360" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="640" y="470" width="230" height="106" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+<text x="755" y="489" font-weight="bold" text-anchor="middle" fill="#111827">SMBus / I²C guard</text>
+<text x="755" y="507" text-anchor="middle" font-size="11.5" fill="#4b5563">2× 60 V 2N7002 isolating level shift</text>
+<text x="755" y="521" text-anchor="middle" font-size="11.5" fill="#4b5563">pull-ups via diodes (no back-feed)</text>
+<text x="755" y="535" text-anchor="middle" font-size="11.5" fill="#4b5563">window comparator: line &gt; 6 V = FAULT</text>
+<text x="755" y="549" text-anchor="middle" font-size="11.5" fill="#4b5563">+ series PTC / TVS per line</text>
+<path d="M872 520 L1000 370" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="882" y="520" font-size="11" fill="#2563eb">SDA/SCL</text>
+<rect x="330" y="420" width="250" height="150" rx="8" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+<text x="455" y="439" font-weight="bold" text-anchor="middle" fill="#111827">RP2040 control MCU</text>
+<text x="455" y="457" text-anchor="middle" font-size="11.5" fill="#4b5563">core 1: 1 kHz safety loop, pets watchdog</text>
+<text x="455" y="471" text-anchor="middle" font-size="11.5" fill="#4b5563">core 0: USB, SCPI, bridge protocol</text>
+<text x="455" y="485" text-anchor="middle" font-size="11.5" fill="#4b5563">I²C0: LM51772, INA228, DAC (local bus)</text>
+<text x="455" y="499" text-anchor="middle" font-size="11.5" fill="#4b5563">I²C1: pack SMBus (via guard)</text>
+<text x="455" y="513" text-anchor="middle" font-size="11.5" fill="#4b5563">flash: limits + calibration (CRC)</text>
+<path d="M580 520 L638 520" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M580 470 L638 380" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M520 420 L545 300" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 4"/>
+<text x="500" y="380" font-size="11" fill="#6b7280">I²C0 · wake select</text>
+<rect x="20" y="430" width="220" height="120" rx="8" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+<text x="130" y="449" font-weight="bold" text-anchor="middle" fill="#111827">USB to the PC (isolated)</text>
+<text x="130" y="467" text-anchor="middle" font-size="11.5" fill="#4b5563">ADuM3160 full-speed USB isolator</text>
+<text x="130" y="481" text-anchor="middle" font-size="11.5" fill="#4b5563">composite device = 3 virtual COM ports:</text>
+<text x="130" y="495" text-anchor="middle" font-size="11.5" fill="#4b5563">COM-A bridge (V/R/B/W/A/G/H)</text>
+<text x="130" y="509" text-anchor="middle" font-size="11.5" fill="#4b5563">COM-B SCPI power supply</text>
+<text x="130" y="523" text-anchor="middle" font-size="11.5" fill="#4b5563">COM-C SCPI electronic load</text>
+<path d="M240 490 L328 490" fill="none" stroke="#6d28d9" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="20" y="640" width="560" height="150" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="300" y="659" font-weight="bold" text-anchor="middle" fill="#111827">Hardware safety chain (independent of firmware)</text>
+<text x="300" y="677" text-anchor="middle" font-size="11.5" fill="#4b5563">SAFE = E-STOP closed AND watchdog OK (TPS3431) AND fault latch clear (74LVC1G74)</text>
+<text x="300" y="691" text-anchor="middle" font-size="11.5" fill="#4b5563">fault latch SET by: INA228 ALERT (over-current/over-voltage), TPS48110 FLT_I/FLT_T,</text>
+<text x="300" y="705" text-anchor="middle" font-size="11.5" fill="#4b5563">heatsink NTC comparator, 80 °C bimetal cut-out, SDA/SCL &gt; 6 V, pack reversed, VIN fault</text>
+<text x="300" y="719" text-anchor="middle" font-size="11.5" fill="#4b5563">CHG_EN = SAFE AND charge AND NOT load ;  LOAD_EN = SAFE AND load AND NOT charge</text>
+<text x="300" y="733" text-anchor="middle" font-size="11.5" fill="#4b5563">SAFE low → port switch OFF, LM74700 OFF, LM51772 EN low, DAC inputs clamped to 0 V</text>
+<text x="300" y="747" text-anchor="middle" font-size="11.5" fill="#4b5563">latch clears only by a deliberate MCU pulse AND the cause gone · power-up state = all OFF</text>
+<path d="M580 700 L925 700 L925 552" fill="none" stroke="#d97706" stroke-width="2.4" marker-end="url(#a)"/>
+<text x="590" y="694" font-size="11" fill="#d97706">LOAD_EN</text>
+<path d="M580 670 L790 670 L790 184" fill="none" stroke="#d97706" stroke-width="2.4" marker-end="url(#a)"/>
+<text x="590" y="664" font-size="11" fill="#d97706">CHG_EN</text>
+<path d="M580 730 L1060 730 L1060 242" fill="none" stroke="#d97706" stroke-width="2.4" marker-end="url(#a)"/>
+<text x="880" y="724" font-size="11" fill="#d97706">PORT_EN</text>
+<rect x="640" y="740" width="300" height="80" rx="8" fill="#f9fafb" stroke="#374151" stroke-width="1.6"/>
+<text x="790" y="759" font-weight="bold" text-anchor="middle" fill="#111827">Front panel</text>
+<text x="790" y="777" text-anchor="middle" font-size="11.5" fill="#4b5563">mushroom E-STOP (latching, cuts SAFE)</text>
+<text x="790" y="791" text-anchor="middle" font-size="11.5" fill="#4b5563">LEDs: power · charge · load · FAULT</text>
+<text x="790" y="805" text-anchor="middle" font-size="11.5" fill="#4b5563">fuse holder · fan grille</text>
+</svg>

@@ -303,6 +303,11 @@ class Eeprom(unittest.TestCase):
         self.assertIn(p.DYSON_LINE, p.CHOICES)
         self.assertIn(p.DYSON_PIC, p.CHOICES)
         self.assertTrue(set(p.DYSON) <= set(p.NO_SBS))
+        self.assertTrue(set(p.DYSON) <= set(p.GROUPS["Dyson"]))
+        import connection_catalog as cc
+        self.assertEqual([r[0] for r in cc.options(p.DYSON_LINE)], ["dyson"])
+        self.assertIn("dyson", cc.SERIAL)
+        self.assertEqual(p.DYSON_PIC, "Dyson V6 / V7 / V8 • PICkit")
         self.assertIn("32 red blinks", d.LED_GUIDE)
         self.assertIn("Leave adapter TX unconnected", d.SERVICE_NOTES)
         for text in (d.WIRING_LINE, d.WIRING_PIC):
@@ -323,30 +328,37 @@ class Library(unittest.TestCase):
                 f.write(d.eeprom_hex(stock))
             mot = os.path.join(tmp, "v10.mot")
             with open(mot, "w") as f:
-                f.write("S00600004844521B\nS1130000C0050020212000001D2000001D200000D3\nS9030000FC\n")
+                f.write("S00600004844521B\nS1130000C0050020212000001D2000001D2000004C\nS9030000FC\n")
             data = d.manifest()
             data = dict(data, stock_eeprom=[{"pcb": "180207", "model": "V8 SV10", "tag": "PS1 V14.000.09",
                                              "name": "SV10 180207-0104.hex",
                                              "eeprom_sha256": hashlib.sha256(stock).hexdigest()}])
-            library = lib.Library(os.path.join(tmp, "lib"), data)
+            import firmware_library as fl
+            store = fl.Library(os.path.join(tmp, "store", "firmware.sqlite3"))
+            library = lib.Library(store, data, os.path.join(tmp, "work"))
             got = library.import_file(src)
             self.assertEqual((got["model"], got["kind"]), (lib.MODELS[0], "stock EEPROM image"))
+            self.assertEqual(library.import_file(src)["record"], got["record"])     # no duplicate record
             with self.assertRaises(ValueError):
                 library.import_file(mot)                       # unknown: needs model and kind
             library.import_file(mot, lib.MODELS[1], "stock firmware", "V10 stock")
+            rows = store.rows()                                # shared with Tools → Firmware library
+            self.assertEqual(sorted(r["kind"] for r in rows), ["Controller image", "Data flash / EEPROM"])
             pic = library.choices(lib.MODELS[0])
             self.assertTrue(pic[0]["bundled"] and "FU-Dyson-BMS" in pic[0]["label"])
             self.assertIn("SV10 180207-0104.hex", pic[1]["label"])
             v10 = library.choices(lib.MODELS[1])
             self.assertEqual([c["label"] for c in v10], ["V10 stock (stock firmware, your library)"])
-            self.assertIn("chip-erase", lib.steps_for(v10[0], lib.MODELS[1]))
-            self.assertIn("Restore backup", lib.steps_for(pic[1], lib.MODELS[0]))
-            with open(v10[0]["path"], "a") as f:
-                f.write("tampered")
-            self.assertEqual(library.choices(lib.MODELS[1]), [])   # changed file is dropped
-            library.remove(pic[1]["sha256"])
-            self.assertEqual(len(library.choices(lib.MODELS[0])), 1)
+            ready = library.ready(v10[0])
+            with open(ready["path"]) as f:
+                self.assertTrue(f.read().startswith("S0"))
+            self.assertIn("chip-erase", lib.steps_for(ready, lib.MODELS[1]))
+            self.assertIn("Restore backup", lib.steps_for(library.ready(pic[1]), lib.MODELS[0]))
+            with store.db:
+                store.db.execute("UPDATE images SET data=? WHERE sha=?", (b"tampered", v10[0]["sha256"]))
+            self.assertEqual(library.choices(lib.MODELS[1]), [])   # damaged copy is dropped
             self.assertEqual(library.choices(lib.MODELS[2]), [])
+            store.db.close()
 
 
 class HexEdit(unittest.TestCase):

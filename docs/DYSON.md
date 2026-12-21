@@ -4,8 +4,8 @@ Two entries in the **Controller** menu. Both work in **Diagnose → BMS profiles
 
 | Controller choice | Packs | Hardware | What you get |
 |---|---|---|---|
-| Dyson V11/V15 • data line | V11 and V15 (SAMD20 + bq7693x) | 3.3 V USB-serial adapter, RX only | State of charge, runtime estimate, charger and trigger state, from the pack's own replies |
-| Dyson V6/V7/V8 • PIC EEPROM | V6, V7 (SV11), V8 (SV10) (PIC16LF1847 + ISL94208) | PICkit 3 or 4 | Decoded EEPROM: firmware name, runtime counter and fault log for FU-Dyson-BMS packs; raw bytes for stock packs. LED code guide |
+| Dyson V11 / V15 • data line | V11 and V15 (SAMD20 + bq7693x) | 3.3 V USB-serial adapter, RX only | State of charge, runtime estimate, charger and trigger state, from the pack's own replies |
+| Dyson V6 / V7 / V8 • PICkit | V6, V7 (SV11), V8 (SV10) (PIC16LF1847 + ISL94208) | PICkit 3 or 4 | Decoded EEPROM: firmware name, runtime counter and fault log for FU-Dyson-BMS packs; raw bytes for stock packs. LED code guide |
 
 ## V11 / V15: listen-only read
 
@@ -15,7 +15,7 @@ The app only listens.
 1. Wire a 3.3 V USB-serial adapter (CP2102, CH340, FT232 at 3.3 V): **RX** through a 1 kΩ resistor to the pack's
    data pin, **GND** to pack negative. Leave **TX** unconnected. Never connect the adapter's supply pins.
 2. Fit the pack to the vacuum (or tap the wire between them on a fixture).
-3. Choose **Dyson V11/V15 • data line**, pick the port and press **Read Dyson**.
+3. Choose **Dyson → Dyson V11 / V15 • data line**, pick the port in **Device / port** at the top and press **Read Dyson** (or Connect).
 4. Pull the trigger or put the vacuum on its dock. The app keeps listening until it hears a pack data reply whose
    CRC-32 checks out, then beeps once, stops and shows the reading. Press **Stop** to cancel.
 
@@ -49,7 +49,7 @@ read from outside without a programmer.
    * **MPLAB IPE / PICkit 3 app:** Read, then export the HEX file (EEPROM area included), or copy the EEPROM window
      as hex text into a `.txt` file.
    * **MPLAB X:** Read Device Memory, Window → Target Memory Views → EE Data Memory, Export Table (0x00–0xFF).
-5. Choose **Dyson V6/V7/V8 • PIC EEPROM** and press **Open PICkit EEPROM read…**.
+5. Choose **Dyson → Dyson V6 / V7 / V8 • PICkit** and press **Open PICkit EEPROM read…**.
 
 Accepted files: Intel HEX (EEPROM at byte address `0x1E000`, one byte per program word), copied hex text with or
 without an address column, text with a zero byte after each value, and a raw 256-byte `.bin`.
@@ -112,8 +112,8 @@ compares it with the manifest. Flashing is one-way and stays outside the app.
 
 * Bundled: tinfever FU-Dyson-BMS V1 (`firmware/dyson/tinfever-FU-Dyson-BMS/`), GPL-3 with its COPYING.
 * Your library: **Firmware → Import my stock file…** keeps your own stock Dyson files (V10 stock image, stock
-  EEPROM images) in `Documents/Shubietah BMS firmware/Dyson` on your computer. They are Dyson's code and data, so
-  the public app never ships them. The picker offers bundled open firmware, your stock files or another file.
+  EEPROM images) in the app's private firmware library on your computer (Tools → Firmware library). They are
+  Dyson's code and data, so the public app never ships them. The picker offers bundled open firmware, your stock files or another file.
 * Recognised by checksum, not bundled: known-good stock EEPROM images for PCB 61462, 188002 (SV03, SV04), 180207
   and 228499. On a stock pack, **Restore backup…** with the image for the same PCB is the EEPROM fix for the
   32-blink lockout; the app warns when the pack's firmware tag (for example `PS1 V16.000.09`) differs.

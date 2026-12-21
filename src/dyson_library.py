@@ -1,15 +1,13 @@
-"""Local Dyson firmware library on the technician's own computer.
+"""Dyson view of the app's private firmware library (firmware_library.py) on the technician's own computer.
 
 The public app bundles only open firmware it may redistribute (tinfever FU-Dyson-BMS, GPL-3). Dyson's own
 firmware and EEPROM images are Dyson's code and data, so they are never bundled: the owner imports their own
-copies once, they are kept in a private folder on this computer, recognised by SHA-256, and offered next to the
-open firmware in the picker. The app never flashes; the picker hands the chosen file to the PICkit or OpenOCD step.
+copies once into the private firmware library (the same store as Firmware library in the app), where they are
+kept by SHA-256 and offered next to the open firmware in the Dyson picker. The app never flashes; choosing a
+file copies it out to a working folder and shows the PICkit or OpenOCD step.
 """
 import hashlib
-import json
 import os
-import shutil
-import time
 
 import bms_dyson as dyson
 
@@ -39,29 +37,38 @@ def model_of(section, entry):
     return MODELS[2]
 
 
+FL_KIND = {"stock firmware": "Controller image", "stock EEPROM image": "Data flash / EEPROM",
+           "open firmware": "Community image", "other": "Donor"}
+CHIP = {MODELS[0]: "PIC16LF1847", MODELS[1]: "SAMD20", MODELS[2]: "SAMD20"}
+SOURCE = "Imported in the Dyson firmware picker"
+
+
+def _kind_of(row):
+    back = {v: k for k, v in FL_KIND.items()}
+    return back.get(row.get("kind"), "other")
+
+
+def _model_of_row(row):
+    text = " ".join(str(row.get(k, "")) for k in ("model", "chip", "board"))
+    if row.get("model") in ("Dyson " + m for m in MODELS):
+        return row["model"][len("Dyson "):]
+    if "dyson" not in text.lower():
+        return None
+    return model_of("library", {"model": text})
+
+
 class Library:
-    def __init__(self, folder=None, manifest=None):
-        self.folder = folder or default_dir()
+    def __init__(self, store=None, manifest=None, folder=None):
+        if store is None:
+            import firmware_library
+            store = firmware_library.Library()
+        self.store = store
+        self.folder = folder or default_dir()      # where a chosen file is copied out for the PICkit / OpenOCD
         self.manifest = dyson.manifest() if manifest is None else manifest
-        self.index_path = os.path.join(self.folder, "library.json")
-
-    def _load(self):
-        try:
-            with open(self.index_path, encoding="utf-8") as f:
-                return json.load(f)
-        except (OSError, ValueError):
-            return {}
-
-    def _save(self, index):
-        os.makedirs(self.folder, exist_ok=True)
-        tmp = self.index_path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(index, f, indent=1)
-        os.replace(tmp, self.index_path)
 
     def import_file(self, path, model=None, kind=None, label=""):
-        """Copy a file into the private library. Known files are labelled from the manifest; unknown ones need
-        the model and kind the technician chose. Returns the library entry."""
+        """Add a file to the private firmware library. Known files are labelled from the manifest; unknown ones
+        need the model and kind the technician chose. Returns the library entry."""
         if os.path.getsize(path) > 1024 * 1024:
             raise ValueError("Too large for a Dyson BMS firmware or EEPROM file")
         digest = _sha(path)
@@ -81,33 +88,24 @@ class Library:
             label = label or entry.get("name") or entry.get("project", "")
         if model not in MODELS or kind not in KINDS:
             raise ValueError("Choose the pack family and what the file is")
-        os.makedirs(self.folder, exist_ok=True)
-        name = digest[:12] + "-" + os.path.basename(path)
-        target = os.path.join(self.folder, name)
-        if not os.path.exists(target):
-            shutil.copy2(path, target)
-        if _sha(target) != digest:
-            raise IOError("The copy in the library does not match the original")
-        index = self._load()
-        index[digest] = {"file": name, "original": os.path.basename(path), "model": model, "kind": kind,
-                         "label": label or os.path.basename(path), "known": bool(section),
-                         "imported": time.strftime("%Y-%m-%d %H:%M")}
-        self._save(index)
-        return dict(index[digest], sha256=digest, path=target)
+        label = label or os.path.basename(path)
+        for row in self.store.rows():
+            if row["sha256"] == digest and _model_of_row(row) == model:
+                return self._entry(row)
+        self.store.add(path, {"model": "Dyson " + model, "chip": CHIP[model], "version": label,
+                              "kind": FL_KIND[kind], "source": SOURCE + (" • recognised" if section else "")})
+        row = next(r for r in self.store.rows() if r["sha256"] == digest)
+        return self._entry(row)
 
-    def remove(self, digest):
-        index = self._load()
-        item = index.pop(digest, None)
-        if item:
-            try:
-                os.remove(os.path.join(self.folder, item["file"]))
-            except OSError:
-                pass
-            self._save(index)
+    def _entry(self, row):
+        return {"label": row.get("version") or row.get("file", ""), "model": _model_of_row(row),
+                "kind": _kind_of(row), "sha256": row["sha256"], "record": row["id"],
+                "known": "recognised" in row.get("source", ""), "file": row.get("file", ""),
+                "path": None, "bundled": False}
 
     def choices(self, model):
-        """Everything the picker offers for one pack family: bundled open firmware first, then the library.
-        Library files whose checksum no longer matches are dropped."""
+        """Everything the picker offers for one pack family: bundled open firmware first, then the private
+        library. A stored file whose bytes no longer match its checksum is dropped."""
         out = []
         for entry in self.manifest.get("firmware", []):
             if entry.get("bundled") and model_of("firmware", entry) == model:
@@ -116,15 +114,31 @@ class Library:
                 if os.path.exists(path) and _sha(path) == entry["sha256"]:
                     out.append({"label": "%s %s (bundled, %s)" % (entry["project"], entry["release"], entry["licence"].split(";")[0]),
                                 "kind": "open firmware", "path": path, "sha256": entry["sha256"], "bundled": True})
-        for digest, item in sorted(self._load().items(), key=lambda kv: kv[1]["label"]):
-            if item["model"] != model:
+        seen = set()
+        for row in sorted(self.store.rows(), key=lambda r: (r.get("version") or r.get("file", "")).lower()):
+            if _model_of_row(row) != model or row["sha256"] in seen:
                 continue
-            path = os.path.join(self.folder, item["file"])
-            if os.path.exists(path) and _sha(path) == digest:
-                out.append({"label": "%s (%s, your library%s)" % (item["label"], item["kind"],
-                                                                   ", recognised" if item["known"] else ""),
-                            "kind": item["kind"], "path": path, "sha256": digest, "bundled": False})
+            try:
+                self.store.fetch(row["sha256"])
+            except ValueError:
+                continue
+            seen.add(row["sha256"])
+            item = self._entry(row)
+            item["label"] = "%s (%s, your library%s)" % (item["label"], item["kind"], ", recognised" if item["known"] else "")
+            out.append(item)
         return out
+
+    def ready(self, choice):
+        """Copy a library file out to the working folder so the PICkit or OpenOCD can open it."""
+        if choice.get("path"):
+            return choice
+        os.makedirs(self.folder, exist_ok=True)
+        target = os.path.join(self.folder, choice["sha256"][:12] + "-" + os.path.basename(choice["file"] or "image.bin"))
+        if not (os.path.exists(target) and _sha(target) == choice["sha256"]):
+            if os.path.exists(target):
+                os.remove(target)
+            self.store.export(choice["sha256"], target)
+        return dict(choice, path=target)
 
 
 def steps_for(choice, model):

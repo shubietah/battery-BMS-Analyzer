@@ -171,6 +171,261 @@ class Flow(unittest.TestCase):
         app.profile.set("BQ4050")
         self.assertFalse(app.accepted.get())
 
+    def test_library_page(self):
+        import firmware_library as fw
+        page=self.app.fw_library
+        if page.store:
+            page.store.db.close()
+        page.store=fw.Library(Path(self.tmp.name)/'library.db')
+        self.app.go(page)
+        self.root.update()
+        page.query.set('SLUC594')
+        self.assertEqual(page.current()['chip'],'BQ78350-R1')
+        file=Path(self.tmp.name)/'demo.bin'
+        file.write_bytes(b'abc')
+        page.store.add(file,dict(kind='Donor',model='Unit 1',source='Job'))
+        page.clear()
+        page.scope.set('Local files')
+        page.review()
+        self.assertIn('Incomplete',page.info.get('1.0','end'))
+        self.assertIsNone(self.app.adapter)
+
+    def test_studio_is_separate(self):
+        from unittest.mock import patch
+        import protocol_ui as ui
+        app=self.app
+        app.e_unseal.insert(0,'test-only')
+        app.sc_ed.insert('1.0','# preserved')
+        before=(app.e_unseal.get(),ui.contents(app.sc_ed),app.profile.get(),app.chip.get())
+        studio=app.studio
+        app.go(studio)
+        self.assertIs(app.nav.shown,studio)
+        with patch.object(studio,'confirm_replace',return_value=True):
+            studio.demo()
+            self.assertIn('+0.200',ui.contents(studio.result))
+            base=Path(self.tmp.name)
+            with patch.object(ui.filedialog,'asksaveasfilename',side_effect=[base/'p.json',base/'result.txt']):
+                studio.save()
+                studio.export()
+            self.assertIn('Simulation',(base/'result.txt').read_text(encoding='utf8'))
+            with patch.object(ui.filedialog,'askopenfilename',return_value=base/'p.json'):
+                studio.load()
+            self.assertEqual(studio.profile(),ui.ps.EXAMPLE)
+            self.assertFalse(ui.contents(studio.boxes[0]))
+        self.assertEqual(before,(app.e_unseal.get(),ui.contents(app.sc_ed),app.profile.get(),app.chip.get()))
+        self.assertIsNone(app.adapter)
+
+    def test_catalog_routing_and_simulations(self):
+        import controller_catalog as cat
+        import bms_profiles as profiles
+        app=self.app
+        app.connect()
+        original=app.adapter
+        for name in cat.INDEX:
+            with self.subTest(model=name):
+                self.assertTrue(app.select_record(name))
+                self.assertEqual(app.controller.get(), name)
+                self.assertIs(app.nav.shown,app.reset_page)
+                self.assertIn('RESET EVIDENCE',app.reset_txt.get('1.0','end'))
+                if name in profiles.SPECIAL:
+                    self.assertTrue(app.offline_profile())
+                    self.assertFalse(app._need_adapter())
+                    self.assertIsNone(app.wz.get('chip'))
+                    self.assertEqual(str(app.wz_next['state']),'disabled')
+                for fault,expected in [(True,'STOP'),(False,'HOLD')]:
+                    app.simulate_record(fault)
+                    self.assertIn(expected,app.reset_txt.get('1.0','end'))
+        self.assertFalse(original.writes)
+        self.assertIsNone(app.adapter)
+
+    def test_selector_and_workshop(self):
+        import controller_catalog as cat
+        import bms_profiles as profiles
+        app=self.app
+        app.family.set('Dyson')
+        app.filter_controllers()
+        self.assertEqual(app.wz['chip'],'dyson')
+        app.profile.set('Dyson V11 screw-in')
+        self.assertIsNone(app.wz['chip'])
+        self.assertFalse(app.profile_ready())
+        app.family.set('Power tools')
+        app.filter_controllers()
+        self.assertEqual(app.wz['chip'],'makita')
+        app.profile.set('Makita XGT')
+        self.assertIsNone(app.wz['chip'])
+        app.select_record('Hilti Nuron')
+        dialog=app.open_catalog()
+        self.root.update_idletasks()
+        def widgets(parent):
+            for child in parent.winfo_children():
+                yield child
+                yield from widgets(child)
+        controls=list(widgets(dialog))
+        listing=next(w for w in controls if w.winfo_class()=='Listbox')
+        self.assertEqual(listing.get(listing.curselection()[0]),'Hilti Nuron')
+        listing.selection_clear(0,'end')
+        listing.selection_set(0)
+        listing.event_generate('<<ListboxSelect>>')
+        self.root.update_idletasks()
+        next(w for w in widgets(dialog) if w.winfo_class()=='TButton' and w['text']=='Open Reset').invoke()
+        self.assertEqual(app.profile.get(),'Milwaukee M18')
+        self.assertIs(app.nav.shown,app.reset_page)
+
+    def test_smart_setup_does_not_connect(self):
+        import ev_links, pack_status
+        app=self.app
+        if len(app.mode_buttons)<2:
+            self.skipTest('EV disabled')
+        for name,protocol in [('Daly',ev_links.DALY),('JK PB',pack_status.JK),('JBD / Xiaoxiang',ev_links.JBD),('PACE',ev_links.CSV)]:
+            app.select_record(name)
+            app.open_smart()
+            self.assertEqual(app.ev.fields[1].get(),protocol)
+            self.assertIsNone(app.ev.worker)
+            self.assertEqual(app.ev.index,1)
+            app.switch_mode(0)
+
+    def test_chip_guide_and_port_picker(self):
+        import tkinter as tk
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import ev_links
+        app=self.app
+        app.select_record('Makita XGT')
+        top=app.chip_guide()
+        def widgets(parent):
+            for child in parent.winfo_children():
+                yield child
+                yield from widgets(child)
+        text=next(w for w in widgets(top) if isinstance(w,tk.Text))
+        self.assertIn('ESP32-S3',text.get('1.0','end'))
+        search=next(w for w in widgets(top) if w.winfo_class()=='TEntry')
+        search.insert(0,'CP2102N')
+        self.assertIn('USB-UART',text.get('1.0','end'))
+        self.assertEqual(app.profile.get(),'Makita XGT')
+        top.destroy()
+        if len(app.mode_buttons)>1:
+            app.select_record('JBD / Xiaoxiang')
+            app.open_smart()
+            self.assertEqual(app.ev.fields[0].get(),ev_links.UART)
+            try:
+                import serial.tools.list_ports
+            except ImportError:
+                self.skipTest('pyserial unavailable in local environment')
+            with patch('serial.tools.list_ports.comports',return_value=[SimpleNamespace(device='COM3')]):
+                app.ev.refresh_ports()
+                self.assertEqual(app.ev.port_box['values'],('COM3',))
+                self.assertFalse(app.ev.fields[2].get())
+                app.ev.fields[0].set(ev_links.NETWORK)
+                app.ev.refresh_ports()
+                self.assertFalse(app.ev.port_box['values'])
+            self.assertIsNone(app.ev.worker)
+
+    def test_connection_manager(self):
+        import connection_catalog as cc
+        import bms_profiles as profiles
+        from unittest.mock import patch
+        app=self.app
+        app.connect()
+        old=app.adapter
+        self.assertIsNotNone(old)
+        self.assertEqual(str(app._adapter_cb['state']),'disabled')
+        app.accepted.set(True)
+        app.select_record('Milwaukee M12')
+        self.assertIsNone(app.adapter)
+        self.assertFalse(app.accepted.get())
+        self.assertFalse(old.writes)
+        self.assertEqual(str(app.connect_btn['state']),'disabled')
+        for name in profiles.CHOICES:
+            app.profile.set(name)
+            rows=cc.options(name)
+            self.assertEqual(tuple(app._adapter_cb['values']),tuple(cc.label(r) for r in rows))
+            self.assertIn(app._kind(),[r[0] for r in rows])
+        app.profile.set(profiles.DEFAULT)
+        app._adapter_cb.set(next(cc.label(r) for r in cc.options(profiles.DEFAULT) if r[0]=='cp2112'))
+        with patch('bms_adapters.open_adapter',side_effect=RuntimeError('missing adapter')),patch('bms_app.messagebox.showerror'):
+            app.connect()
+        self.assertIsNone(app.adapter)
+        self.assertEqual(app.status.cget('text'),'connection error')
+
+    def test_obi_connect_and_controller_specific_cell_replacement(self):
+        import bms_profiles as profiles
+        from unittest.mock import patch
+        app = self.app
+        app.profile.set(profiles.MAKITA)
+        app.connection_port.set("COM5 — Arduino")
+        self.assertEqual(app.connect_btn.cget("text"), "Connect")
+        self.assertFalse(app.identify_btn.winfo_manager())
+        self.assertFalse(any(lab.winfo_manager() for lab in app.chips.values()))
+        app.open_wizard()
+        self.assertEqual(app.wz["chip"], "makita")
+        self.assertEqual(app.wz["port"], "COM5")
+        self.assertEqual(str(app.wz_next["state"]), "disabled")
+        def labels(widget):
+            return [str(c.cget("text")) for c in widget.winfo_children() if c.winfo_class() in ("Label","Checkbutton")] + [t for c in widget.winfo_children() for t in labels(c)]
+        self.assertFalse(any("Dyson" in t for t in labels(app.wz_body)))
+        class InlineThread:
+            def __init__(self,target,**kwargs): self.target=target
+            def start(self): self.target()
+        with patch("connection_ui.threading.Thread",InlineThread), patch.object(app,"_post",lambda fn:fn()), patch("connection_ui.messagebox.askyesno",return_value=True), patch("bms_obi.read",return_value="0.2.5") as read:
+            app.connect()
+            read.assert_called_once_with("COM5",version_only=True)
+            self.assertEqual(app.obi_verified,"COM5")
+            self.assertEqual(app.status.cget("text"),"OBI adapter verified")
+            self.assertEqual(str(app.wz_next["state"]),"normal")
+            self.assertEqual(str(app.connection_port["state"]),"disabled")
+            app.test_connection()
+            self.assertEqual(read.call_count,2)
+        app.disconnect()
+        self.assertIsNone(app.obi_verified)
+        self.assertFalse(app.accepted.get())
+        self.assertEqual(str(app.connection_port["state"]),"normal")
+        with patch("connection_ui.threading.Thread",InlineThread), patch.object(app,"_post",lambda fn:fn()), patch("connection_ui.messagebox.askyesno",return_value=True), patch("bms_obi.read",side_effect=IOError("wrong firmware")):
+            app.connect()
+            self.assertIsNone(app.obi_verified)
+            self.assertEqual(app.status.cget("text"),"connection error")
+        app.profile.set(profiles.catalog.DYSON)
+        self.assertEqual(app.wz["chip"],"dyson")
+        self.assertTrue(app.identify_btn.winfo_manager())
+
+    def test_manual_service_buttons_follow_controller(self):
+        import bms_profiles as profiles
+        from profile_ui import SERVICE_CHIP
+        app=self.app
+        def texts(parent):
+            out=[]
+            for w in parent.winfo_children():
+                if w.winfo_class()=="TButton":
+                    out.append(w.cget("text"))
+                out+=texts(w)
+            return out
+        for model in SERVICE_CHIP:
+            app.profile.set(model)
+            for label in ("Unseal…","Full access…","Seal…","Clear PF after repair…","Read service status"):
+                self.assertIn(label,texts(app.reset_actions),model)
+        app.profile.set("Milwaukee M12")
+        self.assertNotIn("Unseal…",texts(app.reset_actions))
+        app.profile.set(profiles.MAKITA)
+        self.assertNotIn("Unseal…",texts(app.reset_actions))
+        self.assertIn("Clear errors after repair…",texts(app.reset_actions))
+
+    def test_wrong_bridge_firmware(self):
+        import os
+        from unittest.mock import Mock, patch
+        import connection_catalog as cc
+        app=self.app
+        app.profile.set('BQ28Z610')
+        app._adapter_cb.set(next(cc.label(r) for r in cc.options('BQ28Z610') if r[0]=='diy'))
+        app.adapter_changed()
+        app.connection_port.set('COM_TEST')
+        fake=Mock()
+        fake.probe.return_value={'detail':'fwstudio-diy-bridge 3 uno'}
+        with patch.dict(os.environ,{'FWSTUDIO_BMS_FAKE':''}),patch('hw_adapters.DiyBridgeAdapter',return_value=fake),patch('bms_app.messagebox.showerror'):
+            app.connect()
+        fake.close.assert_called_once()
+        self.assertIsNone(app.adapter)
+        self.assertFalse(app.accepted.get())
+        self.assertEqual(app.status.cget('text'),'connection error')
+
     def test_unsupported_controller_cannot_start(self):
         app = self.app
         app.profile.set("BQ20Z45")

@@ -9,14 +9,17 @@ import threading
 import bms_adapters as adapters
 import bms_diagnostics as diag
 import bms_profiles as p
+import controller_catalog as cat
 import bms_obi as obi
 import bms_dyson as dyson
 import bms_service as svc
 import hw_firmware as hw
+import manual_service as manual
+import bms_core as core
 from read_until import Cancelled
 
 # Profiles that can run the documented TI cell-replacement service, and the service-table chip they use.
-SERVICE_CHIP = {p.DEFAULT: "bq40z50", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
+SERVICE_CHIP = {p.DEFAULT: "bq40z50", "BQ40Z60": "bq40z60", "BQ78Z100": "bq78z100", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
                 "BQ30Z554-R1": "bq30z554", "BQ28Z610": "bq28z610"}
 SERVICE_WARNING = (
     "CELL REPLACEMENT SERVICE (authorised servicing only)\n\n"
@@ -35,10 +38,113 @@ class ProfileUI:
         top = ttk.Frame(self.root, padding=(6, 0))
         top.pack(fill="x")
         ttk.Label(top, text="Controller").pack(side="left")
+        self.family = ttk.Combobox(top, state="readonly", width=13, values=("All families", *p.GROUPS))
+        self.family.current(0)
+        self.family.pack(side="left", padx=(5,0))
+        self.family.bind("<<ComboboxSelected>>", self.filter_controllers)
         self.controller = ttk.Combobox(top, textvariable=self.profile, state="readonly", width=34, values=p.CHOICES)
         self.controller.pack(side="left", padx=6)
+        self.controller.bind("<<ComboboxSelected>>", lambda _: self.go(self.reset_page)
+                             if self.profile.get() in (*p.SPECIAL, *cat.INDEX, p.MAKITA) else None)
         self.identify_btn = ttk.Button(top, text="Identify SBS device", command=self.identify_profile)
         self.identify_btn.pack(side="left")
+
+    def filter_controllers(self, event=None):
+        names = p.GROUPS.get(self.family.get(), p.CHOICES)
+        if self.controller_busy():
+            self.family.current(0)
+            self.controller.configure(values=p.CHOICES)
+            return
+        self.controller.configure(values=names)
+        if self.profile.get() not in names:
+            self.profile.set(names[0])
+        if self.profile.get() in (*p.SPECIAL, p.MAKITA, *cat.INDEX):
+            self.go(self.reset_page)
+
+    def chip_guide(self):
+        from chip_guide_ui import show
+        return show(self.root,self.profile.get())
+
+    def open_catalog(self):
+        from workshop14 import open_workshop
+        return open_workshop(self.root, self.profile.get(), self.select_record)
+
+    def select_record(self, name):
+        if self.ev is not None and self.ev.winfo_manager():
+            self.switch_mode(0)
+            if self.ev.winfo_manager():
+                return False
+        if self.controller_busy() or str(self.controller['state']) == 'disabled':
+            messagebox.showinfo("Controller", "Finish the active operation before changing controllers.")
+            return False
+        group = next(key for key, names in p.GROUPS.items() if name in names)
+        self.family.set(group)
+        self.controller.configure(values=p.GROUPS[group])
+        self.profile.set(name)
+        self.go(self.reset_page)
+        return True
+
+    def controller_busy(self):
+        return (self.board_busy or self.wz_running or self.monitoring or self.sc_running or self._reader_active()
+                or getattr(getattr(self, 'scpi_test', None),'running',False)
+                or getattr(getattr(self, 'ac', None),'state','')=='running'
+                or getattr(getattr(self,'wake',None),'running',False))
+
+    def show_record(self):
+        self.profile_output(cat.details(self.profile.get()))
+
+    def simulate_record(self, fault_present):
+        self.profile_output(cat.rehearsal(self.profile.get(), fault_present))
+
+    def open_smart(self):
+        import ev_links
+        import pack_status
+        model = self.profile.get()
+        if len(self.mode_buttons) < 2:
+            return messagebox.showinfo("EV Workshop", "EV Workshop is disabled in this session.")
+        if self.adapter is not None:
+            return messagebox.showinfo('Smart BMS','Disconnect the top SBS adapter before switching interfaces.')
+        self.switch_mode(1)
+        if not self.ev or not self.ev.winfo_manager() or not self.ev.clear():
+            return
+        self.ev.kind.set('Other smart pack')
+        self.ev.vehicle.set(model)
+        self.ev.fields[0].set("RS-485" if model=="JK PB" else ev_links.UART if model in cat.DIRECT else "USB serial")
+        self.ev.fields[1].set(dict(zip(cat.DIRECT, (ev_links.JBD, ev_links.DALY, pack_status.JK))).get(model,ev_links.CSV))
+        for variable in self.ev.fields[2:]:
+            variable.set('')
+        self.ev.show(1)
+
+    def record_buttons(self, add):
+        from laptop_battery import open_reader
+        model = self.profile.get()
+        if model == cat.LAPTOP:
+            add("Read laptop battery", lambda:open_reader(self.root))
+        elif model == cat.DYSON:
+            add("PICkit file service…", self.open_wizard)
+            add("Open PICkit EEPROM read…", self.dyson_eeprom)
+            add("Edit EEPROM (hex)…", self.dyson_hex)
+            add("Clear fault log…", self.dyson_clear)
+            add("Restore backup…", self.dyson_restore)
+            add("Verify read-back…", self.dyson_verify)
+            add("How to connect", lambda: self.profile_output(dyson.WIRING_PIC))
+            add("LED codes", self.dyson_leds)
+            add("Firmware", self.dyson_firmware)
+            add("Check firmware file…", self.dyson_check_firmware)
+        elif model == cat.DYSON_LINE:
+            widget = add("Read Dyson", self.run_dyson)
+            if widget is not None:
+                self.dyson_btn = widget
+            add("How to connect", lambda: self.profile_output(dyson.WIRING_LINE))
+            add("Firmware", self.dyson_firmware)
+            add("Check firmware file…", self.dyson_check_firmware)
+        else:
+            if model in cat.SMART:
+                add("Smart BMS setup", self.open_smart)
+            add("Workshop & log", self.open_catalog)
+            add("Simulate • fault persists", lambda:self.simulate_record(True))
+            add("Simulate • no flag", lambda:self.simulate_record(False))
+        add("Show evidence", self.show_record)
 
     def show_profiles(self):
         self.main_nb.select(self.info_nb)
@@ -51,6 +157,7 @@ class ProfileUI:
         top = ttk.Frame(tab)
         top.pack(fill="x")
         ttk.Label(top, textvariable=self.profile).pack(side="left")
+        ttk.Button(top, text="Chip guide", command=self.chip_guide).pack(side="left", padx=8)
         ttk.Button(top, text="Clear comparison", command=self.clear_profile).pack(side="right")
         ttk.Button(top, text="Save report", command=self.save_profile).pack(side="right")
         self.profile_note = ttk.Label(tab, wraplength=785, justify="left")
@@ -62,9 +169,23 @@ class ProfileUI:
 
     def profile_changed(self):
         model = self.profile.get()
-        running = getattr(self, "searching", None)
-        if running:
-            running[1].set()
+        previous = getattr(self, '_selected_profile', None)
+        if previous and model != previous and self.controller_busy():
+            self.profile.set(previous)
+            self.family.current(0)
+            self.controller.configure(values=p.CHOICES)
+            messagebox.showinfo("Controller", "Stop active operations before changing controllers.")
+            return
+        if previous and model != previous and self.obi_verified:
+            self.clear_obi_connection()
+        if previous and model != previous and self.adapter is not None:
+            self.disconnect()
+        self._selected_profile = model
+        self.update_connection_options()
+        if model not in p.GROUPS.get(self.family.get(), p.CHOICES):
+            self.family.current(0)
+            self.controller.configure(values=p.CHOICES)
+        self.wz_reset()
         self.clear_pack_chips()
         self.reset_txt.config(state="normal")
         self.fw_target.set("Makita OBI" if model == p.MAKITA else "SMBus bridge")
@@ -76,6 +197,15 @@ class ProfileUI:
             entry.delete(0, "end")
         self.reset_sample()
         self.identify_btn.config(state="disabled" if model in (*p.NO_SBS, *p.OFFLINE) else "normal")
+        # SBS status chips are not OBI data.
+        if model == p.MAKITA:
+            self.identify_btn.pack_forget()
+            for lab in self.chips.values():
+                lab.pack_forget()
+        elif not self.identify_btn.winfo_manager():
+            self.identify_btn.pack(side="left")
+            for key,lab in self.chips.items():
+                lab.pack(side="left",padx=(8 if key=="cells" else 2,2))
         self.legacy_service.pack_forget()
         self.alt_service.pack_forget()
         panel = self.legacy_service if model == p.DEFAULT else self.alt_service
@@ -92,42 +222,16 @@ class ProfileUI:
 
         if model == p.DEFAULT:
             note = "Use Device Control for existing BQ40Z50 credentials and Reset for the R4 decoder. For other packs select the exact controller here first."
+        elif model in p.SPECIAL:
+            note = cat.status(model)
+            self.record_buttons(button)
+            self.show_record()
         elif model == p.MAKITA:
-            note = ("Use an OBI LXT fixture, not SMBus. Disconnect the top adapter. In Tools → Hardware firmware choose "
-                    "Makita OBI, then select the matching serial port here. Standard LXT only. No XGT or F0513.")
-            self.obi_port = ttk.Combobox(bar, width=18)
-            self.obi_port.pack(side="left")
-            button("Ports", self.scan_obi)
+            note = ("Select the ArduinoOBI fixture port above, then Connect and Read LXT. "
+                    "Standard LXT only; no XGT or F0513. The serial port is released after each operation.")
             self.obi_btn = button("Read LXT", self.run_obi)
             button("Clear errors after cell swap…", self.open_wizard)
             button("Demo", self.obi_demo)
-            self.scan_obi()
-        elif model == p.DYSON_LINE:
-            note = ("Dyson V11 and V15. Wire a 3.3 V USB-serial adapter's RX pin (through 1 kΩ) to the pack's "
-                    "data pin and its GND to pack negative. Leave TX unconnected: the app only listens. Fit the pack "
-                    "to the vacuum, press Read Dyson, then pull the trigger or dock the vacuum. The read keeps "
-                    "listening until the pack answers, beeps once and stops. See Reference → notes and docs/DYSON.md.")
-            self.dyson_port = ttk.Combobox(bar, width=18)
-            self.dyson_port.pack(side="left")
-            button("Ports", lambda: self.scan_ports(self.dyson_port))
-            self.dyson_btn = button("Read Dyson", self.run_dyson)
-            button("How to connect", lambda: self.profile_output(dyson.WIRING_LINE))
-            button("Firmware", self.dyson_firmware)
-            button("Check firmware file…", self.dyson_check_firmware)
-            self.scan_ports(self.dyson_port)
-        elif model == p.DYSON_PIC:
-            note = ("Dyson V6, V7 and V8 have no data line. Read the PIC16LF1847 with a PICkit 3 or 4, powered from "
-                    "the pack's own cells (not from the PICkit), with EEPROM selected. Save the read as a HEX file, "
-                    "or copy the EEPROM bytes as text, then open it here. Nothing is written to the pack.")
-            button("Open PICkit EEPROM read…", self.dyson_eeprom)
-            button("Edit EEPROM (hex)…", self.dyson_hex)
-            button("Clear fault log…", self.dyson_clear)
-            button("Restore backup…", self.dyson_restore)
-            button("Verify read-back…", self.dyson_verify)
-            button("How to connect", lambda: self.profile_output(dyson.WIRING_PIC))
-            button("LED codes", self.dyson_leds)
-            button("Firmware", self.dyson_firmware)
-            button("Check firmware file…", self.dyson_check_firmware)
         elif model == p.CUSTOM:
             note = "Offline only. Export cell groups as UTF-8 CSV. First line cell,mV then one row per group, e.g. 1,3710. Use integers and consecutive group numbers."
             button("Import CSV", self.import_cells)
@@ -149,8 +253,11 @@ class ProfileUI:
                 button("Cell replacement service…", self.open_wizard)
                 note += "Cell replacement service: unseal, PF clear, reseal and test (TI manual " + p.PROFILES[model].split()[0] + "). "
             else:
-                note += "No live PF clear for this controller: no documented procedure."
-        self.profile_note.config(text=note)
+                note += "Hardware PF clear unavailable for this profile."
+        if model in cat.INDEX and model not in p.SPECIAL:
+            button("Reset evidence", self.show_record)
+            self.show_record()
+        self.profile_note.config(text=cat.adapter(model)+"\n"+note)
 
     def refresh_actions(self):
         model = self.profile.get()
@@ -162,17 +269,14 @@ class ProfileUI:
                 continue
             if model == p.DEFAULT:
                 scope = "Verify R4 before reading faults. Cell replacement service is on the Service tab."
+            elif model in p.SPECIAL:
+                scope = cat.status(model)
             elif model == p.MAKITA:
                 scope = "OBI telemetry, plus Clear errors after a cell swap in BMS profiles."
-            elif model == p.DYSON_LINE:
-                scope = "Listen-only data line read: charge, runtime, charger and trigger. No writes or reset."
-            elif model == p.DYSON_PIC:
-                scope = ("Decodes a PICkit read of the PIC EEPROM, clears the FU-Dyson-BMS fault log or restores a backup "
-                         "as a file you write with the PICkit, then verifies the read-back. No firmware flashing.")
             elif model == p.CUSTOM:
                 scope = "Offline cell analysis only. No hardware or reset."
             elif model in p.OFFLINE:
-                scope = "Offline fault decoder only. No hardware or reset."
+                scope = "Offline decoder where available; documented I²C service via compatible adapter."
             elif model in p.GENERIC:
                 scope = "Standard SBS only on confirmed 0x0B packs. No controller-specific faults or reset."
             elif model in p.BLOCK:
@@ -180,8 +284,11 @@ class ProfileUI:
             else:
                 scope = "Experimental fault diagnostics. Device restart unavailable."
             ttk.Label(panel, text=model + " • " + scope, wraplength=770).pack(anchor="w")
-            ttk.Label(panel, text="Disconnect between packs. For permanent failure recovery follow the pack manufacturer's procedure.",
-                      wraplength=770).pack(anchor="w")
+            route=ttk.Frame(panel)
+            route.pack(fill="x")
+            ttk.Button(route,text="Chip guide",command=self.chip_guide).pack(side="right",padx=4)
+            ttk.Label(route, text="Adapter  •  " + cat.adapter(model), foreground="#006c67",
+                      wraplength=575).pack(anchor="w")
 
             def row():
                 frame = ttk.Frame(panel)
@@ -193,25 +300,40 @@ class ProfileUI:
                            state="normal" if enabled else "disabled").pack(side="left", padx=2)
 
             bar = row()
+            if model in SERVICE_CHIP:
+                chip=SERVICE_CHIP[model]
+                live=manual.supported(self._kind(), chip, self.adapter)
+                for label,action in (("Read service status","status"),("Unseal…","unseal"),("Full access…","fullaccess"),("Seal…","seal")):
+                    add(label,lambda a=action:self.individual_service(a),live)
+                bar=row()
+                for label,action in (("Clear PF after repair…","pfclear"),("Device reset…","reset")):
+                    add(label,lambda a=action:self.individual_service(a),live)
+                bar=row()
             if model == p.DEFAULT:
+                add("Cell replacement…", self.open_wizard)
                 add("Read R4 faults", self.read_faults)
                 add("Save fault report…", self.save_faults)
                 add("Clear comparison", self.clear_faults)
                 bar = row()
-                for label, action in (("Device reset", "reset"), ("Simulate PF reset", "pfclear"),
+                for label, action in (("Simulate PF reset", "pfclear"),
                                       ("Simulate full service", "service")):
-                    if sim or action == "reset":   # simulate buttons exist only on the simulated pack
+                    if sim:   # simulate buttons exist only on the simulated pack
                         add(label, lambda a=action: self.do_action(a, self.reset_txt))
                 continue
+            if model in p.SPECIAL:
+                self.record_buttons(add)
+                bar = row()
+                add("Save report…", self.save_profile)
+                continue
+            if model in SERVICE_CHIP or model == p.MAKITA:
+                add("Cell replacement…", self.open_wizard)
+            if model in cat.INDEX:
+                self.record_buttons(add)
+                bar = row()
             if model == p.MAKITA:
-                add("OBI port and read…", self.show_profiles)
+                add("Read LXT…", self.show_profiles)
+                add("Clear errors after repair…", self.open_wizard)
                 add("Demo", self.obi_demo)
-            elif model == p.DYSON_LINE:
-                add("Port and read…", self.show_profiles)
-            elif model == p.DYSON_PIC:
-                add("Open EEPROM read…", self.dyson_eeprom)
-                add("Clear fault log…", self.dyson_clear)
-                add("LED codes", self.dyson_leds)
             elif model == p.CUSTOM:
                 add("Import CSV", self.import_cells)
             elif model not in p.OFFLINE:
@@ -219,11 +341,11 @@ class ProfileUI:
             if model in p.PFS:
                 add("Decode hex", self.decode_profile)
                 add("Demo", self.demo_profile)
-            if model in (*p.BLOCK, *p.LEGACY):
+            if model not in SERVICE_CHIP and model in (*p.BLOCK, *p.LEGACY):
                 add("Access status", self.security_check)
                 if panel == self.service_actions:
                     add("Reseal…", lambda: self.security_check(True))
-            if model in p.BLOCK:
+            if model in p.BLOCK and model not in SERVICE_CHIP:
                 add("Device restart…", self.restart_profile, bool(self.adapter) and not sim)
             bar = row()
             add("Save report…", self.save_profile)
@@ -268,22 +390,14 @@ class ProfileUI:
             except OSError as exc:
                 messagebox.showerror("Report", str(exc))
 
-    def scan_ports(self, combo):
-        ports, why = hw.list_ports()
-        combo["values"] = [item["port"] for item in ports]
-        if why:
-            self.profile_output(why)
-
-    def scan_obi(self):
-        self.scan_ports(self.obi_port)
-
-    def _until_found(self, source, button, label, work):
+    def _until_found(self, source, button, label, work, done=None):
         """Battery read rule: keep trying until a reading, then beep once, stop and show the data.
         work(cancelled, on_wait) returns the report text. Pressing the button again stops the search."""
         stop = threading.Event()
         self.searching = (source, stop)
         self.board_busy = True
-        button.config(text="Stop")
+        if button is not None:
+            button.config(text="Stop")
         model = self.profile.get()
         self.profile_output("Searching… Press Stop to cancel.")
 
@@ -307,9 +421,12 @@ class ProfileUI:
                 self.board_busy = False
                 self.searching = None
                 try:
-                    button.config(text=label)
+                    if button is not None:
+                        button.config(text=label)
                 except tk.TclError:
                     pass
+                if done is not None:
+                    done(found)
                 if self.profile.get() == model:
                     if found:
                         self._notify_found()
@@ -320,29 +437,38 @@ class ProfileUI:
     def run_obi(self):
         if getattr(self, "searching", None):
             return self.searching[1].set()
-        port = self.obi_port.get().strip()
-        if self.adapter or self.board_busy or not port:
-            return messagebox.showinfo("Makita", "Disconnect the top adapter and select an idle OBI port.")
-        if not messagebox.askyesno("Makita", "Confirm a dedicated ArduinoOBI LXT fixture on " + port + "?\n\n"
-                                   "The read keeps asking until the pack answers, then beeps once, stops and "
-                                   "shows the data. Press Stop to cancel."):
-            return
-        self._until_found("obi:" + port, self.obi_btn, "Read LXT",
-                          lambda cancelled, waiting: port + "\n" + obi.read_until(port, cancelled, waiting)[0])
+        port = self.selected_port()
+        if self.adapter or self.controller_busy() or not port or self.obi_verified != port:
+            return messagebox.showinfo("Makita", "Select the fixture port and Connect first.")
+        button = getattr(self, "obi_btn", None)
+
+        def work(cancelled, waiting):
+            return port + "\n" + obi.read_until(port, cancelled, waiting)[0]
+
+        def done(found):
+            if self.profile.get() != p.MAKITA:
+                return
+            if found:
+                self.status.configure(text="LXT read successful", foreground="#15803d")
+                self.connection_note.configure(text=port + " • last read successful; serial port released")
+            else:
+                self.clear_obi_connection()
+                self.status.configure(text="no LXT reading", foreground="#b45309")
+        self._until_found("obi:" + port, button, "Read LXT", work, done)
 
     def run_dyson(self):
         if getattr(self, "searching", None):
             return self.searching[1].set()
-        port = self.dyson_port.get().strip()
-        if self.adapter or self.board_busy or not port:
-            return messagebox.showinfo("Dyson", "Disconnect the top adapter and select the USB-serial port wired "
-                                       "to the pack's data line.")
+        port = self.selected_port()
+        if self.adapter or self.controller_busy() or not port:
+            return messagebox.showinfo("Dyson", "Disconnect the top adapter, then choose the USB-serial port wired "
+                                       "to the pack's data line in Device / port above.")
         if not messagebox.askyesno("Dyson", "Listen on %s at 115200 baud?\n\nOnly the adapter's RX (through 1 kΩ) "
                                    "and GND go to the pack. The app never transmits. Fit the pack to the vacuum, then "
                                    "pull the trigger or dock the vacuum. The read keeps listening until the pack "
                                    "answers, then beeps once, stops and shows the data." % port):
             return
-        self._until_found("dyson:" + port, self.dyson_btn, "Read Dyson",
+        self._until_found("dyson:" + port, getattr(self, "dyson_btn", None), "Read Dyson",
                           lambda cancelled, waiting: dyson.listen_until(port, cancelled, waiting))
 
     def dyson_eeprom(self):
@@ -372,12 +498,14 @@ class ProfileUI:
         top = ttk.Frame(win, padding=8)
         top.pack(fill="x")
         ttk.Label(top, text="Pack").pack(side="left")
-        default = lib.MODELS[0] if self.profile.get() == p.DYSON_PIC else lib.MODELS[2]
+        default = lib.MODELS[0] if self.profile.get() == cat.DYSON else lib.MODELS[2]
         model = tk.StringVar(value=default)
         ttk.Combobox(top, textvariable=model, values=lib.MODELS, state="readonly", width=28).pack(side="left", padx=6)
         ttk.Label(win, wraplength=790, justify="left", padding=(8, 0), text=(
-            "Bundled: open firmware the app may share. Your library: stock Dyson files you import from this computer. "
-            "They stay in " + library.folder + " and are never uploaded or shipped with the app.")).pack(anchor="w")
+            "Bundled: open firmware the app may share. Your library: stock Dyson files you import from this computer "
+            "into the app's private firmware library (Tools → Firmware library). They stay on this computer and are "
+            "never uploaded or shipped with the app. Choosing one copies it to " + library.folder + " for the "
+            "PICkit or OpenOCD.")).pack(anchor="w")
         box = tk.Listbox(win, height=10)
         box.pack(fill="both", expand=True, padx=8, pady=6)
         items = []
@@ -398,7 +526,7 @@ class ProfileUI:
 
         def import_file():
             path = filedialog.askopenfilename(parent=win, title="Your stock Dyson file", filetypes=[
-                ("Firmware or EEPROM", "*.hex *.HEX *.mot *.s19 *.srec *.elf *.bin"), ("All files", "*.*")])
+                ("Firmware or EEPROM", "*.hex *.HEX *.mot *.s19 *.srec *.bin"), ("All files", "*.*")])
             if not path:
                 return
             try:
@@ -412,12 +540,16 @@ class ProfileUI:
                 if entry["model"] != model.get():
                     model.set(entry["model"])
                 refresh()
-                self.profile_output("Imported into your library: %s\n%s\nSHA-256 %s" % (entry["label"], entry["path"],
-                                                                                        entry["sha256"]))
+                self.profile_output("Imported into your private firmware library: %s\nSHA-256 %s" % (entry["label"],
+                                                                                                    entry["sha256"]))
             except Exception as exc:
                 messagebox.showerror("Import", str(exc), parent=win)
 
         def use(choice):
+            try:
+                choice = library.ready(choice)
+            except (OSError, ValueError) as exc:
+                return messagebox.showerror("Firmware", str(exc), parent=win)
             self.profile_output(lib.steps_for(choice, model.get()))
 
         def use_selected():
@@ -435,19 +567,11 @@ class ProfileUI:
                 use({"label": os.path.basename(path) + " (chosen file, not checked against the manifest)",
                      "kind": "other", "path": path, "sha256": digest})
 
-        def remove():
-            sel = box.curselection()
-            if sel and sel[0] < len(items) and not items[sel[0]]["bundled"]:
-                if messagebox.askyesno("Remove", "Remove this file from your library folder?", parent=win):
-                    library.remove(items[sel[0]]["sha256"])
-                    refresh()
-
         bar = ttk.Frame(win, padding=8)
         bar.pack(fill="x")
         ttk.Button(bar, text="Use selected", style="Accent.TButton", command=use_selected).pack(side="left", padx=2)
         ttk.Button(bar, text="Import my stock file…", command=import_file).pack(side="left", padx=2)
         ttk.Button(bar, text="Use another file…", command=other_file).pack(side="left", padx=2)
-        ttk.Button(bar, text="Remove from library", command=remove).pack(side="left", padx=2)
         ttk.Button(bar, text="Guide", command=lambda: self.profile_output(dyson.FIRMWARE_GUIDE)).pack(side="right", padx=2)
         self.dyson_picker = (win, model, box, items, refresh)
         refresh()
@@ -624,8 +748,9 @@ class ProfileUI:
         except Exception as exc:
             self.profile_output("Cannot verify. " + str(exc))
 
+
     def makita_clear(self):
-        port = self.obi_port.get().strip()
+        port = self.selected_port()
         if self.adapter or self.board_busy or not port:
             return messagebox.showinfo("Makita", "Disconnect the top adapter and select an idle OBI port.")
         if not self.accepted.get():
@@ -650,6 +775,79 @@ class ProfileUI:
                 self.profile_output(result)
             self._post(finish)
         threading.Thread(target=worker, daemon=True).start()
+
+    def individual_service(self, action):
+        model=self.profile.get()
+        chip=SERVICE_CHIP.get(model)
+        if model==p.DEFAULT and self.chip.get()=="tibqcustom":
+            chip="tibqcustom"
+        if self.controller_busy() or not manual.supported(self._kind(),chip,self.adapter):
+            return messagebox.showinfo("Service","Connect a compatible idle adapter first. See Chip guide.")
+        if action!="status" and not self.accepted.get():
+            return messagebox.showwarning("Service","Confirm Authorized for this pack first.")
+        target=self.adapter
+        sim=isinstance(target,adapters.SimAdapter)
+        if sim and chip in ("bq30z554","bq78z100","bq28z610"):
+            ident=(target,chip)
+            if getattr(self,"_manual_demo_ident",None)!=ident:
+                self._manual_demo_ident=ident
+                self._manual_demo=adapters.SimAdapter(swapped=chip in ("bq30z554","bq78z100"),hmac=chip=="bq30z554")
+            target=self._manual_demo
+        if not messagebox.askyesno("Service",("SIMULATED: " if sim else "Confirm exact controller, firmware, fixture and OEM permission.\n\n")+core.SVC[chip]["name"]+" — "+action+"?",default="no"):
+            return
+        try:
+            keys={}
+            if action in ("unseal","fullaccess"):
+                c=core.SVC[chip]
+                name="unseal" if action=="unseal" else "full"
+                if sim and c.get("auth")=="hmac":
+                    keys[name+"_key"]=adapters.SimAdapter.DEMO_HMAC_KEY
+                elif sim and c.get("needs_keys"):
+                    keys[name]=[0x1234,0x5678] if name=="unseal" else [0xFFFF,0xFFFF]
+                else:
+                    typed=simpledialog.askstring("Service","Enter the pack's own "+name+" key ("+("32 hex digits" if c.get("auth")=="hmac" else "two 16-bit words")+")",show="*")
+                    if not typed:
+                        return
+                    if c.get("auth")=="hmac":
+                        keys[name+"_key"]=core.parse_key128(typed)
+                    else:
+                        keys[name]=core.parse_key(typed)
+            repaired=False
+            if action in ("pfclear","reset"):
+                from service_wizard import precheck_verdict
+                from bms_gauges import gauge_for
+                gauge=gauge_for(target,core.SVC[chip])
+                try:
+                    cells=adapters.read_cells(gauge)
+                except Exception:
+                    cells=[]
+                def word(cmd):
+                    try:
+                        v=gauge.read_word(cmd)
+                        return None if v in (None,0xFFFF) else v
+                    except Exception:
+                        return None
+                t,cur=word(8),word(10)
+                checks=precheck_verdict(cells,None if t is None else t/10-273.15,None if cur is None else cur-65536 if cur&32768 else cur)
+                if any(ok is False for ok,_ in checks):
+                    raise ValueError("Failed pre-check: "+"; ".join(text for ok,text in checks if ok is False))
+                repaired=messagebox.askyesno("Pre-checks","\n".join(text for _,text in checks)+"\n\nConfirm fault repaired, missing readings independently measured, matched balanced cells and isolated pack at rest. No charger or load connected.",default="no")
+                if not repaired:
+                    return
+            result=manual.individual(target,chip,action,keys,repair_confirmed=repaired)
+            text=("SIMULATED • " if sim else "")+core.SVC[chip]["name"]+"\n"+action+" readback: "+result["mode"]+"\nPFStatus 0x%08X\nSafetyStatus 0x%08X\nOperationStatus 0x%08X"%(result["pf"],result["safety"],result["op"])
+            self.update_lock_chip(result["mode"])
+            self.set_chip("pf","PF: clear" if not result["pf"] else "PF: active","good" if not result["pf"] else "warn")
+        except Exception as exc:
+            text="Not confirmed. "+str(exc)
+        if model==p.DEFAULT:
+            self.reset_txt.configure(state="normal")
+            self.reset_txt.delete("1.0","end")
+            self.reset_txt.insert("end",text)
+            self.service_txt.delete("1.0","end")
+            self.service_txt.insert("end",text)
+        else:
+            self.profile_output(text)
 
     def _service_keys(self, chip):
         """Keys for the service: typed in the Service tab, or asked for here. Never stored unless the user saves them."""
@@ -741,6 +939,8 @@ class ProfileUI:
                 self.profile_output("No cell result. " + str(exc))
 
     def profile_ready(self, polling=False):
+        if self.profile.get() in p.SPECIAL:
+            return False
         if not self._need_adapter(polling=polling):
             return False
         if (self.sc_running or self.monitoring or (self.reg_cont.get() and not polling) or self.board_busy
@@ -753,6 +953,8 @@ class ProfileUI:
     def identify_profile(self):
         if self.profile.get() in (*p.NO_SBS, *p.OFFLINE):
             return messagebox.showinfo("Identification", "This profile does not use the SBS reader.")
+        if self.adapter and not isinstance(self.adapter, adapters.SimAdapter) and self._kind() in ("cp2112","usbiss"):
+            return messagebox.showinfo("DeviceName", "Use the Uno SMBus bridge for variable-length DeviceName. Select a verified controller manually for word reads.")
         if not self.profile_ready() or not messagebox.askyesno("SBS", "Read DeviceName on a confirmed SBS 0x0B pack?"):
             return
         try:

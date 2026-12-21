@@ -29,8 +29,8 @@ import time
 
 from read_until import Retry, until_found
 
-LINE = "Dyson V11/V15 • data line"
-PIC = "Dyson V6/V7/V8 • PIC EEPROM"
+LINE = "Dyson V11 / V15 • data line"
+PIC = "Dyson V6 / V7 / V8 • PICkit"   # same name as controller_catalog.DYSON
 
 # ---------------------------------------------------------------- V11 / V15 data line
 BAUD = 115200
@@ -568,8 +568,8 @@ FIRMWARE_GUIDE = """Dyson firmware and EEPROM files (flashing is one-way: Dyson'
 Bundled with the app (firmware/dyson/)
   FW-Dyson-BMS_V1.hex    tinfever FU-Dyson-BMS V1 for PIC16LF1847 packs: V6 PCB 61462 and 188002, V7 PCB 279857
                          and 228499, V8 PCB 180207 (V8 not listed upstream). GPL-3 + hardware addendum, COPYING beside it.
-Your library (Firmware → Import my stock file…): stock files you import once; kept in Documents/Shubietah BMS
-firmware/Dyson on this computer, never shipped with the app (Dyson's code and data; the app is public)
+Your library (Firmware → Import my stock file…): stock files you import once into the app's private firmware
+library on this computer (Tools → Firmware library); never shipped with the app (Dyson's code and data)
   Known-good stock EEPROM images: DC59 61462, SV03 188002, SV04 188002, SV10 180207, HH11 SV11 228499.
   Use them with Restore backup… on a stock pack with the same PCB number (the stock-firmware lockout fix).
   Two V10 S-record images from v10.7z (stock V10 per the owner; source not documented).
