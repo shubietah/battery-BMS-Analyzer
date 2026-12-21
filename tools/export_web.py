@@ -8,7 +8,7 @@ only key values are the chip maker's published defaults that bms_core already sh
 
   python3 tools/export_web.py            JSON on stdout
   python3 tools/export_web.py --js       the same, wrapped as the site's /*BMS_APP*/ block
-The release workflow (tools/sync_site.sh) puts the --js output into the site's kb-ref/studio-bms.js.
+The website's "Battery BMS app sync" workflow puts the --js output into the site's kb-ref/studio-bms.js.
 """
 import json
 import os
