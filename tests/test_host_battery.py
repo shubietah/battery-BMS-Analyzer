@@ -1,4 +1,5 @@
 """This laptop's battery: OS readers, extraction and the read rule. No battery, root or Windows required."""
+import os
 import struct
 import sys
 import tempfile
@@ -161,7 +162,8 @@ class Extraction(unittest.TestCase):
     def test_ec_missing_and_linux_tables(self):
         data, problem = hf.ec_snapshot("/nonexistent/ec0/io")
         self.assertIsNone(data)
-        self.assertIn("does not load modules", problem)
+        # Windows has no ec_sys file to look for, so it says why EC RAM isn't read there instead.
+        self.assertIn("kernel driver on Windows" if os.name == "nt" else "does not load modules", problem)
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "DSDT").write_bytes(b"dsdt")
             (Path(tmp) / "SSDT1").write_bytes(b"ssdt")
