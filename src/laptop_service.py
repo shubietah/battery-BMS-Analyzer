@@ -31,6 +31,20 @@ def brand(vendor):
     return ''
 
 
+def pack_updaters(rows):
+    """Published OEM battery updaters whose pack list names this battery. Lookup only, nothing is downloaded."""
+    import firmware_library as fw
+    names=[r.get('Model','') for r in rows]
+    found=fw.oem_matches(*names)
+    if found:
+        return [(f"{row['model']} lists this pack (part {part}). Download it from the manufacturer, then keep the package "
+                 "in Files → Firmware library with Import file. The app never runs it.",row['url']) for row,part in found]
+    if rows and brand(rows[0].get('Laptop',''))=='Lenovo':
+        return [('This battery name is not on the DS550872 pack list. Compare the FRU on the pack label with Lenovo\'s page '
+                 'before using any updater.','')]
+    return []
+
+
 def linux_model(root=Path('/sys/class/dmi/id')):
     def value(key):
         try:
@@ -98,6 +112,10 @@ def show(parent,rows):
                 ttk.Button(links,text=label,command=lambda link=url:webbrowser.open(link)).pack(side='left',padx=2)
     selection.bind('<<ComboboxSelected>>',update)
     update()
+    for text,url in pack_updaters(rows):
+        line(text)
+        if url:
+            ttk.Button(pane,text='Open updater page',command=lambda link=url:webbrowser.open(link)).pack(anchor='w')
     line('3   Close the reader before using an applicable OEM utility.',True)
     line('This reader takes one snapshot and is idle now. Closing it leaves EC and OS battery management active. Direct SMBus ownership is unverified. No firmware dump, write or lock clear is performed.')
     ttk.Button(pane,text='Close battery reader',command=parent.destroy).pack(anchor='e',pady=8)

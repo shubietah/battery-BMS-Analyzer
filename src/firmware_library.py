@@ -12,6 +12,28 @@ from pathlib import Path
 
 ROOT = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parents[1]
 CATALOG = json.loads((ROOT/'data'/'firmware_sources.json').read_text(encoding='utf8'))
+
+
+def known_files(manifest=ROOT/'firmware'/'dyson'/'manifest.json'):
+    """Files recognised by SHA-256 but never shipped (Dyson stock reads and images), from the Dyson manifest."""
+    try:
+        data=json.loads(Path(manifest).read_text(encoding='utf8'))
+    except (OSError,ValueError):
+        return []
+    out=[]
+    for e in data.get('stock_eeprom',()):
+        full='full device read' in e.get('model','')
+        out.append({'kind':'Donor' if full else 'Data flash / EEPROM','model':'Dyson '+e['model']+' (PCB '+e['pcb']+')',
+                    'chip':'PIC16LF1847','version':e.get('tag',''),'name':e['name'],'sha256':e['sha256'],
+                    'note':('Program memory is protected, so this is not firmware. ' if full else 'Known-good stock read. Use only for the same PCB. ')
+                    +'Dyson data: never bundled.'})
+    for e in data.get('other_images',()):
+        out.append({'kind':'Controller image','model':'Dyson V10 (SAMD20)','chip':e.get('chip','ATSAMD20'),'version':'stock',
+                    'name':e['name'],'sha256':e['sha256'],'note':e.get('note','')+' Dyson code: never bundled.'})
+    return [x for x in out if len(x['sha256'])==64]
+
+
+KNOWN = known_files()
 CAP = 32 * 1024 * 1024
 FIELDS = ('model','chip','board','chemistry','series','version')
 LABELS = ('Battery part / model','Controller','PCB revision','Chemistry','Series count','Firmware version')
@@ -88,6 +110,39 @@ def inspect(name,data):
 
 def identify(sha):
     return [x for x in CATALOG if x.get('sha256')==sha]
+
+
+def recognise(sha):
+    """Known files that are never bundled (stock vendor images): metadata only."""
+    return [x for x in KNOWN if x.get('sha256')==sha]
+
+
+def suggest(name,data):
+    """Import defaults from a published source or a known file. Empty when the file is unknown."""
+    sha=digest(data)
+    hit=identify(sha)
+    if hit:
+        return dict({k:hit[0][k] for k in ('model','chip','version')},kind='Community image',source=hit[0]['url'])
+    hit=recognise(sha)
+    if hit:
+        return dict({k:hit[0][k] for k in ('kind','model','chip','version')},source='Known file • '+hit[0]['name'])
+    ext=Path(name).suffix.lower()
+    if ext in ('.zip','.exe'):
+        return {'kind':'OEM package'}
+    if ext in ('.df','.dfi','.eep','.gg','.csv','.dffs'):
+        return {'kind':'Data flash / EEPROM'}
+    return {}
+
+
+def oem_matches(*texts):
+    """Catalog updaters whose published pack list names one of these strings (FRU or ASM part numbers)."""
+    text=' '.join(str(t or '') for t in texts).upper()
+    out=[]
+    for row in CATALOG:
+        hits=[f for f in row.get('frus',()) if f in text]
+        if hits:
+            out.append((row,hits[0]))
+    return out
 
 
 def assess(record,target):
@@ -181,6 +236,46 @@ class Library:
         if self.fetch(sha)!=data:
             raise ValueError('Stored data differs.')
         return self.db.execute('INSERT INTO records(sha,info) VALUES (?,?)',(sha,json.dumps(info))).lastrowid
+
+    def add_data(self,name,data,meta,twice=False):
+        """Save bytes captured by the app (EEPROM read, recovery vote) without a temporary file."""
+        if not 0<len(data)<=CAP:
+            raise ValueError('Expected nonempty data up to 32 MiB.')
+        with self.db:
+            return self._add(name,bytes(data),meta,twice)
+
+    def import_folder(self,folder,limit=200):
+        """Add every recognised file in one folder (no subfolders). Unknown files are listed, never guessed."""
+        folder=Path(folder)
+        if not folder.is_dir():
+            raise ValueError('Choose a folder.')
+        present={r['sha256'] for r in self.rows()}
+        added,known,unknown=0,0,[]
+        files=sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in EXTENSIONS)
+        if len(files)>limit:
+            raise ValueError(f'More than {limit} candidate files. Choose a smaller folder.')
+        for path in files:
+            try:
+                data=read(path)
+            except ValueError:
+                unknown.append(path.name)
+                continue
+            meta=suggest(path.name,data)
+            if 'model' not in meta:
+                unknown.append(path.name)
+                continue
+            if digest(data) in present:
+                known+=1
+                continue
+            try:
+                with self.db:
+                    self._add(path.name,data,meta)
+            except ValueError as exc:
+                unknown.append(f'{path.name} ({exc})')
+                continue
+            present.add(digest(data))
+            added+=1
+        return added,known,unknown
 
     def add(self,path,meta,second=None,expected='',observed=''):
         data=read(path)

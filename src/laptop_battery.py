@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import queue
 import laptop_service as service
+import host_battery as hb
+import read_until
 import subprocess
 import sys
 import threading
@@ -191,15 +193,87 @@ def read():
     raise OSError('Requires Windows or Linux')
 
 
+def _num(x, suffix):
+    return f'{x:,.2f}'.rstrip('0').rstrip('.') + ' ' + suffix
+
+
+def host_row(b):
+    """A row in this window's format from the battery-driver / sysfs reading (host_battery)."""
+    unit = {'mWh': 'Wh', 'mAh': 'Ah'}.get(b.get('cap_unit'))
+    cap = (lambda k: b.get(k)) if unit else (lambda k: None)
+    row = describe(b['name'], b.get('model'), b.get('serial'), b.get('state'), b.get('percent'),
+                   cap('design_capacity'), cap('full_capacity'), cap('remaining'), unit or 'Wh',
+                   b.get('voltage_mv'), b.get('cycles'), b.get('rate_mw'),
+                   None if b.get('temperature_c') is None else b['temperature_c'] * 10, b.get('current_ma'))
+    if sys.platform.startswith('linux'):
+        row['Laptop'] = ' '.join(service.linux_model()).strip() or 'Unknown'
+    else:
+        row['Laptop'] = 'Unknown'
+    row['OS interface'] = b.get('source') or 'Unknown'
+    return row
+
+
+def enrich(rows, host):
+    """Add maker, chemistry and manufacture date from the battery driver, and fill dashes it can answer.
+    Matched by serial number, else by position. New fields go last so the table keeps its order."""
+    host = [b for b in host if hb.has_data(b)]
+    by_serial = {str(b.get('serial')).strip(): b for b in host if b.get('serial')}
+    for i, row in enumerate(rows):
+        b = by_serial.get(str(row.get('Serial', '')).strip()) or (host[i] if i < len(host) else None)
+        fill = {}
+        if b:
+            fill = {'Voltage': b.get('voltage_mv') and _num(b['voltage_mv'] / 1000, 'V'),
+                    'Cycles': None if b.get('cycles') is None else str(b['cycles']),
+                    'Temperature': None if b.get('temperature_c') is None else _num(b['temperature_c'], '°C'),
+                    'Model': b.get('model'), 'Serial': b.get('serial')}
+        for key, value in fill.items():
+            if value and row.get(key, '—') == '—':
+                row[key] = value
+        row['Manufacturer'] = (b or {}).get('manufacturer') or '—'
+        row['Chemistry'] = (b or {}).get('chemistry') or '—'
+        row['Manufactured'] = (b or {}).get('manufacture_date') or '—'
+    return rows
+
+
+def read_full(read_os=None, read_host=None):
+    """This window's OS read plus the battery driver read. Either source alone is enough for a row."""
+    read_os, read_host = read_os or read, read_host or hb.read_all
+    rows, error = [], None
+    try:
+        rows = read_os()
+    except Exception as exc:  # noqa: BLE001
+        error = exc
+    try:
+        host = read_host()
+    except Exception:  # noqa: BLE001
+        host = []
+    if not rows and any(hb.has_data(b) for b in host):
+        rows = [host_row(b) for b in host if hb.has_data(b)]
+    elif error is not None and not rows:
+        raise error
+    return enrich(rows, host)
+
+
+VALUE_KEYS = ('Charge', 'Capacity health', 'Design', 'Full charge', 'Remaining', 'Voltage', 'Cycles')
+
+
+def usable(rows):
+    """A reading has arrived once any battery shows a charge, capacity, voltage or cycle count."""
+    return any(row.get(k, '—') != '—' for row in rows for k in VALUE_KEYS)
+
+
 def save_snapshot(path, rows, timestamp):
     Path(path).write_text(json.dumps({'source':'OS battery telemetry', 'captured':timestamp,
                                      'firmware_included':False, 'batteries':rows}, indent=2,
                                     ensure_ascii=False), encoding='utf-8')
 
 
-def open_reader(root, reader=read):
+def open_reader(root, reader=None, notify=None, interval=1.0):
+    """Read rule: keep trying until a reading arrives, beep once (notify), stop and show it."""
     from datetime import datetime
     from tkinter import filedialog, messagebox
+    import host_firmware as firmware
+    reader = reader or read_full
     win = tk.Toplevel(root)
     win.title('Laptop battery • BMS Analyzer')
     win.configure(bg='#eef3f6')
@@ -213,11 +287,24 @@ def open_reader(root, reader=read):
     footer.pack(side='bottom', fill='x', padx=16, pady=12)
     status = tk.StringVar(win)
     tk.Label(footer, textvariable=status, bg='#eef3f6', fg='#20435a').pack(side='left')
-    tk.Label(win, text='Capacity health = full charge ÷ design.   — means unavailable.\nOS path only. Direct SMBus access is untested. JSON saves telemetry, not firmware.',
+    tk.Label(win, text='Capacity health = full charge ÷ design.   — means unavailable.\nOS path only. Direct SMBus access is untested. JSON saves telemetry, not firmware.\n'
+                       'Extract firmware data saves the laptop\'s ACPI battery tables, not the pack\'s gauge firmware.',
              bg='#eef3f6', fg='#40566b', justify='left').pack(anchor='w', padx=18)
     results = queue.Queue()
     rows = []
     timestamp = ''
+    search = {'id': 0}
+    closed = threading.Event()
+    win.bind('<Destroy>', lambda e: closed.set() if e.widget is win else None)
+    ec = tk.BooleanVar(win, value=False)
+
+    def beep():
+        if notify:
+            return notify()
+        try:
+            win.bell()
+        except tk.TclError:
+            pass
 
     def export():
         path = filedialog.asksaveasfilename(parent=win, defaultextension='.json',
@@ -228,48 +315,105 @@ def open_reader(root, reader=read):
             except OSError as exc:
                 messagebox.showerror('Save failed',str(exc),parent=win)
 
-    def collect():
+    def extract(dest=None):
+        if dest is None:
+            folder = filedialog.askdirectory(parent=win, title='Folder for the extracted battery data')
+            if not folder:
+                return None
+            dest = Path(folder) / ('laptop-battery-extract-' + datetime.now().strftime('%Y%m%d-%H%M%S'))
         try:
-            results.put((reader(), None))
-        except Exception as exc:
-            results.put(([], 'Read failed • '+type(exc).__name__))
+            host = hb.read_all()
+        except Exception:  # noqa: BLE001
+            host = []
+        try:
+            firmware.extract(dest, host, include_ec=ec.get())
+        except OSError as exc:
+            messagebox.showerror('Extract failed', str(exc), parent=win)
+            return None
+        status.set('Extraction saved in ' + str(dest))
+        return dest
 
-    def poll():
-        nonlocal rows, timestamp
+    def collect(token):
+        def attempt():
+            try:
+                found = reader()
+            except Exception as exc:  # noqa: BLE001
+                raise read_until.Retry(type(exc).__name__ + ': ' + str(exc)[:80])
+            if not usable(found):
+                raise read_until.Retry('battery listed, no values yet' if found else 'no battery answered yet')
+            return found
         try:
-            rows, error = results.get_nowait()
-        except queue.Empty:
-            win.after(100,poll)
+            found, tries = read_until.until_found(
+                attempt, lambda: closed.is_set() or token != search['id'],
+                on_wait=lambda n, why: results.put((token, 'wait', n, why)), interval=interval)
+            results.put((token, 'done', found, tries))
+        except read_until.Cancelled:
+            pass
+
+    def poll(token):
+        nonlocal rows, timestamp
+        if token != search['id'] or closed.is_set():
             return
+        try:
+            while True:
+                owner, kind, data, extra = results.get_nowait()
+                if owner != token:
+                    continue
+                if kind == 'wait':
+                    status.set('Looking for the battery… attempt %d (%s)' % (data, extra))
+                    continue
+                rows = data
+                break
+        except queue.Empty:
+            win.after(100, poll, token)
+            return
+        search['id'] += 1          # stop: one reading per press
         refresh.config(state='normal')
+        stop.config(state='disabled')
         check.config(state='normal')
         timestamp = datetime.now().astimezone().isoformat(timespec='seconds')
-        status.set(error or ('Read at '+timestamp[11:19] if rows else 'No system battery detected'))
-        if rows:
-            save.config(state='normal')
-            for i, key in enumerate(rows[0]):
-                for j, value in enumerate([key]+[row[key] for row in rows]):
-                    tk.Label(table, text=value, anchor='w', padx=14, pady=3,
-                             bg='#f4f8fa' if i%2 else 'white', fg='#00786e' if j and i in (4,5) else '#173449',
-                             font=('Helvetica',10,'bold' if j and i in (0,4,5) else 'normal')
-                             ).grid(row=i,column=j,sticky='ew')
-            table.columnconfigure(1,weight=1)
+        status.set('Read at %s after %d attempt%s' % (timestamp[11:19], extra, '' if extra == 1 else 's'))
+        beep()
+        save.config(state='normal')
+        for i, key in enumerate(rows[0]):
+            for j, value in enumerate([key]+[row.get(key, '—') for row in rows]):
+                tk.Label(table, text=value, anchor='w', padx=14, pady=3,
+                         bg='#f4f8fa' if i%2 else 'white', fg='#00786e' if j and i in (4,5) else '#173449',
+                         font=('Helvetica',10,'bold' if j and i in (0,4,5) else 'normal')
+                         ).grid(row=i,column=j,sticky='ew')
+        table.columnconfigure(1,weight=1)
 
     def start():
         for widget in table.winfo_children():
             widget.destroy()
-        status.set('Reading system batteries…')
+        search['id'] += 1
+        token = search['id']
+        status.set('Looking for the battery…')
         refresh.config(state='disabled')
+        stop.config(state='normal')
         check.config(state='disabled')
         save.config(state='disabled')
-        threading.Thread(target=collect,daemon=True).start()
-        win.after(100,poll)
+        threading.Thread(target=collect, args=(token,), daemon=True).start()
+        win.after(100, poll, token)
+
+    def halt():
+        search['id'] += 1
+        refresh.config(state='normal')
+        stop.config(state='disabled')
+        check.config(state='normal')
+        status.set('Stopped. Press Read again to keep looking.')
 
     check = ttk.Button(footer,text='Firmware check',command=lambda:service.show(win,rows))
     check.pack(side='right',padx=4)
+    ttk.Button(footer, text='Extract firmware data…', command=extract).pack(side='right', padx=4)
+    if sys.platform.startswith('linux'):
+        ttk.Checkbutton(footer, text='Include EC RAM (root)', variable=ec).pack(side='right', padx=4)
     save = ttk.Button(footer, text='Save readings', command=export)
     save.pack(side='right')
-    refresh = ttk.Button(footer, text='Refresh', command=start)
+    stop = ttk.Button(footer, text='Stop', command=halt)
+    stop.pack(side='right', padx=4)
+    refresh = ttk.Button(footer, text='Read again', command=start)
     refresh.pack(side='right', padx=6)
+    win.start, win.halt, win.extract, win.status = start, halt, extract, status
     start()
     return win

@@ -6,6 +6,10 @@
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
+## Unreleased
+
+**Laptop battery** now keeps trying until a reading arrives, beeps once and stops. It adds manufacturer, chemistry and manufacture date from the Windows battery driver or Linux sysfs, and has **Extract firmware data…** (the reading, the laptop's ACPI battery tables and, on Linux as root, an optional EC RAM snapshot; read-only). The pack's own gauge firmware can't be read from inside the laptop. See [docs/LAPTOP-BATTERY.md](docs/LAPTOP-BATTERY.md).
+
 ## New in 1.5.3
 
 Reset and Lock & keys expose documented individual service actions with compatible-adapter checks, explicit authorization, user-supplied keys and verified readback. BQ40Z60 and BQ78Z100 now have exact controller selections. Active safety faults block individual PF clear and reset. Makita and Dyson retain their separate service workflows; Files menu unchanged. Physical hardware testing pending.

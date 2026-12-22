@@ -123,7 +123,7 @@ class ConnectionUI:
             return self.connect_obi()
         elif kind=='os':
             from laptop_battery import open_reader
-            open_reader(self.root)
+            open_reader(self.root, notify=self._notify_found)
         elif kind=='pickit':
             self.open_wizard()
         elif kind=='dyson':

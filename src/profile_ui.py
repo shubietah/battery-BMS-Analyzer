@@ -119,7 +119,7 @@ class ProfileUI:
         from laptop_battery import open_reader
         model = self.profile.get()
         if model == cat.LAPTOP:
-            add("Read laptop battery", lambda:open_reader(self.root))
+            add("Read laptop battery", lambda:open_reader(self.root, notify=self._notify_found))
         elif model == cat.DYSON:
             add("PICkit file service…", self.open_wizard)
             add("Open PICkit EEPROM read…", self.dyson_eeprom)

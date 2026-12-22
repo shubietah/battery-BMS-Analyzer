@@ -14,6 +14,14 @@ Open **BMS Analyzer → Files → Firmware library**. The desktop app keeps priv
 
 Windows uses %LOCALAPPDATA%/Shubietah-BMS/firmware.sqlite3. Linux uses $XDG_DATA_HOME/Shubietah-BMS/firmware.sqlite3, defaulting to ~/.local/share/Shubietah-BMS/firmware.sqlite3. A local row displays the actual path. Do not put the database in a public repository.
 
+## Your own reads, known files and laptop packs
+
+* **Save to library** — On **EEPROM**, after **Read twice • CP2112** or **Open BIN**, click **Save to library…**. A hardware read is stored as two matching reads. On **Data flash files**, **Save a file to library…** opens the same form. Both forms fill in the battery name, controller, firmware version and pack serial from the last **Identify chip** read on Registers. Check every field before saving. Blank fields stay blank.
+* **Import folder** — Adds every recognised file in one folder, without subfolders. A file is recognised when its SHA-256 matches a published source or the app's list of known files. Unknown files are listed so you can import them one by one with their details. Nothing is guessed.
+* **Known files** — The Dyson stock EEPROM reads and V10 stock images listed in [firmware/dyson/manifest.json](../firmware/dyson/manifest.json) are recognised by SHA-256 only. The files themselves are Dyson's code and data, so they are never in the app or this repository. When you import your own copy, the library fills in the pack, controller and version and marks it as a known file.
+* **S-record files** — `.mot` files are checked as S-records, like `.s19` and `.srec`.
+* **Laptop packs** — **Laptop battery → Firmware check** compares the battery name the OS reports with the pack lists of published updaters. Lenovo DS550872 lists six FRU and ASM part numbers. When one matches, the check names the updater and opens its page. Download the package from the manufacturer and keep it with **Import file** as an OEM package. The app never runs, unpacks or extracts it. Lenovo's licence does not allow redistribution or reverse assembly. Dell, HP, Panasonic and Microsoft Surface deliver battery fixes through BIOS or embedded controller updates, so the library has no pack updater rows for them.
+
 ## Source index
 
 Versions identify the entries reviewed for this release. Manufacturer pages may change. No vendor-supplied firmware is bundled. The Dyson references are aftermarket projects. The VESC rows become local only after explicit download or import. The [machine-readable catalog](../data/firmware_sources.json) contains available hashes and sizes.
@@ -28,13 +36,17 @@ Versions identify the entries reviewed for this release. Manufacturer pages may 
 | [Dyson V12 toggle](https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1) | ATSAMD20E15 family | v1.0.1 | Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations. |
 | [Dyson V11 / V15](https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1) | ATSAMD20E15 family | v1.0.1 | Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations. |
 | [Dyson V11 / V15](https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.0) | ATSAMD20E15 family | v1.0.0 | Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations. |
+| [Dyson V6 / V7 / V8](https://github.com/tinfever/FW-Dyson-BMS/releases/tag/release-v1) | PIC16LF1847 | release-v1 | Experimental open replacement (FU-Dyson-BMS, GPL-3 with hardware addendum), not stock recovery. Check the PCB revision against the project list. |
 | [BQ40Z50-DEVICE-FW](https://www.ti.com/tool/download/BQ40Z50-DEVICE-FW) | BQ40Z50 | R5-V5.05 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
 | [SLUC594](https://www.ti.com/tool/download/SLUC594) | BQ78350-R1 | 01.00.00.0A | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
 | [BQ78350-DEVICE-FW](https://www.ti.com/tool/download/BQ78350-DEVICE-FW) | BQ78350 | R3-V3.00 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
 | [SLUC601](https://www.ti.com/tool/download/SLUC601) | BQ78Z100 | 0.05 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
 | [BQ28Z610-DEVICE-FW](https://www.ti.com/tool/download/BQ28Z610-DEVICE-FW) | BQ78Z100 | R1B | TI lists this R1B package for BQ78Z100 hardware. Incompatible with original BQ28Z610. TI approval may be required. Follow the source for release history. |
+| [BQ28Z610-DEVICE-FW R1](https://www.ti.com/tool/download/BQ28Z610-DEVICE-FW/R1) | BQ28Z610-R1 | R1 | TI package SLUC653 for BQ28Z610-R1 and newer hardware. Not compatible with original bq28z610 hardware. Export approval required. |
 | [BQ34Z100-DEVICE-FW](https://www.ti.com/tool/download/BQ34Z100-DEVICE-FW) | BQ34Z100 | 2.02.31 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
 | [BQ27Z746-DEVICE-FW](https://www.ti.com/tool/download/BQ27Z746-DEVICE-FW) | BQ27Z746 | R1-V1.05 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
 | [BQ28Z620-DEVICE-FW](https://www.ti.com/tool/download/BQ28Z620-DEVICE-FW) | BQ28Z620 | R1-V1.01 | Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history. |
-| [Lenovo ThinkPad DS550872](https://support.lenovo.com/us/en/downloads/ds550872) | Check FRU | Windows 10/11 | Selected ThinkPads only. Match machine type and battery FRU against the vendor list. Updater, not a raw image. |
+| [Lenovo ThinkPad DS550872](https://support.lenovo.com/us/en/downloads/ds550872) | Check FRU | Windows 10/11 | Selected ThinkPads only. Pack list: 5B10W51829, 5B10W51830, 5B10W13961, 5B10W13974, 5B10W13884, 5B10W13964 (and their ASM numbers). Updater, not a raw image. |
 | [Lenovo ThinkPad DS001322](https://support.lenovo.com/us/en/downloads/ds001322) | Check FRU | Legacy Windows | Selected ThinkPads only. Match machine type and battery FRU against the vendor list. Updater, not a raw image. |
+
+The TI terms of use allow TI downloads for non-commercial or personal use only and forbid mirroring without written consent, so TI firmware stays a link. No public TI download was found for bq40z80, bq4050 or bq30z554 firmware.
