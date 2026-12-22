@@ -9,6 +9,7 @@ import os
 import re
 import time
 import hw_firmware as hw
+from read_until import Retry, until_found
 
 IMAGES = {
     "uno": ("obi_uno.hex", "dd0d8c52d731ba99c6307c61b99a1b375083c106485a846644519a95a311f720", "avrdude"),
@@ -112,6 +113,42 @@ def read(port, version_only=False, opener=None, settle=2):
         if not re.fullmatch(r"[A-Za-z0-9_-]{3,7}", model):
             raise ValueError("Unsupported model. F0513 and XGT are outside this reader.")
         return render(version, model, message, query(link, "data"))
+    finally:
+        link.close()
+
+
+def read_until(port, cancelled, on_wait=None, opener=None, settle=2, interval=1.0):
+    """Read rule: keep asking the LXT pack until it gives a usable reading, then return it.
+    The OBI adapter itself must answer the version query; a pack that is missing, not seated or
+    gives a blank or damaged reply is retried until cancelled() is true (read_until.Cancelled)."""
+    if not port:
+        raise ValueError("Select the OBI serial port")
+    if opener is None:
+        import serial
+        opener = lambda: serial.Serial(port, 9600, timeout=3, write_timeout=2)
+    link = opener()
+    try:
+        time.sleep(settle)
+        try:
+            version = ".".join(map(str, query(link, "version")))
+        except IOError as exc:
+            raise IOError("The OBI adapter on %s is not answering. Check the port and its firmware. %s" % (port, exc))
+
+        def attempt():
+            try:
+                message = query(link, "message")
+                raw_model = query(link, "model")[:7].strip(b"\x00\xff ")
+                data = query(link, "data")
+            except IOError as exc:
+                raise Retry("No pack reply yet (%s)" % exc)
+            model = raw_model.decode("ascii", "replace")
+            if not re.fullmatch(r"[A-Za-z0-9_-]{3,7}", model):
+                raise ValueError("Unsupported model. F0513 and XGT are outside this reader.")
+            try:
+                return render(version, model, message, data)
+            except ValueError as exc:
+                raise Retry(str(exc))
+        return until_found(attempt, cancelled, on_wait, interval)
     finally:
         link.close()
 

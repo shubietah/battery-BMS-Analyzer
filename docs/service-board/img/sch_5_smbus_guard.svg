@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Segoe UI,Arial,sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="30" font-size="17" font-weight="bold" fill="#111827">Section 5 — SMBus / I²C line guard (SDA shown; SCL and the thermistor input use the same circuit)</text>
+<text x="20" y="50" fill="#6b7280">Goal: a slipped clip that puts PACK+ (up to 25.5 V) on SDA, SCL or T must not damage the board, the PC, or the gauge.</text>
+<g transform="translate(0,0)">
+<circle cx="120" cy="340" r="4.5" fill="#fff" stroke="#2563eb" stroke-width="1.8"/>
+<text x="111" y="344" text-anchor="end" font-size="12" fill="#2563eb">RP2040 I²C1</text>
+<text x="111" y="359" text-anchor="end" font-size="12" fill="#2563eb">SDA (3.3 V)</text>
+<path d="M120 340 L360 340" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="200" cy="340" r="3.5" fill="#111827"/>
+<path d="M200 280 L200 290 L206 293 L194 300 L206 306 L194 313 L206 320 L194 326 L200 330 L200 340" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="212" y="310" text-anchor="start" font-size="12" fill="#111827">4.7 kΩ</text>
+<text x="200" y="272" text-anchor="middle" font-size="10.5" fill="#111827">3.3 V</text>
+<path d="M320 300 L340 300" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M340 284 L340 316" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M346 280 L346 292" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M346 294 L346 306" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M346 308 L346 320" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M346 286 L360 286 L360 260" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M346 314 L360 314 L360 340" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M346 300 L360 300 L360 314" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M348 300 L355 296 L355 304 Z" fill="#111827" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="370" y="296" text-anchor="start" font-size="12" fill="#111827">Q8 2N7002</text>
+<text x="370" y="311" text-anchor="start" font-size="12" fill="#111827">60 V</text>
+<path d="M320 300 L290 300 L290 240" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="290" y="232" text-anchor="middle" font-size="10.5" fill="#111827">3.3 V</text>
+<path d="M360 260 L360 220 L500 220" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="500" cy="220" r="3.5" fill="#111827"/>
+<path d="M500 220 L500 340" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="500" cy="340" r="3.5" fill="#111827"/>
+<path d="M500 160 L500 170 L506 173 L494 180 L506 186 L494 193 L506 200 L494 206 L500 210 L500 220" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="512" y="190" text-anchor="start" font-size="12" fill="#111827">10 kΩ</text>
+<path d="M500 100 L500 122" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M500 138 L500 160" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M491 122 L509 122 L500 138 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M491 138 L509 138" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="516" y="134" text-anchor="start" font-size="12" fill="#111827">D4 BAT54 (no back-feed)</text>
+<text x="500" y="92" text-anchor="middle" font-size="10.5" fill="#111827">5 V (via pull-up enable FET)</text>
+<path d="M500 340 L540 340" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M540 340 L550 340 L555 334 L567 346 L579 334 L590 346 L602 334 L614 346 L620 340 L630 340" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="585" y="328" text-anchor="middle" font-size="12" fill="#111827">PTC 0ZCJ0005FF2G + 47 Ω</text>
+<path d="M630 340 L860 340" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="700" cy="340" r="3.5" fill="#111827"/>
+<circle cx="780" cy="340" r="3.5" fill="#111827"/>
+<circle cx="860" cy="340" r="4.5" fill="#fff" stroke="#047857" stroke-width="1.8"/>
+<text x="869" y="344" text-anchor="start" font-size="12" fill="#047857">pack SDA (service lead)</text>
+<path d="M700 400 L700 378" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M700 362 L700 340" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M709 378 L691 378 L700 362 Z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M709 358 L709 362 L691 362 L691 366" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="690" y="376" text-anchor="end" font-size="10.5" fill="#111827">D5 SMAJ26A</text>
+<path d="M700 400 L700 410" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M690 410 L710 410" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M694 414 L706 414" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M698 418 L702 418" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M780 340 L780 350 L786 352 L774 357 L786 362 L774 367 L786 372 L774 377 L780 380 L780 390" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="792" y="365" text-anchor="start" font-size="12" fill="#111827">100 kΩ</text>
+<circle cx="780" cy="390" r="3.5" fill="#111827"/>
+<path d="M780 390 L780 400 L786 401 L774 405 L786 408 L774 411 L786 415 L774 418 L780 420 L780 430" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="792" y="410" text-anchor="start" font-size="12" fill="#111827">12 kΩ</text>
+<path d="M780 430 L780 440" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M770 440 L790 440" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M774 444 L786 444" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M778 448 L782 448" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M780 390 L860 390" fill="none" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="866" y="394" text-anchor="start" font-size="10.5" fill="#111827">→ ADC + TLV7031 comparator</text>
+<text x="866" y="407" text-anchor="start" font-size="10.5" fill="#111827">   (&gt; 6 V on the line = FAULT)</text>
+<text x="30" y="510" text-anchor="start" font-size="11.5" fill="#92400e">With SDA on PACK+: Q8's source can't rise above (3.3 V − Vth), so the RP2040 pin stays ≤ 3.3 V; Q8's 60 V drain takes the voltage;</text>
+<text x="30" y="524" text-anchor="start" font-size="11.5" fill="#92400e">the PTC trips if the current stays high; D4 stops the 10 kΩ pull-up from pushing current into the 5 V rail; the comparator latches</text>
+<text x="30" y="539" text-anchor="start" font-size="11.5" fill="#92400e">FAULT (port switch off) and the app's status bar shows 'SDA/SCL/T on battery voltage'.</text>
+<text x="30" y="553" text-anchor="start" font-size="11.5" fill="#92400e">Pull-ups are switched on only after both lines read &lt; 5.5 V with the pull-ups off (same idea as the app's Pinout finder pad check).</text>
+<text x="30" y="568" text-anchor="start" font-size="11.5" fill="#92400e">Timing: SMBus 100 kHz; 47 Ω + PTC (≈1 Ω cold) keeps VOL inside the SMBus 0.4 V limit with 10 kΩ pull-ups (check on the bench, T-07).</text>
+</g></svg>

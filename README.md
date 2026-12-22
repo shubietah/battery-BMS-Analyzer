@@ -2,17 +2,85 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.2.0
+### Portable desktop 1.5.3
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
+
+## Unreleased
+
+**Laptop battery** now keeps trying until a reading arrives, beeps once and stops. It adds manufacturer, chemistry and manufacture date from the Windows battery driver or Linux sysfs, and has **Extract firmware data…** (the reading, the laptop's ACPI battery tables and, on Linux as root, an optional EC RAM snapshot; read-only). The pack's own gauge firmware can't be read from inside the laptop. See [docs/LAPTOP-BATTERY.md](docs/LAPTOP-BATTERY.md).
+
+## New in 1.5.3
+
+Reset and Lock & keys expose documented individual service actions with compatible-adapter checks, explicit authorization, user-supplied keys and verified readback. BQ40Z60 and BQ78Z100 now have exact controller selections. Active safety faults block individual PF clear and reset. Makita and Dyson retain their separate service workflows; Files menu unchanged. Physical hardware testing pending.
+
+## New in 1.5.2
+
+Makita LXT now uses one port selector, Connect (adapter-only firmware check), Test, Disconnect and Read LXT. Serial handles are released after each transaction. Cell replacement follows the selected controller; Dyson is only shown for its own profile. No new reset sequences.
+
+[Download the latest tested release](../../releases/latest)
+
+## New in 1.5.1
+
+Controller-first adapter selection. Choose a controller, then a compatible adapter and port, check wiring, and connect. The bar now shows adapter firmware requirements and connection capability; inventory does not probe the pack. A read-only connection test is available after connecting. Changing the controller closes an idle shared session and clears authorization. Reference-only packs have no live Connect; alternate workflows open their existing tools or guides. Milwaukee M18 links to the external m18-protocol project; no native M18/M12 driver or new reset commands.
+
+[Connection manager guide](docs/CONNECTION_MANAGER.md)
+
+## Changes in 1.5.0
+
+**Files → Firmware library** adds an offline private archive, 18 source records, optional retrieval of four specific VESC BMS builds, independent backup comparison, target matching, integrity checks, guided file review and technician history. Use **Fetch starter** or import the separate starter ZIP. The app verifies all four SHA-256 hashes. Firmware sources for TI, Lenovo and Dyson are links only.
+
+**Service limits** — No automatic flashing, internal battery firmware extraction or new reset commands. Hardware compatibility has not been tested. Keep the local database private and back it up.
+
+[Library instructions and source index](docs/FIRMWARE_LIBRARY.md)
+
+## Changes in 1.4.3
+
+**Files → Protocol Studio** adds independent JSON profiles, a decoder editor, serial and Linux SocketCAN reception, imported SMBus and I2C payloads, simulated replay and before/after reports. Existing manual key fields and Scripts (advanced) remain available. No custom write or reset commands.
+
+**Laptop battery → Firmware check** shows system identity, OS path and external power. Look up Lenovo, HP, Dell, ASUS and Acer models. This read-only check cannot release the embedded controller or read or flash installed pack firmware. No physical hardware testing was performed.
+
+[Setup, examples and manufacturer references](docs/PROTOCOL_STUDIO.md)
+
+## Changes in 1.4.2
+
+**Chip and adapter guide** — Open **Reference → Chips → Chip guide** or use the shortcut on Reset, BMS profiles, Workshop or EEPROM. The guide follows the selected device. Search for a chip number, pack, protocol or adapter. Changing the guide selection leaves the working controller untouched. Each entry covers supported operations, firmware, interface, wiring limits, checks, service availability and sources. Community tools and vendor listings are labeled separately. No new reset commands.
+
+**USB-UART (TTL)** — Open EV BMS Analyzer → 01 → Interface. Open Port / host to refresh the available serial ports, or type the confirmed COM or Linux tty name. Match the pack's documented electrical level and 8N1 baud rate, then select the exact protocol and group count. For supported JBD or Daly variants use page 03. A UART interface alone cannot identify the BMS. Never substitute it for RS-232, RS-485, SMBus or XGT TR.
+
+**Coverage** — 71 controller choices, three additional TI service choices, 22 EEPROM entries, 70 vendor-only listings and 10 adapter guides. Hardware capability is shown per record. The reference includes untested and offline workflows. No physical devices were tested for this release.
+
+[Read the full guide](docs/CHIP_GUIDE.md)
+
+## Changes in 1.4.1
+
+* **Controller → All families** filters 71 choices across TI gauges, laptop/SBS, power tools, Dyson and smart BMS. All 16 tool and vacuum entries and 23 BMS references are selectable. From **Workshop**, pick a record and click **Open Reset**. The selected profile, adapter guidance, diagnostic checks and recovery status appear together.
+* **Adapter selection.** Use CP2112 for supported word reads on confirmed SBS packs, or an Uno with SMBus bridge v4 for block identification. Makita LXT needs separate ArduinoOBI firmware and its fixture. Stock Dyson V6/V7/V8 uses a PICkit file workflow. Internal laptop telemetry uses the operating system.
+* **Smart BMS setup** routes JBD, Daly and JK PB to their respective read-only protocol in EV Workshop. Check the transport, electrical levels, port, speed, group count and unit before reading. Other families can use imported data. The interface selector now shares available width with the vehicle list.
+* **Offline simulation** illustrates two hypothetical outcomes. Neither sends a command, clears an actual fault or validates a physical repair. Use Workshop & log for source links and test records. A profile marked reference only has no implemented hardware reset. No new hardware write commands were added.
+
+## New in 1.4.0
+
+* **BMS Analyzer → Laptop battery** reads local Windows CIM/WMI or Linux power-supply telemetry without an external adapter. Refresh and save JSON. Missing readings depend on firmware and drivers. No internal firmware dump.
+* **Workshop → Tool batteries** searches 16 manufacturer-linked records for Milwaukee, DeWalt, Bosch, Ryobi, Makita XGT, Dyson, Hilti, Metabo and Einhell. V11 click-in and screw-in packs are separate. Record bench findings with Log test. Community reset claims and replacement firmware are references only.
+* **Workshop → BMS & reset references** distinguishes 16 TI controller entries, including BQ3060 PFKey documentation, legacy revisions and monitor/protectors. New SBS diagnostic choices require confirmed SBS compatibility. Existing TI, LXT and Dyson service workflows remain separate. No new automatic protection clears.
+* **Workshop → Advanced diagnostics** compares timed cell captures, estimates load-step resistance and voltage drift, checks up to 12 binary backups and saves technician records. Linux SocketCAN captures up to 200 classic data frames over five seconds. Bluetooth and Windows J2534 inventory do not provide native BLE GATT or vehicle diagnostics.
+* **EV BMS Analyzer** exposes 22 tools. Choose the correct isolated interface, exact protocol and group count on page 01, then use page 03 for read-only JBD 03/04, Daly A5 host 40 or JK PB Modbus monitoring. Save a baseline and follow-up, then review flags and group differences on page 11. These readers have synthetic frame coverage only.
+* Vehicle scans and capacity tests use imported records. OEM configuration, calibration and high-voltage pages document external service work. ANT, Seplos and PACE require converted CSV. The assistant uses local rules. The app never authorizes return to service.
+
+### Validation
+
+Automated tests cover simulated packs, protocol framing, invalid data, comparisons and desktop startup. Physical laptop telemetry, boards, wiring and recovery behavior require independent verification. Preserve original evidence. A cleared flag cannot establish pack safety.
+
+[Tool pack references](docs/TOOL_PACKS.md) · [Workshop CSV format](docs/EV-Workshop/INTERFACES.md) · [Controller evidence](docs/CONTROLLER_EVIDENCE.md)
 
 ### Desktop overview
 
 **Diagnose → Overview** shows live values, identity, capacity, cell voltage bars, state of charge (SOC) and estimated state of health (SOH). SOH is full-charge capacity divided by design capacity. An empty gauge with a dash indicates missing data.
 
-**Find battery** retries a read-only check on the connected adapter at the standard SBS address 0x0B. Verify the exact pack connector, voltage and reference before attaching the interface. Never move live clips between unknown contacts. A response cannot establish a safe pinout. After two consistent responses the app beeps once and refreshes readings using the interval in Registers. Loss of communication clears the display and restarts detection. Stop reading before changing the wiring or servicing a pack. Beep uses the system sound and can be muted. Makita and offline profiles use their separate readers.
+**Find battery** retries a read-only check on the connected adapter at the standard SBS address 0x0B. Verify the exact pack connector, voltage and reference before attaching the interface. Never move live clips between unknown contacts. A response cannot establish a safe pinout. It keeps trying until the pack answers. After two consistent responses the app beeps once, reads every register, stops and keeps the reading on screen. For live polling tick **Continuous** in Registers. Press Stop reading to cancel the search before changing the wiring or servicing a pack. Beep uses the system sound and can be muted. Makita, Dyson and offline profiles use their own readers in BMS profiles, with the same rule: keep trying until a reading, beep once, stop, show the data.
 
-**Layout.** A menu on the left replaces the two rows of tabs, grouped by job: **Home** (three shortcuts: Diagnose a pack, Service after cell swap, Charge / capacity test), **Connect** (Adapter & wiring = USB drivers, wiring and bus self-test; Connectors & pinouts = laptop connectors and the pinout database; Adapter firmware), **Diagnose** (Diagnosis, Overview, Cells, Registers, BMS profiles), **Service (writes)** (Cell replacement; Lock & keys = Service and Keys; Reset), **Charge & test** (Charge / discharge with the passive monitor & log; Calibrate), **Files** (data flash files, EEPROM & recover, bench measurements, scripts) and **Reference** (supported chips, notes & about). Pages that belong together share one menu entry and show small tabs inside. **Diagnosis** (also Home → Start diagnosis) reads the standard SBS registers once, read-only, and shows a plain verdict (pack OK, warnings, cell problem, permanent failure or protection suspected, gauge not answering), the findings and the next step. Diagnosis and service reports are saved automatically to a job folder per pack (Documents/Shubietah BMS jobs/<maker>-<device>-<serial>), and Home lists the recent jobs; untick "Save reports to the pack's job folder" to turn this off. Ctrl+Tab and Ctrl+Shift+Tab step through the pages. Small status chips next to the controller show the cell count and spread, the lock state and the PF state once read; click one to open its page. Registers holds raw values and CSV export. Makita and offline controllers use BMS profiles.
+**Layout.** A menu on the left replaces the two rows of tabs, grouped by job: **Home** (three shortcuts: Diagnose a pack, Service after cell swap, Charge / capacity test), **Connect** (Adapter & wiring = USB drivers, wiring and bus self-test; Connectors & pinouts = laptop connectors and the pinout database; Adapter firmware), **Diagnose** (Diagnosis, Overview, Cells, Registers, BMS profiles), **Service (writes)** (Cell replacement; Lock & keys = Service and Keys; Reset), **Charge & test** (Charge / discharge with the passive monitor & log; Calibrate), **Files** (data flash files, EEPROM & recover, bench measurements, scripts) and **Reference** (supported chips, notes & about). Pages that belong together share one menu entry and show small tabs inside. **Diagnosis** (also Home → Start diagnosis) reads the standard SBS registers once, read-only, and shows a plain verdict (pack OK, warnings, cell problem, permanent failure or protection suspected, gauge not answering), the findings and the next step. Diagnosis and service reports are saved automatically to a job folder per pack (Documents/Shubietah BMS jobs/<maker>-<device>-<serial>), and Home lists the recent jobs; untick "Save reports to the pack's job folder" to turn this off. Ctrl+Tab and Ctrl+Shift+Tab step through the pages. Small status chips next to the controller show the cell count and spread, the lock state and the PF state once read; click one to open its page. Registers holds raw values and CSV export. Makita, Dyson and offline controllers use BMS profiles.
 
 **USB setup** shows platform instructions and USB inventory. Windows opens Device Manager or Windows Update on request. Linux users may export a CP2112 desktop access rule. Vendor drivers are installed separately.
 
@@ -20,7 +88,7 @@ Windows users can run the single executable from [Releases](../../releases) with
 
 ### New profiles and adapter firmware
 
-See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scope of each profile, Makita LXT, 4S–23S CSV analysis, and hardware updates. The Controller menu above the tabs synchronizes all 34 choices across Battery Info, Device Control and Reset. Open BMS profiles for details. All new hardware paths are experimental.
+See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scope of each profile, Makita LXT, 4S–23S CSV analysis, and hardware updates. Dyson packs are covered in [docs/DYSON.md](docs/DYSON.md). The Controller menu above the tabs synchronizes all 36 choices across Battery Info, Device Control and Reset. Open BMS profiles for details. All new hardware paths are experimental.
 
 ### BQ40Z50-R4 fault reports
 
@@ -102,6 +170,8 @@ Check the [bench guide](docs/PROFILES.md) for model-specific limits and adapter 
 | BQ28Z620-R1, BQ3060 | TRM unclear (security bits) / no PF Data Reset | Reference only |
 | BQ8030/8055/9000, RAJ240, PIC and other OEM firmware | OEM | Standard SBS only where confirmed: no documented reset |
 | Makita LXT | ArduinoOBI | Diagnostics + **Clear errors** after a cell swap (open-battery-information, MIT). F0513 type: read only |
+| Dyson V11 / V15 | 3.3 V USB-serial, RX only | Listen-only data-line read: charge, runtime, charger, trigger. See [docs/DYSON.md](docs/DYSON.md) |
+| Dyson V6 / V7 / V8 | PICkit 3/4 read of the PIC EEPROM | Decodes the read, hex editor, **Clear fault log** (FU-Dyson-BMS) / restore backup as a PICkit file with backup first and read-back check, LED codes, wiring, firmware list |
 | Custom 4S–23S | CSV | Offline cell analysis |
 
 TI sequences (bq40z50 family, written to ManufacturerAccess `0x00`, low byte first, back-to-back within 4 s):
@@ -124,6 +194,8 @@ py .\src\bms_app.py
 ```
 
 After setup you can also double-click **Start-Windows.cmd**. The launcher changes to its own folder automatically.
+
+**Windows 7** — Use the separate `battery-BMS-Analyzer-v<version>-win7-x86.exe` package (32-bit, also runs on 64-bit Windows 7 SP1). The normal package needs Windows 8.1 or later. See [docs/WINDOWS7.md](docs/WINDOWS7.md).
 
 **Optional TI EV2300 / EV2400** — Install the TI BQ80xRW control and use matching 32-bit Python with pywin32. A 64-bit Python process cannot load that 32-bit control. If you installed Python 3.12 x86 alongside your normal Python, run the following from the same folder.
 
@@ -234,9 +306,10 @@ Windows:  py -m pip install pyinstaller pyserial hidapi pywin32 --only-binary=cr
 Linux:    python3 -m pip install pyinstaller pyserial hidapi
           build/build_linux.sh             -> dist/battery-BMS-Analyzer
 Firmware: firmware/build_firmware.sh       -> firmware/dist/bridge_uno.hex (+ ESP32-C3 image with arduino-cli)
+Windows 7: build\build_windows7.bat        -> dist\win7\battery-BMS-Analyzer-v<version>-win7-x86.exe  (Python 3.8.10 32-bit)
 ```
 `.github/workflows/build.yml` runs the tests on every push and builds the Windows and Linux binaries when a `v*` tag
-is pushed.
+is pushed. `.github/workflows/windows7.yml` builds the Windows 7 package when you start it by hand (Actions → Windows 7 build).
 
 ## Project layout
 
@@ -249,7 +322,7 @@ data/       pinouts.txt (community-sourced, unverified) · chips.txt
 firmware/   common/ (protocol core) · uno/ (bare-metal AVR C + Makefile) · esp32c3/ (sketch) · tests/ · dist/ + manifest.json
 docs/       HARDWARE.md · img/wiring_*.svg · make_diagrams.py
 build/      build_windows.bat · build_linux.sh · installer.iss · *.desktop
-tests/      test_bms.py
+tests/      test_bms.py · test_diagnostics.py · test_profiles.py · test_bench.py · test_service.py · test_dyson.py
 ```
 
 ## Implemented vs needs hardware
@@ -271,6 +344,7 @@ FWSTUDIO_BMS_FAKE=1 python3 -I tests/test_bms.py     # 300+ checks; also compile
 python3 tests/test_bench.py                          # bench view and dashboard (needs Tkinter)
 python3 tests/test_diagnostics.py                    # fault reports (needs Tkinter)
 python3 tests/test_profiles.py                       # controller profiles
+python3 -I tests/test_dyson.py                       # Dyson data line, PIC EEPROM decode and the read-until rule
 python3 tests/portable_check.py                      # only after a portable build exists in dist/
 firmware/build_firmware.sh                           # rebuilds the Uno image and manifest
 ```

@@ -92,7 +92,7 @@ class Workbench(USBHelp):
             raise ValueError("File too large")
         text=Path(name).read_text(encoding="utf-8-sig")
         seq=extra.commands(text)
-        if self.profile.get() in (profiles.MAKITA,profiles.CUSTOM,*profiles.OFFLINE):
+        if self.profile.get() in (*profiles.NO_SBS,*profiles.OFFLINE):
             raise ValueError("Only for confirmed SBS packs")
         if self.profile_ready() and messagebox.askyesno("SBS read list","Run %d standard reads on %s?"%(len(seq),self.adapter.name)):
             return self.adapter.name+"\n"+extra.run_commands(text,self.adapter)
