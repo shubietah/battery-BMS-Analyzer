@@ -2,7 +2,7 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.5.3
+### Portable desktop 1.5.4
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
@@ -309,7 +309,7 @@ Firmware: firmware/build_firmware.sh       -> firmware/dist/bridge_uno.hex (+ ES
 Windows 7: build\build_windows7.bat        -> dist\win7\battery-BMS-Analyzer-v<version>-win7-x86.exe  (Python 3.8.10 32-bit)
 ```
 `.github/workflows/build.yml` runs the tests on every push and builds the Windows and Linux binaries when a `v*` tag
-is pushed. `.github/workflows/windows7.yml` builds the Windows 7 package when you start it by hand (Actions → Windows 7 build).
+is pushed. Every release also builds and attaches the Windows 7 package (`build.yml` job `windows7`); `.github/workflows/windows7.yml` still builds it by hand (Actions → Windows 7 build).
 
 ## Project layout
 
