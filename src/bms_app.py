@@ -66,6 +66,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self.root = root
         self.last_snapshot = None
         self.last_report = None
+        self.pack_identity = {}
         self.adapter = None
         self.adapter_kind = tk.StringVar(value="sim")
         self.chip = tk.StringVar(value="bq40z50")
@@ -1397,6 +1398,11 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         except Exception as e:  # noqa: BLE001
             live = "n/a (%s)" % e
         rec = pinout.find_chip(pinout.load_chips(), live)
+        ident = {"model": "" if live.startswith("n/a") else live, "chip": rec["chip"] if rec else "", "version": "", "serial": ""}
+        try:
+            ident["serial"] = str(self.adapter.read_word(0x1C))
+        except Exception:  # noqa: BLE001
+            pass
         lines = ["Live DeviceName (SMBus 0x21): %s" % (live or "empty"),
                  "Local database: %s" % (("%s  (%s)" % (rec["chip"], rec["note"])) if rec else
                                           "no entry. Add one in Tools > Pinout > chip table (chips.user.txt).")]
@@ -1405,12 +1411,24 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                                "Use it only on TI bq-family gauges."):
             try:
                 ids = svc.read_ti_device(self.adapter)
+                ident["version"] = "FW 0x" + ids["FirmwareVersion"]
                 lines.append("TI DeviceType 0x%s, FirmwareVersion 0x%s (raw; not interpreted here)" % (ids["DeviceType"], ids["FirmwareVersion"]))
             except Exception as e:  # noqa: BLE001
                 lines.append("TI ID read failed: %s" % e)
+        self.pack_identity = ident
+        lines.append("Saved for Firmware library forms: " + (" · ".join(v for v in ident.values() if v) or "nothing identified"))
         ex = sbs.read_extended(self.adapter)
         lines += ["%s: %s" % (x["name"], x["hex"]) for x in ex]
         self.reg_sum.insert("end", "\n\n" + "\n".join(lines))
+
+    def library_defaults(self, **extra):
+        """Prefill for Firmware library forms from the last Identify chip read. Blank fields stay blank."""
+        ident = self.pack_identity or {}
+        out = {k: ident.get(k, "") for k in ("model", "chip", "version")}
+        if ident.get("serial"):
+            out["source"] = "Own read • pack S/N " + ident["serial"]
+        out.update({k: v for k, v in extra.items() if v})
+        return out
 
     # ---- Calibrate (learning-cycle assistant; snapshots only) ----
     def _tab_calibrate(self, nb):
@@ -1744,6 +1762,8 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         bar.pack(fill="x", pady=6)
         ttk.Button(bar, text="Analyse a file…", command=self.do_df_analyse).pack(side="left", padx=2)
         ttk.Button(bar, text="Compare two files…", command=self.do_df_diff).pack(side="left", padx=2)
+        ttk.Button(bar, text="Save a file to library…", command=lambda: self.fw_library.run(
+            lambda: self.fw_library.add(self.library_defaults(kind="Data flash / EEPROM")))).pack(side="left", padx=2)
         self.df_txt = tk.Text(f, wrap="word", height=16)
         self.df_txt.pack(fill="both", expand=True)
 

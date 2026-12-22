@@ -46,7 +46,7 @@ class LibraryPage(ttk.Frame):
         self.info=ScrolledText(pane,height=7,width=50,wrap='word',state='disabled',padx=8,pady=6)
         pane.add(self.info,weight=1)
         for items in (
-            [('Import file',self.add),('Import starter ZIP',self.starter),('Verify',self.verify),('Compare file',self.compare),('Open source',self.link)],
+            [('Import file',self.add),('Import folder',self.add_folder),('Import starter ZIP',self.starter),('Verify',self.verify),('Compare file',self.compare),('Open source',self.link)],
             [('Recovery review',self.review),('Log result',self.log),('Export copy',self.export),('Back up library',self.backup),('Fetch starter',self.fetch_starter)]):
             row=ttk.Frame(self)
             row.pack(fill='x',pady=1)
@@ -139,6 +139,8 @@ class LibraryPage(ttk.Frame):
                           'Source / job • '+r['source']])
             for hit in fw.identify(r['sha256']):
                 lines.append('Catalog SHA-256 match • '+hit['model']+' • '+hit['note'])
+            for hit in fw.recognise(r['sha256']):
+                lines.append('Known file • '+hit['name']+' • '+hit['note'])
         else:
             lines.extend(['Reference only • use Open source to visit the publisher.',r['note'],r['url']])
         if r.get('file'):
@@ -195,21 +197,16 @@ class LibraryPage(ttk.Frame):
             self.list.selection_set(keys[0])
             self.list.see(keys[0])
 
-    def add(self):
+    def add(self,defaults=None):
         path=filedialog.askopenfilename(parent=self,title='Import local file • up to 32 MiB')
         if not path:
             return
         data=fw.read(path)
         result=fw.inspect(path,data)
         hits=fw.identify(fw.digest(data))
-        defaults={k:hits[0][k] for k in ('model','chip','version')} if hits else {}
-        if hits:
-            defaults['source']=hits[0]['url']
-            defaults['kind']='Community image'
-        elif Path(path).suffix.lower() in ('.zip','.exe'):
-            defaults['kind']='OEM package'
-        elif Path(path).suffix.lower() in ('.df','.dfi','.eep','.gg','.csv','.dffs'):
-            defaults['kind']='Data flash / EEPROM'
+        known=fw.recognise(fw.digest(data))
+        guess=fw.suggest(path,data)
+        defaults=dict(defaults or {},**guess) if (hits or known) else dict(guess,**(defaults or {}))
         def save(meta,win):
             second=None
             if meta['kind'] in ('Original backup','Donor') and messagebox.askyesno('Confirm second read','Compare an independent second file now?',parent=win):
@@ -219,8 +216,35 @@ class LibraryPage(ttk.Frame):
             i=self.store.add(path,meta,second,meta['expected'],fw.digest(data))
             self.clear()
             self.refresh(i)
-        self.form(('Known community image' if hits else result)+' • '+Path(path).name,
+        label='Known community image' if hits else ('Known file • '+known[0]['name']) if known else result
+        self.form(label+' • '+Path(path).name,
                   [('kind','Category'),*zip(fw.FIELDS,fw.LABELS),('source','Source / job (required)'),('expected','Expected SHA-256 (optional)')],save,defaults)
+
+    def save_capture(self,name,data,defaults=None,twice=False):
+        """Save bytes another page captured. Same form and checks as Import file."""
+        if self.store is None:
+            self.open_store()
+        result=fw.inspect(name,data)
+        guess=fw.suggest(name,data)
+        defaults=dict(defaults or {},**guess) if 'model' in guess else dict(guess,**(defaults or {}))
+        def save(meta,win):
+            i=self.store.add_data(name,data,meta,twice)
+            self.clear()
+            self.refresh(i)
+            messagebox.showinfo('Firmware library',f'Saved as local record #{i}. Open Files → Firmware library to review it.',parent=win)
+        self.form(('Two matching reads • ' if twice else '')+result+' • '+name,
+                  [('kind','Category'),*zip(fw.FIELDS,fw.LABELS),('source','Source / job (required)')],save,defaults)
+
+    def add_folder(self):
+        folder=filedialog.askdirectory(parent=self,title='Folder with firmware or EEPROM files (subfolders are skipped)')
+        if not folder:
+            return
+        added,known,unknown=self.store.import_folder(folder)
+        self.clear()
+        lines=[f'{added} new records from {folder}',f'{known} already in the library']
+        if unknown:
+            lines+=['',f'{len(unknown)} not recognised. Use Import file and enter their details:',*unknown]
+        self.display('\n'.join(lines))
 
     def fetch_starter(self):
         if getattr(self,'downloading',False):
