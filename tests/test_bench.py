@@ -222,7 +222,7 @@ FW = Path(__file__).resolve().parents[1] / "firmware"
 
 
 def _build(name, *sources):
-    exe = os.path.join(tempfile.gettempdir(), "%s_%d" % (name, os.getpid()))
+    exe = os.path.join(tempfile.gettempdir(), "%s_%d" % (name, os.getpid()) + (".exe" if os.name == "nt" else ""))
     subprocess.run(["gcc", "-Wall", "-Wextra", "-Werror", "-o", exe] + [str(FW / s) for s in sources], check=True)
     return exe
 
