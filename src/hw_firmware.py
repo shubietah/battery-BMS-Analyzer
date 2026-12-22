@@ -16,7 +16,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # packaged app: firmware/ sits next to the modules (PyInstaller --add-data); source checkout: ../firmware
 DEFAULT_FW_DIR = next((d for d in (os.path.join(HERE, "firmware"), os.path.join(HERE, "..", "firmware"))
                        if os.path.exists(os.path.join(d, "manifest.json"))), os.path.join(HERE, "..", "firmware"))
-BOARD_NAMES = {"uno": "Arduino Uno / Nano (ATmega328P)", "esp32c3": "ESP32-C3"}
+BOARD_NAMES = {"uno": "Arduino Uno / Nano (ATmega328P)", "esp32c3": "ESP32-C3",
+               "esp32c3_power": "ESP32-C3 power board (charge / discharge)"}
+ADAPTER_BOARDS = ("uno", "esp32c3")        # SMBus bridge targets; esp32c3_power is the separate power-board image
+FIRMWARE_OF = {"esp32c3_power": "power"}  # which firmware a board key must report; default "bridge"
 NO_FLASH_ADAPTERS = ("cp2112", "ev2400", "ev2300", "usbiss")  # fixed vendor firmware: nothing to flash
 
 # (vid, pid) -> (board guess, note). CH340/FTDI are shared by many boards, so those are only a hint.
@@ -58,11 +61,15 @@ def verify_image(manifest, board):
 
 # ---- version + update logic -------------------------------------------------------------------
 def parse_version(line):
-    """'V fwstudio-diy-bridge 2 uno' -> {'version': 2, 'board': 'uno'}.  Old v1 sketch: 'V fwstudio-diy-bridge 1'."""
-    m = re.match(r"^V\s+fwstudio-diy-bridge\s+(\d+)(?:\s+(\S+))?", (line or "").strip())
+    """'V fwstudio-diy-bridge 2 uno' -> {'version': 2, 'board': 'uno'}.  Old v1 sketch: 'V fwstudio-diy-bridge 1'.
+    Power board: 'V fwstudio-diy-power 1 esp32c3_power' -> the same plus 'firmware': 'power' (no key = bridge)."""
+    m = re.match(r"^V\s+fwstudio-diy-(bridge|power)\s+(\d+)(?:\s+(\S+))?", (line or "").strip())
     if not m:
         return None
-    return {"version": int(m.group(1)), "board": m.group(2) or ""}
+    v = {"version": int(m.group(2)), "board": m.group(3) or ""}
+    if m.group(1) == "power":
+        v["firmware"] = "power"
+    return v
 
 
 def update_state(installed, bundled):
@@ -136,7 +143,7 @@ def flash_argv(board, port, image, tool, baud=None):
         # optiboot (Uno R3) = 115200; very old Nano bootloader = 57600 (pass baud=57600)
         return tool + ["-p", "atmega328p", "-c", "arduino", "-P", port, "-b", str(baud or 115200),
                        "-D", "-U", "flash:w:%s:i" % image]
-    if board == "esp32c3":
+    if board in ("esp32c3", "esp32c3_power"):
         # merged image written at 0x0
         return tool + ["--chip", "esp32c3", "--port", port, "--baud", str(baud or 460800), "write_flash", "0x0", image]
     raise ValueError("unsupported board: %s" % board)
@@ -215,7 +222,8 @@ def flash_and_verify(manifest, board, port, confirm, **kw):
     if res["ok"]:
         v = read_version(port, opener=opener, settle=settle)
         res["got"] = v
-        res["verified"] = bool(v and v["version"] == want and (not v["board"] or v["board"] == board))
+        res["verified"] = bool(v and v["version"] == want and (not v["board"] or v["board"] == board)
+                               and v.get("firmware", "bridge") == FIRMWARE_OF.get(board, "bridge"))
     else:
         res["verified"] = False
     return res

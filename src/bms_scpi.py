@@ -207,9 +207,13 @@ class ChargeDischargeTest:
         if self.read_pack:
             pk = self.read_pack() or {}
             sample.update(pk)
+        if sample.get("temp_c") is None and meas.get("temp_c") is not None:
+            sample["temp_c"] = meas["temp_c"]        # an instrument with its own pack sensor (the ESP32 power board)
         alerts = check_limits({"voltage_mv": sample.get("voltage_mv", int(meas["volts"] * 1000)),
                                "current_ma": sample.get("current_ma", int(meas["amps"] * 1000)),
                                "temp_c": sample.get("temp_c")}, self.limits)
+        if meas.get("trip"):
+            alerts = list(alerts) + ["power board tripped: %s" % meas["trip"]]
         self.rows.append(sample)
         if alerts:
             self.stop()

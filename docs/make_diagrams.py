@@ -3,7 +3,8 @@
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "img")
 W, H = 940, 620
-COL = {"SDA": "#2563eb", "SCL": "#16a34a", "GND": "#111827", "PWR": "#dc2626", "NC": "#9ca3af", "VPP": "#d97706"}
+COL = {"SDA": "#2563eb", "SCL": "#16a34a", "GND": "#111827", "PWR": "#dc2626", "NC": "#9ca3af", "VPP": "#d97706",
+       "SIG": "#7c3aed"}
 
 
 def esc(t):
@@ -225,5 +226,63 @@ for t, c in (
         ("redrawn; analog pin roles differ between PCB revisions, so trace them on your board before relying on them.", "#374151")):
     s.note(20, y, t, c); y += 21
 s.save("wiring_dyson_pic_pins.svg")
+
+# 7. ESP32-C3 power board: charge relay + discharge load (separate image from the SMBus bridge) ------------
+s = Svg("ESP32-C3 power board  (charge / discharge switch, image power_esp32c3.bin)", 940, 760)
+s.box(20, 60, 140, 60, "PC", ["USB (power + data)"])
+s.box(20, 150, 200, 330, "ESP32-C3 (power image)", ["4 MB flash, native USB", "a SECOND board: the SMBus", "adapter stays separate"], fill="#eff6ff")
+s.wire([(90, 120), (90, 150)], "NC")
+pins = ((190, "GPIO4 CHG_EN"), (220, "GPIO5 LOAD_EN"), (250, "GPIO10 LOAD_SET"), (300, "GPIO6 SDA"), (325, "GPIO7 SCL"),
+        (350, "GPIO3 ALERT"), (400, "GPIO0 NTC pack"), (430, "GPIO1 NTC load"), (460, "GND"))
+for y, lab in pins:
+    s.pin(220, y, lab, "r")
+s.box(300, 160, 150, 100, "U1 TC4427A", ["dual non-inverting", "driver, VDD = 5 V"], fill="#fef3c7")
+s.box(300, 280, 150, 110, "U2 INA226", ["0x40, 3V3, shunt 10 mΩ", "bus = pack voltage"], fill="#fef3c7")
+s.wire([(220, 190), (260, 190), (300, 190)], "SIG", "2.2k")
+s.wire([(220, 220), (300, 220)], "SIG")
+s.wire([(220, 300), (300, 300)], "SDA")
+s.wire([(220, 325), (300, 325)], "SCL")
+s.wire([(220, 350), (300, 350)], "SIG")
+s.wire([(285, 350), (285, 222)], "SIG", None, dashed=True)
+s.note(289, 276, "ALERT → BAT54 ×2 → IN A, IN B", "#7c3aed")
+s.box(480, 55, 170, 75, "CC/CV charger", ["current-limited, set by hand", "(XL4015/XL4016 or lab PSU)"], fill="#fef2f2")
+s.box(650, 160, 100, 60, "K1 relay", ["5 V coil, 10 A"], fill="#fef2f2")
+s.wire([(650, 95), (700, 95), (700, 160)], "PWR", "F2")
+s.wire([(450, 190), (550, 190), (650, 190)], "SIG", "OUT A → coil (+1N4148)")
+s.wire([(700, 220), (700, 330)], "PWR")
+s.note(708, 262, "D1 Schottky", "#dc2626")
+s.note(708, 277, "(no back-feed)", "#dc2626")
+s.box(600, 420, 180, 80, "Load", ["power resistor on heatsink", "OR constant-current stage", "(LM358 + IRFP150N, 12 V)"], fill="#fef2f2")
+s.box(600, 540, 180, 50, "Q1 IRLZ44N", ["low-side switch"], fill="#fef2f2")
+s.wire([(700, 330), (700, 420)], "PWR", None)
+s.note(708, 395, "F3", "#dc2626")
+s.wire([(700, 500), (700, 540)], "PWR")
+s.wire([(450, 220), (560, 220), (560, 565), (600, 565)], "SIG", "OUT B → gate")
+s.wire([(220, 250), (260, 250), (260, 405), (585, 405), (585, 470), (600, 470)], "SIG", None, dashed=True)
+s.note(268, 418, "PWM → RC filter → CC reference (CC stage only)", "#7c3aed")
+py = {"+": 330, "-": 470}
+s.box(810, 290, 120, 220, "Battery pack", ["PACK+ / PACK−", "its own BMS", "stays in charge"], fill="#ecfdf5")
+s.pin(810, 330, "PACK+", "l"); s.pin(810, 470, "PACK−", "l")
+s.res(755, 310, "")
+s.e[-2] = s.e[-2].replace('width="16" height="40"', 'width="40" height="16"').replace('x="747" y="310"', 'x="737" y="322"')
+s.wire([(700, 330), (737, 330)], "PWR")
+s.wire([(777, 330), (810, 330)], "PWR", "F1")
+s.note(737, 354, "R010", "#92400e")
+s.wire([(450, 300), (727, 300), (727, 322)], "SIG", None, dashed=True)
+s.wire([(450, 315), (787, 315), (787, 322)], "SIG", None, dashed=True)
+s.wire([(700, 590), (700, 640), (790, 640), (790, 470), (810, 470)], "GND", "thick")
+s.wire([(490, 130), (490, 145), (475, 145), (475, 640), (700, 640)], "GND", None)
+s.wire([(220, 460), (240, 460), (240, 640), (475, 640)], "GND", None)
+s.wire([(220, 400), (250, 400), (250, 690), (870, 690), (870, 510)], "NC")
+s.note(640, 685, "pack NTC 10 kΩ B3950, taped to the cells", "#4b5563")
+s.wire([(220, 430), (230, 430), (230, 675), (620, 675), (620, 590)], "NC")
+s.note(300, 670, "load NTC on the heatsink", "#4b5563")
+y = 712
+for t, c in (
+        ("Every output is OFF by default: 10 kΩ pull-downs on both TC4427A inputs, 2.2 kΩ in series from each GPIO. INA226 ALERT (10 kΩ pull-up)", "#7f1d1d"),
+        ("pulls both inputs low through BAT54 diodes on over-current, without the firmware. NTCs: 3V3 → 10 kΩ → GPIO → NTC → GND.", "#7f1d1d"),
+        ("Star ground at PACK−: charger −, load return and the board's GND meet there; heavy current never runs through USB. Full parts list: docs/ESP32-POWER.md.", "#374151")):
+    s.note(20, y, t, c); y += 16
+s.save("wiring_esp32_power.svg")
 
 print("wrote", sorted(os.listdir(OUT)))
