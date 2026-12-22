@@ -16,6 +16,30 @@ import bms_adapters as adapters
 import bms_obi as obi
 
 
+class IndividualService(unittest.TestCase):
+    def test_all_documented_chips(self):
+        import manual_service as manual
+        for chip in core.SVC:
+            with self.subTest(chip=chip):
+                a=adapters.SimAdapter(swapped=chip in ("bq30z554","bq78z100"),hmac=chip=="bq30z554")
+                keys=({"unseal_key":a.DEMO_HMAC_KEY,"full_key":a.DEMO_HMAC_KEY} if chip=="bq30z554" else
+                      {"unseal":[0x1234,0x5678],"full":[0xFFFF,0xFFFF]})
+                self.assertTrue(manual.supported("sim",chip,a))
+                self.assertEqual(manual.individual(a,chip,"status")["sec"],3)
+                manual.individual(a,chip,"unseal",keys,sleep=lambda _:None)
+                manual.individual(a,chip,"fullaccess",keys,sleep=lambda _:None)
+                with self.assertRaises(ValueError):
+                    manual.individual(a,chip,"pfclear",keys)
+                self.assertEqual(manual.individual(a,chip,"pfclear",keys,repair_confirmed=True)["pf"],0)
+                self.assertEqual(manual.individual(a,chip,"seal",keys)["sec"],3)
+    def test_hmac_bad_key_no_retry_or_restart(self):
+        import manual_service as manual
+        a=adapters.SimAdapter(swapped=True,hmac=True)
+        with self.assertRaises(ValueError):
+            manual.individual(a,"bq30z554","unseal",{"unseal_key":bytes(16)},sleep=lambda _:None)
+        self.assertNotIn(core.SVC["bq30z554"]["reset"],a.writes)
+
+
 class SecMaps(unittest.TestCase):
     def test_bq40_family(self):
         for chip in ("bq40z50", "bq4050", "bq40z80", "bq78350", None):

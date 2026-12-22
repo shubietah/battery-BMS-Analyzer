@@ -28,12 +28,15 @@ class EEPROMUI:
             box.pack(side="left", padx=5)
             box.bind("<<ComboboxSelected>>", lambda _: self.ee_clear())
             self.ee_controls.append(box)
+        from chip_guide_ui import show
+        ttk.Button(bar,text="Chip guide",command=lambda:show(frame,self.ee_model.get())).pack(side="left",padx=5)
         self.ee_info = ttk.Label(frame, wraplength=780, justify="left")
         self.ee_info.pack(anchor="w", pady=6)
         actions = ttk.Frame(frame)
         actions.pack(fill="x")
         for title, call in (("Read twice • CP2112", self.ee_read), ("Open BIN", self.ee_open),
-                            ("Save BIN as…", self.ee_save), ("Clear", self.ee_clear), ("Program isolated chip…", self.ee_program)):
+                            ("Save BIN as…", self.ee_save), ("Clear", self.ee_clear), ("Program isolated chip…", self.ee_program),
+                            ("Edit hex…", self.ee_edit), ("Save to library…", self.ee_library)):
             b = ttk.Button(actions, text=title, command=call)
             b.pack(side="left", padx=3)
             self.ee_controls.append(b)
@@ -65,6 +68,8 @@ class EEPROMUI:
         self.ee_controls[2].config(state="normal" if supported else "disabled")
         self.ee_controls[4].config(state="disabled")
         self.ee_controls[6].config(state="disabled")
+        self.ee_controls[8].config(state="disabled")
+        self.ee_origin = ""
         self.ee_cancel.config(state="disabled")
         self.ee_display("")
 
@@ -72,7 +77,9 @@ class EEPROMUI:
         text = ee.summary(model, data, origin)
         self.ee_display(text + "\n\n" + ee.preview(data))
         self.ee_data = data
+        self.ee_origin = origin
         self.ee_controls[4].configure(state="normal")
+        self.ee_controls[8].configure(state="normal")
         if model in ee.SIZES and origin.startswith("Imported"):
             self.ee_controls[6].configure(state="normal")
 
@@ -89,6 +96,20 @@ class EEPROMUI:
         except Exception as exc:
             self.ee_display(str(exc))
 
+    def ee_edit(self):
+        """Hex editor on the loaded image. Applying replaces the image in memory only; Save BIN as… or Program
+        isolated chip… (backup first) are still separate steps."""
+        if self.ee_data is None:
+            return messagebox.showinfo("EEPROM", "Read or open a BIN first.")
+        from hex_editor_ui import HexEditor
+        model = self.ee_model.get()
+
+        def apply(edited, buf):
+            self.ee_accept(model, edited, "Imported only • edited in hex editor (%d bytes changed)" % len(buf.changes()))
+        HexEditor(self.root, "EEPROM • " + model, self.ee_data, apply,
+                  "Edits stay here until Apply. Apply changes the image in the app only; save it or program an isolated "
+                  "chip afterwards.")
+
     def ee_save(self):
         if self.ee_data is None:
             return
@@ -104,6 +125,17 @@ class EEPROMUI:
                 messagebox.showerror("EEPROM", "Choose a new name. Existing dumps are protected.")
             except OSError as exc:
                 messagebox.showerror("EEPROM", str(exc))
+
+    def ee_library(self):
+        """Keep the captured bytes in the private Firmware library. A hardware read here is always two matching reads."""
+        if self.ee_data is None:
+            return
+        model = self.ee_model.get()
+        defaults = self.library_defaults(kind="Data flash / EEPROM") if hasattr(self, "library_defaults") else {}
+        defaults["chip"] = model  # the EEPROM part read here, not the pack's gauge
+        twice = not self.ee_origin.startswith("Imported")
+        self.fw_library.run(lambda: self.fw_library.save_capture(model + ("-read.bin" if twice else "-import.bin"),
+                                                                self.ee_data, defaults, twice))
 
     def ee_program(self):
         if self.ee_data is None or not self.accepted.get():

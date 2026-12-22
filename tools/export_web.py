@@ -8,7 +8,7 @@ only key values are the chip maker's published defaults that bms_core already sh
 
   python3 tools/export_web.py            JSON on stdout
   python3 tools/export_web.py --js       the same, wrapped as the site's /*BMS_APP*/ block
-The release workflow (tools/sync_site.sh) puts the --js output into the site's kb-ref/studio-bms.js.
+The website's "Battery BMS app sync" workflow puts the --js output into the site's kb-ref/studio-bms.js.
 """
 import json
 import os
@@ -18,6 +18,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
 import bms_core  # noqa: E402
+import chip_guide
+import connection_catalog
+import firmware_library
 import bms_obi  # noqa: E402
 import dyson_service  # noqa: E402
 
@@ -51,7 +54,13 @@ def service_rows():
 
 def export():
     version = open(os.path.join(ROOT, "VERSION"), encoding="ascii").read().strip()
+    with open(os.path.join(ROOT, "data", "tool_packs.json"), encoding="utf-8") as f:
+        packs = json.load(f)
     return {
+        "tool_packs": packs,
+        "guide": chip_guide.web_data(),
+        "connections": connection_catalog.export(),
+        "firmware_sources": firmware_library.CATALOG,
         "app": "Shubietah Battery BMS Analyzer", "version": version, "repo": REPO, "download": REPO + "/releases",
         "service": service_rows(),
         "makita": {"name": "Makita LXT (ArduinoOBI adapter)",
@@ -66,7 +75,9 @@ def export():
                   "source": dyson_service.SOURCE},
         # Makita has its own entry above, so its reference row is left out here.
         "reference": [{"family": a, "keys": b, "status": c} for a, b, c in bms_core.SVC_UNDOC
-                      if not a.startswith("Makita")],
+                      if not a.startswith(("Makita", "Milwaukee", "DeWalt"))] +
+                     [{"family": p["family"], "keys": p["model"] + ". " + p["connection"],
+                       "status": p["diagnosis"] + " " + p["reset"]} for p in packs],
     }
 
 
@@ -77,5 +88,8 @@ def as_js(data):
 
 
 if __name__ == "__main__":
+    if "--guide" in sys.argv:
+        sys.stdout.buffer.write(chip_guide.markdown().encode("utf-8"))
+        sys.exit(0)
     d = export()
     print(as_js(d) if "--js" in sys.argv else json.dumps(d, indent=1, sort_keys=True))

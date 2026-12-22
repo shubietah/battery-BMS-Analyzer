@@ -39,7 +39,10 @@ class WebExport(unittest.TestCase):
     def test_reference_rows_and_makita_once(self):
         fams = [r["family"] for r in self.d["reference"]]
         self.assertTrue(any("bq28z620" in f for f in fams))
-        self.assertFalse(any(f.startswith("Makita") for f in fams))
+        self.assertFalse(any(f.startswith("Makita LXT") for f in fams))
+        self.assertIn("Makita XGT", fams)
+        self.assertIn("Hilti Nuron", fams)
+        self.assertEqual(len(self.d["tool_packs"]), 16)
         self.assertIn("D9 96 A5", self.d["makita"]["steps"])
         self.assertIn("00 00 7F 00", self.d["dyson"]["steps"])
 
@@ -52,12 +55,14 @@ class WebExport(unittest.TestCase):
             open(t + "/kb-ref/studio-bms.js", "w").write("a\n/*BMS_APP_BEGIN*/ old /*BMS_APP_END*/\nb\n")
             open(t + "/kb-ref/fwstudio.js", "w").write('const V="2612184",X=1;')
             open(t + "/tool_versions.js", "w").write('var V={ecu: "1.2.0",\n bms: "0.0.1"};')
+            open(t + "/site_config.js", "w").write('{"tools": [\n  {\n   "id": "bms",\n   "shot": "x",\n   "name": "Battery BMS Analyzer",\n   "ver": "1.2.0",\n   "d": "y"\n  }]}')
             open(t + "/block.js", "w").write(js)
             site_patch.main(t, t + "/block.js", "9.8.7")
             s = open(t + "/kb-ref/studio-bms.js").read()
             self.assertTrue(s.startswith("a\n/*BMS_APP_BEGIN*/") and s.endswith("/*BMS_APP_END*/\nb\n"))
             self.assertIn('bms: "9.8.7"', open(t + "/tool_versions.js").read())
             self.assertNotIn('"2612184"', open(t + "/kb-ref/fwstudio.js").read())
+            self.assertIn('"ver": "9.8.7"', open(t + "/site_config.js").read())
             with self.assertRaises(SystemExit):
                 site_patch.main(t, t + "/block.js", "latest")
 

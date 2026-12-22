@@ -297,7 +297,7 @@ ok(not any(a in fw.NO_FLASH_ADAPTERS for a in fw.BOARD_NAMES), "CP2112/EV2400/US
 
 # firmware sources: the shared protocol core passes its host test, and the Uno image builds if avr-gcc exists
 if shutil.which("gcc"):
-    exe = os.path.join(tempfile.gettempdir(), "bridge_host_test_%d" % os.getpid())
+    exe = os.path.join(tempfile.gettempdir(), "bridge_host_test_%d" % os.getpid() + (".exe" if os.name == "nt" else ""))
     subprocess.run(["gcc", "-Wall", "-Wextra", "-Werror", "-o", exe, os.path.join(FWDIR, "tests", "host_test.c"),
                     os.path.join(FWDIR, "common", "bridge_proto.c")], check=True)
     r = subprocess.run([exe], capture_output=True, text=True)

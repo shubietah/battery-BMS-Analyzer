@@ -12,6 +12,8 @@ from tkinter.scrolledtext import ScrolledText
 from ev_menu import MENU, FILES, FORMS, inspect_file
 import ev_data as ev
 import ev_links as links
+import pack_status as ps
+import time
 
 BG, PANEL, LINE, WHITE, MUTED, MINT, GOLD = (
     "#101824", "#1c2a3b", "#33465a", "#f1f6fa", "#b5c7da", "#64e1cc", "#ffc277")
@@ -59,6 +61,8 @@ class Workshop(tk.Frame):
         super().__init__(parent, bg=BG, padx=15, pady=10)
         self.rows, self.after_rows, self.volts = [], [], ()
         self.worker = None
+        self.live_sample = self.baseline = self.followup = None
+        self.live_text = tk.StringVar(value="Select JBD, Daly or JK PB under 01 and enter the interface details.")
         self.source = "No capture"
         self.vehicle = tk.StringVar(value="")
         self.identity = None
@@ -115,6 +119,9 @@ class Workshop(tk.Frame):
         self.show(0)
 
     def show(self, index):
+        if self.worker and len(self.worker) == 2 and index != 3:
+            self.cancel()
+
         self.index = index
         for page in self.pages:
             page.pack_forget()
@@ -152,7 +159,23 @@ class Workshop(tk.Frame):
             go("Open local file", lambda: self.import_tool(n))
             display(self.files.get(n, "No file loaded for this job."))
         elif n == 3:
-            tip("Single snapshots only. Use Vehicle Identification to select a verified pack interface. No continuous stream or J2534 vehicle polling.")
+            tip("JBD / Daly / JK PB   •   Experimental read-only polling. Leaving this page stops the connection.")
+            tools = box(body)
+            tools.pack(fill="x", pady=4)
+            for name, action in (("Start live", self.start_live), ("Stop", self.cancel),
+                                 ("Save baseline", lambda: self.freeze_live(False)),
+                                 ("Save follow-up", lambda: self.freeze_live(True))):
+                button(tools, name, action, name == "Start live").pack(side="left", padx=3)
+            panel = ScrolledText(body, height=9, bg=BG, fg=MINT, padx=10, pady=8, wrap="word")
+            panel.pack(fill="both", expand=True, pady=5)
+            def redraw(*_):
+                panel.config(state="normal")
+                panel.delete("1.0", "end")
+                panel.insert("1.0", self.live_text.get())
+                panel.config(state="disabled")
+            redraw()
+            trace = self.live_text.trace_add("write", redraw)
+            panel.bind("<Destroy>", lambda _: self.live_text.trace_remove("write", trace))
             go("Select measurement source", lambda: self.show(1))
             if self.rows or self.volts:
                 go("Inspect captured voltages", lambda: self.show(4))
@@ -187,7 +210,7 @@ class Workshop(tk.Frame):
                           "Compare sample timing, temperature, connections and sense channels before attributing the result to a cell.")
             elif self.volts:
                 result = f"Voltage spread {max(self.volts)-min(self.volts)} mV. A single snapshot cannot establish resistance or capacity."
-            display(result + "\n\n" + self.files.get(2, "No external fault scan imported."))
+            display((self.live_report() or result) + "\n\n" + self.files.get(2, "No external fault scan imported."))
         elif n == 14:
             tip("Temperature observations from paired CSV data, ordered from highest to lowest. Confirm sensor placement.")
             if not self.rows:
@@ -240,9 +263,12 @@ class Workshop(tk.Frame):
     def identify(self):
         page = self.pages[1]
         left = box(page, padx=14, pady=10)
-        left.pack(side="left", fill="both", expand=True, padx=(0, 9))
+        page.rowconfigure(0, weight=1)
+        page.columnconfigure(0, weight=1, uniform="identify")
+        page.columnconfigure(1, weight=1, uniform="identify")
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 9))
         right = box(page, padx=14, pady=10)
-        right.pack(side="right", fill="both", expand=True)
+        right.grid(row=0, column=1, sticky="nsew")
         label(left, "Vehicle or pack", WHITE, 14).pack(fill="x")
         label(left, "Application  /  choose independently of model year", MUTED).pack(fill="x", pady=(8, 3))
         ttk.Combobox(left, textvariable=self.kind, values=CATEGORIES, state="readonly").pack(fill="x")
@@ -265,18 +291,22 @@ class Workshop(tk.Frame):
             button(row, title, fn).pack(side="left", padx=2)
         form = box(right)
         form.pack(fill="x")
-        form.columnconfigure(1, weight=1)
+        form.columnconfigure(1, weight=1, minsize=90)
         self.fields = []
         for i, (name, default, values) in enumerate((
             ("Interface", links.LINKS[0], links.LINKS),
-            ("Protocol", links.CSV, (links.CSV, links.JBD, links.DALY, links.RTU)),
+            ("Protocol", links.CSV, (links.CSV, links.JBD, links.DALY, ps.JK, links.RTU)),
             ("Port / host", "", ()), ("Baud / TCP port", "", ()), ("Group count", "", ()),
             ("RTU unit", "", ()), ("RTU start register", "", ()))):
             label(form, name, MUTED).grid(row=i, column=0, sticky="w", pady=3, padx=(0, 8))
             var = tk.StringVar(value=default)
             self.fields.append(var)
-            field = (ttk.Combobox(form, textvariable=var, values=values, state="readonly", width=30)
-                     if values else ttk.Entry(form, textvariable=var))
+            if i == 2:
+                field = self.port_box = ttk.Combobox(form, textvariable=var, width=12, postcommand=self.refresh_ports)
+            elif values:
+                field = ttk.Combobox(form, textvariable=var, values=values, state="readonly", width=12)
+            else:
+                field = ttk.Entry(form, textvariable=var)
             field.grid(row=i, column=1, sticky="ew", pady=2)
         self.hint = label(right, "", MUTED, 9, justify="left", wraplength=420)
         self.hint.pack(fill="x", pady=7)
@@ -287,18 +317,41 @@ class Workshop(tk.Frame):
         row.pack(fill="x")
         self.read_btn = button(row, "Read snapshot", self.read, True)
         self.read_btn.pack(side="left")
-        button(row, "Cancel", self.cancel).pack(side="left", padx=6)
+        button(row, "Live data", lambda: self.show(3)).pack(side="left", padx=4)
+        button(row, "Cancel", self.cancel).pack(side="left", padx=3)
+        button(row, "Guide", self.interface_guide).pack(side="left")
         self.notice = label(right, "", GOLD, 9, wraplength=390, justify="left")
         self.notice.pack(fill="x", pady=5)
+
+    def refresh_ports(self):
+        if self.fields[0].get()==links.NETWORK:
+            self.port_box.configure(values=())
+            return
+        try:
+            from serial.tools import list_ports
+            ports=sorted({p.device for p in list_ports.comports() if p.device})
+        except (ImportError,OSError):
+            ports=[]
+        self.port_box.configure(values=ports)
+        self.notice.configure(text=f"{len(ports)} serial ports. Select the confirmed adapter or enter the port manually.")
+
+    def interface_guide(self):
+        from chip_guide_ui import show
+        name=self.fields[0].get()
+        target={links.UART:"USB-UART • TTL","RS-232":"RS-232","RS-485":"RS-485","USB serial":"USB-UART • TTL"}
+        show(self,target.get(name,"Bluetooth / TCP"))
 
     def hints(self, *_):
         network = self.fields[0].get() == links.NETWORK
         protocol = self.fields[1].get()
         tip = "Use a trusted transparent TCP bridge." if network else "Confirm isolated adapter, pinout and signal levels. Serial uses 8N1."
+        if self.fields[0].get()==links.UART:
+            tip="Isolated UART • confirm TTL level and TX/RX, leave VCC disconnected. 8N1. Open Port / host for devices."
         self.hint.configure(text=tip + " " + {
             links.CSV: "Receive a blank-line terminated Workshop CSV. No group count needed.",
             links.RTU: "FC04, unsigned mV per register, zero-based offset. Not Modbus TCP.",
-            links.JBD: "JBD voltage reply only. Confirm group count.",
+            links.JBD: "Use 03 for live status, 04 for snapshot results.",
+            ps.JK: "JK PB Modbus unit 1–15, 2–32 groups. Open 03 for live readings.",
             links.DALY: "Daly host 0x40. Confirm exact group count and address."}[protocol])
 
     def search(self, *_):
@@ -320,13 +373,104 @@ class Workshop(tk.Frame):
         messagebox.showinfo("J2534 • installed drivers only", "\n\n".join(ev.drivers()) +
                             "\n\nNo DLL loaded. Vehicle decoding requires a validated profile.", parent=self)
 
+    def start_live(self):
+        if self.worker or self.rows or self.volts:
+            return messagebox.showinfo("Live", "Stop any read and start a new job first.", parent=self)
+        link, proto, target, speed, count, unit, _ = (v.get().strip() for v in self.fields)
+        try:
+            if not target or not 1 <= int(speed) <= (65535 if link == links.NETWORK else 4000000):
+                raise ValueError("Enter port and speed in 01.")
+            config = (link,target,int(speed),proto,int(count),int(unit) if proto == ps.JK else 1)
+            ps.validate(*config[3:])
+        except ValueError as exc:
+            return messagebox.showerror("Check 01 settings", str(exc), parent=self)
+        if not messagebox.askokcancel("Confirm smart pack",
+                f"{proto}   •   {link} / {target}   •   {count} groups\n"
+                "Verify the exact protocol revision, isolated interface and wiring. "
+                "Start repeated status and group reads until stopped?", parent=self):
+            return
+        self.live_config = config
+        self.live_identity = self.kind.get(), self.vehicle.get()
+        self.live_sample = None
+        self.live_text.set("Waiting for the first verified frame…")
+        stop, results = threading.Event(), queue.Queue()
+        self.worker = (stop, results)
+        def work():
+            try:
+                ps.monitor(config, stop, lambda sample: results.put((time.monotonic(), sample)))
+                results.put((None, "Stopped"))
+            except Exception as exc:
+                results.put((None, "Stopped" if stop.is_set() else str(exc)))
+        threading.Thread(target=work, daemon=True).start()
+        self.after(100, self.poll_live)
+
+    def poll_live(self):
+        stop, results = self.worker
+        while not results.empty():
+            stamp, value = results.get()
+            if stamp is None:
+                self.worker = None
+                self.live_sample = None
+                self.live_text.set("Offline • no current data. " + value)
+                return
+            if not stop.is_set():
+                self.live_sample = stamp, value
+        if stop.is_set():
+            self.live_text.set("Stopping…")
+        elif self.live_sample:
+            stamp, sample = self.live_sample
+            age = time.monotonic()-stamp
+            self.live_text.set("Stale • awaiting a complete refresh" if age > 8 else
+                f"{self.live_config[3]}    /    {age:.1f} s ago\n\n" + sample.describe())
+        self.after(250, self.poll_live)
+
+    def freeze_live(self, follow):
+        if not self.live_sample or not self.worker or self.worker[0].is_set() or time.monotonic()-self.live_sample[0] > 8:
+            return messagebox.showinfo("Live", "Wait for fresh data.", parent=self)
+        if follow != bool(self.baseline):
+            return messagebox.showinfo("Live", "Save the baseline first, or start a new job to replace it.", parent=self)
+        if follow and (self.live_config, self.live_identity) != self.baseline[:2]:
+            return messagebox.showerror("Mismatch", "Restore the baseline pack and interface settings.", parent=self)
+        if follow and not messagebox.askokcancel("Verify identity",
+                "Confirm the same physical pack, group order, temperature, SOC and load conditions. "
+                "This protocol cannot verify the serial number.", parent=self):
+            return
+        record = (self.live_config,self.live_identity,self.live_sample[1],time.strftime("%Y-%m-%d %H:%M:%S"))
+        if follow:
+            self.followup = record
+        else:
+            self.baseline = record
+            self.identity = self.live_identity
+            self.source = "Saved baseline / " + self.live_config[3]
+            self.after_btn.config(text="Open live comparison")
+        self.result.config(text="See 11 for saved readings and flag comparison.")
+        self.cancel()
+        self.show(11)
+
+    def live_report(self):
+        if not self.baseline:
+            return ""
+        a = self.baseline[2]
+        text = f"Baseline   {self.baseline[0][3]}   {self.baseline[3]}\n" + a.describe()
+        if self.followup:
+            b = self.followup[2]
+            diffs = [v-u for u,v in zip(a.cells,b.cells)]
+            i = max(range(len(diffs)), key=lambda j: abs(diffs[j]))
+            text += ("\n\nFollow-up   " + self.followup[3] + "\n" + b.describe() +
+                     f"\nNew flags 0x{b.mask & ~a.mask:X}   •   Still set 0x{a.mask & b.mask:X}"
+                     f"   •   No longer set 0x{a.mask & ~b.mask:X}\nLargest change G{i+1}   {diffs[i]:+d} mV"
+                     "\nNo reset performed. Reported flags cannot certify the repair.")
+        return text
+
     def cancel(self):
         if self.worker:
             self.worker[0].set()
             self.notice.config(text="Cancelling. Waiting for the interface to close.")
 
     def read(self, follow=False):
-        if self.worker or self.rows or (self.volts and not follow):
+        if self.fields[1].get() == ps.JK and not follow:
+            return self.show(3)
+        if self.baseline or self.worker or self.rows or (self.volts and not follow):
             return messagebox.showinfo("Capture", "Start a new job before another baseline.", parent=self)
         link, proto, target, number, count, unit, start = (v.get().strip() for v in self.fields)
         config = (link, proto, target, number, count, unit, start)
@@ -406,6 +550,8 @@ class Workshop(tk.Frame):
     def load(self, follow=False):
         if self.worker:
             return
+        if follow and self.baseline:
+            return self.show(3)
         if follow and self.volts:
             if messagebox.askokcancel("Compare voltage snapshots",
                 "Confirm the same pack, channel order, SOC, temperature and load conditions. "
@@ -433,13 +579,15 @@ class Workshop(tk.Frame):
         if self.worker:
             self.cancel()
             return False
-        if (self.files or any(v.get() for group in self.forms.values() for v in group) or
+        if (self.baseline or self.files or any(v.get() for group in self.forms.values() for v in group) or
                 self.rows or self.volts or self.notes.get("1.0","end").strip() or any(v.get() for v in self.checks)
                 or any(v.get() for v in self.record)) and not messagebox.askyesno(
                     "New job", "Discard the current measurements and repair record?", parent=self):
             return False
         self.rows, self.after_rows, self.volts = [], [], ()
         self.source = "No capture"
+        self.baseline = self.followup = self.live_sample = None
+        self.live_text.set("Ready for smart pack readings.")
         self.files.clear()
         self.previous_report = "No prior report selected."
         for group in self.forms.values():
@@ -462,6 +610,16 @@ class Workshop(tk.Frame):
         return True
 
     def analyze(self, index):
+        if self.baseline:
+            self.volts = self.baseline[2].cells
+            try:
+                self.render_analysis(index)
+            finally:
+                self.volts = ()
+        else:
+            self.render_analysis(index)
+
+    def render_analysis(self, index):
         page = self.pages[index]
         for widget in page.winfo_children():
             widget.destroy()
@@ -472,6 +630,7 @@ class Workshop(tk.Frame):
         advanced = index == 5
         rows = ev.rank(self.rows) if advanced and self.rows else self.rows
         volts = self.volts or [r.load for r in rows]
+        single = bool(self.volts)
         center = statistics.median(volts)
         ids = sorted(range(len(volts)), key=lambda i: -abs(volts[i]-center)) if advanced and self.volts else range(len(volts))
         title = ("Voltage snapshot" if self.volts else f"{rows[0].pack}   /   {rows[0].soc:g}% SOC   /   {rows[0].step:g} A step")
@@ -511,7 +670,7 @@ class Workshop(tk.Frame):
         detail.pack(side="bottom", fill="x", pady=7)
         tree = table(page, ("Module", "Group", "Rest mV", "Load / mV", "Sag mV", "Est. mΩ", "Temp °C", "Δ peer mV"),
                      (90, 85, 85, 95, 80, 80, 80, 95))
-        if self.volts:
+        if single:
             tree.heading("Load / mV", text="Sample mV")
         peer = statistics.median(r.sag for r in rows) if rows else center
         for i in ids:
@@ -616,6 +775,8 @@ class Workshop(tk.Frame):
                  self.source, self.summary()]
         for field, var in zip(("Pack / BMS", "Original", "Replacement", "Procedure", "DTCs"), self.record):
             lines.append(field + ": " + (var.get() or "Not recorded"))
+        if self.baseline:
+            lines.append(self.live_report())
         lines.extend(("[x] " if v.get() else "[ ] ") + t for v, t in zip(self.checks, CHECKS))
         lines.append(self.notes.get("1.0", "end"))
         if self.volts:
