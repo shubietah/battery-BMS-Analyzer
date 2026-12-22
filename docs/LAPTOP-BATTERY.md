@@ -1,13 +1,15 @@
-# This laptop's battery
+# Laptop battery window
 
-**Diagnose → This laptop** reads the battery of the computer the app runs on. No adapter, no clips, nothing written to the battery.
+The **Laptop battery** window (header button, Controller → laptop record → Read laptop battery, or the OS connection) reads the battery of the computer the app runs on. No adapter, no clips, nothing written to the battery.
 
 ## How to use it
 
-1. Open **Diagnose → This laptop** and press **Read battery**.
-2. The app keeps trying until a reading arrives (attempt count and time on the status line), then beeps once, stops and shows the data. **Stop** cancels the search. The beep follows the app's sound setting.
-3. With "Save reports to the pack's job folder" ticked (Diagnose → Diagnosis), the reading is saved to `Documents/Shubietah BMS jobs/laptop-<maker>-<model>-<serial>`.
-4. **Save report…** writes the reading as text or JSON. On Windows, **Windows battery report…** asks `powercfg /batteryreport` for its HTML report with the capacity history.
+1. Open **Laptop battery**. It starts reading at once.
+2. It keeps trying until a reading arrives (attempt number and reason on the status line), then beeps once, stops and shows the data. **Stop** cancels the search; **Read again** starts a new one. The beep follows the app's sound setting.
+3. **Save readings** writes the table as JSON. **Firmware check** opens the five-brand support precheck.
+4. **Extract firmware data…** saves the read-only extraction described below.
+
+Each read combines two OS sources: the window's own CIM (Windows) or power_supply (Linux) read, and the battery-driver read in `src/host_battery.py`. The driver read adds **Manufacturer**, **Chemistry** and **Manufactured** at the end of the table and fills dashes it can answer (cycle count, voltage, temperature). If one source fails, the other still gives a full row.
 
 On Linux, run as a normal user. Only the optional extras below need root.
 
@@ -34,12 +36,12 @@ On a laptop the fuel gauge talks only to the embedded controller (EC). The EC re
 
 ## Extract firmware data (read-only)
 
-**Extract firmware data…** asks for a folder and saves:
+**Extract firmware data…** asks for a folder and saves a new `laptop-battery-extract-<time>` folder with:
 
 * `battery-report.txt` / `.json`: the reading.
 * `acpi/DSDT.bin`, `acpi/SSDT*.bin`: the laptop's ACPI tables, which hold the BIOS side of the battery (the PNP0C0A device and the EC fields its methods read). Windows reads them through GetSystemFirmwareTable (it returns only the first SSDT). Linux needs root (`sudo`) for `/sys/firmware/acpi/tables`. Disassemble with ACPICA: `iasl -d DSDT.bin`.
 * `acpi-battery-scan.txt`: which battery devices and methods the tables contain, and whether the host has any path to the gauge's SMBus.
-* `ec-ram.bin` / `.txt` (Linux, tick "Include EC RAM"): 256 bytes of EC RAM, where the EC keeps its copy of the gauge's values. Needs root and the `ec_sys` module already loaded **without** write support (`sudo modprobe ec_sys`). The app opens the file read-only and never loads modules. Some ECs react to reads of their registers, so leave this off unless you need it.
+* `ec-ram.bin` / `.txt` (Linux, tick "Include EC RAM (root)"): 256 bytes of EC RAM, where the EC keeps its copy of the gauge's values. Needs root and the `ec_sys` module already loaded **without** write support (`sudo modprobe ec_sys`). The app opens the file read-only and never loads modules. Some ECs react to reads of their registers, so leave this off unless you need it.
 * `README.txt`: what was saved, what wasn't, and why.
 
 ### What can't be extracted from inside the laptop

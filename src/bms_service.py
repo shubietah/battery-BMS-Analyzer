@@ -35,13 +35,13 @@ def run_action(adapter, chip, action, keys=None):
     """Keep credentials out of logs and never treat a reserved SEC as success."""
     from bms_adapters import SimAdapter
     words, _ = core.plan_action(chip, action, keys)
-    adapter = gauge_for(adapter, core.SVC[chip])
     if not isinstance(adapter, SimAdapter):
         if action in ("pfclear", "service") and not REAL_SERVICE_WRITES:
             raise ValueError("PF clear on a real pack is switched off in this build (simulator only).")
         mode = read_security_mode(adapter, chip)
         if mode["sec"] == 0:
             raise ValueError("Invalid security mode. No service action sent.")
+    adapter = gauge_for(adapter, core.SVC[chip])
     c = core.SVC[chip]
     log = []
     before_pf = None
@@ -171,7 +171,7 @@ UNSEAL_HELP = (
     "delay between the two writes, or how the status was read). This is a hint list, not a diagnosis of that post.")
 
 
-def hmac_access(adapter, c, key, cmd, want, status, sleep, settle, prefer=None):
+def hmac_access(adapter, c, key, cmd, want, status, sleep, settle, prefer=None, retry=True):
     """TI SLUUA79 9.5: write 0x0031/0x0032 to ManufacturerAccess, read the 160-bit message M from 0x2F,
     answer H[KD || H(KD || M)] on 0x2F, wait 250 ms, read OperationStatus. The TRM does not say in which byte
     order a typed key enters the hash, so the key is tried as typed and then reversed. A wrong answer leaves the
@@ -182,6 +182,8 @@ def hmac_access(adapter, c, key, cmd, want, status, sleep, settle, prefer=None):
     orders = [("as typed", bytes(key)), ("byte-reversed", bytes(key)[::-1])]
     if prefer == "byte-reversed":
         orders.reverse()
+    if not retry:
+        orders = orders[:1]
     for i, (name, k) in enumerate(orders):
         adapter.write_mac_word(cmd)
         sleep(0.25)
@@ -190,6 +192,8 @@ def hmac_access(adapter, c, key, cmd, want, status, sleep, settle, prefer=None):
         sleep(0.3)
         if status()[1][0] in want:
             return True, name
+        if not retry:
+            return False, None
         if i == 0 and cmd == c["unseal_cmd"]:
             adapter.write_mac_word(c["reset"])          # leave SEC 0,0 and come back SEALED
             sleep(settle)

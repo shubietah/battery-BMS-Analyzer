@@ -170,47 +170,69 @@ class Extraction(unittest.TestCase):
         self.assertEqual((sorted(tables), problems), (["DSDT", "SSDT1"], []))
 
 
-class ReadRule(unittest.TestCase):
-    def test_keeps_trying_beeps_once_and_stops(self):
+class LaptopWindow(unittest.TestCase):
+    """Your Laptop battery window: the driver read adds fields, and the read rule keeps trying, beeps once, stops."""
+
+    def host(self):
+        b = hb.blank("Battery 1", "Windows battery driver (IOCTL, read-only)")
+        b.update(manufacturer="SMP", chemistry="Li-ion", manufacture_date="2022-03-09", serial="1234",
+                 model="5B10W13930", design_capacity=57000, full_capacity=45600, remaining=22800, cap_unit="mWh",
+                 voltage_mv=12100, cycles=212, temperature_c=31.2)
+        return [hb.derive(b)]
+
+    def test_enrich_and_fallback(self):
+        import laptop_battery as lb
+        row, = lb.windows_rows({"basic": [dict(Name="Battery", EstimatedChargeRemaining=50)]})
+        self.assertEqual(row["Cycles"], "—")
+        row, = lb.read_full(lambda: [row], self.host)
+        self.assertEqual((row["Manufacturer"], row["Chemistry"], row["Manufactured"]), ("SMP", "Li-ion", "2022-03-09"))
+        self.assertEqual((row["Cycles"], row["Voltage"], row["Temperature"], row["Charge"]), ("212", "12.1 V", "31.2 °C", "50 %"))
+        # The window's own read fails (no PowerShell): the driver reading still gives a full row.
+        def broken():
+            raise OSError("no shell")
+        row, = lb.read_full(broken, self.host)
+        self.assertEqual((row["Capacity health"], row["Design"], row["Full charge"]), ("80 %", "57 Wh", "45.6 Wh"))
+        with self.assertRaises(OSError):
+            lb.read_full(broken, lambda: [])
+        self.assertFalse(lb.usable(lb.read_full(lambda: [], lambda: [])))
+
+    def test_read_rule(self):
         try:
             import tkinter as tk
             root = tk.Tk()
         except Exception as exc:  # noqa: BLE001
             self.skipTest("no display: %s" % exc)
         root.withdraw()
-        import host_battery_ui as ui
-        ui.RETRY_S = 0.02
-        from tkinter import ttk
-
-        class Fake(ui.HostBatteryUI):
-            pass
-
-        app = Fake()
-        app.root = root
-        beeps, calls = [], []
-        app._notify_found = lambda: beeps.append(True)
+        import laptop_battery as lb
+        calls, beeps = [], []
 
         def reader():
             calls.append(True)
             if len(calls) == 1:
                 raise OSError("not ready")
             if len(calls) < 4:
-                return [hb.blank("BAT0", "x")]
-            return [hb.derive(dict(hb.blank("BAT0", "x"), voltage_mv=12000, design_capacity=50, full_capacity=40))]
+                return [lb.describe("Battery 1", None, None, None, None, None, None, None, "Wh", None, None)]
+            return lb.read_full(lambda: [], self.host)
 
-        app.host_reader = reader
-        nb = ttk.Notebook(root)
-        app._tab_host_battery(nb)
-        app.host_read()
+        win = lb.open_reader(root, reader=reader, notify=lambda: beeps.append(True), interval=0.02)
         deadline = time.time() + 5
-        while app.host_running and time.time() < deadline:
+        while "Read at" not in win.status.get() and time.time() < deadline:
             root.update()
             time.sleep(0.005)
         time.sleep(0.1)
         root.update()
         self.assertEqual((len(calls), beeps), (4, [True]))
-        self.assertEqual(app.host_fields["health"].cget("text"), "80.0 %")
-        self.assertIn("Read complete", app.host_status.cget("text"))
+        self.assertIn("after 4 attempts", win.status.get())
+        with tempfile.TemporaryDirectory() as tmp:
+            out = win.extract(Path(tmp) / "x")
+            self.assertTrue((out / "README.txt").is_file())
+        win.start()
+        win.halt()
+        n = len(calls)
+        time.sleep(0.1)
+        root.update()
+        self.assertLessEqual(len(calls), n + 1)
+        self.assertIn("Stopped", win.status.get())
         root.destroy()
 
 

@@ -161,9 +161,9 @@ class Flow(unittest.TestCase):
         read = os.path.join(self.tmp.name, "dyson_read.hex")
         with open(read, "w") as f:
             f.write(dy.to_hex(stock()))
+        import bms_profiles as profiles
+        app.profile.set(profiles.catalog.DYSON)
         app.open_wizard()
-        app.wz["chip"] = "dyson"
-        app.wz_show(0)
         self.assertEqual(str(app.wz_next["state"]), "normal")
         self.assertIn("NOT read through the app's adapters", " ".join(wz.DYSON_HOWTO))
         self.assertIsNone(app.adapter)                                 # no adapter needed for Dyson

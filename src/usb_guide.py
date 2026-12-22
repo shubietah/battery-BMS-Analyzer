@@ -212,7 +212,7 @@ class USBHelp:
 
     def match_wire(self):
         kind = self._kind()
-        if self.profile.get().startswith("Makita"):
+        if kind == "obi":
             key = "ESP32-C3 • Makita OBI" if self.fw_board.get()=="esp32c3" else "Uno R3 / Nano • Makita OBI"
         elif kind == "diy":
             key = "ESP32-C3 • SMBus" if self.fw_board.get()=="esp32c3" else "Uno R3 / Nano • SMBus"

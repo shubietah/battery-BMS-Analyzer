@@ -11,6 +11,7 @@ Safety rules (enforced in bms_core / bms_service): writes only to ManufacturerAc
 command values only; the key store starts empty and is the user's own; charge/discharge is monitor+log only.
 """
 import csv
+from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
 import os
 import sys
@@ -21,16 +22,19 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bms_core as core
+import connection_catalog as cc
+from connection_ui import ConnectionUI
 from pack_view import PackView
 from profile_ui import ProfileUI
 from eeprom_ui import EEPROMUI
 from workbench_ui import Workbench
 from nav_ui import SideNav
+from ev_workshop import Workshop
 from home_ui import HomeUI
 from service_wizard import ServiceWizard
 from diagnose_ui import DiagnoseUI
-from host_battery_ui import HostBatteryUI
 import bms_obi as obi
+import bms_dyson as dyson
 import bms_profiles as profiles
 import bms_diagnostics as diagnostics
 import bms_service as svc
@@ -50,9 +54,11 @@ import bms_keysfile as keysfile
 
 VERSION_FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "VERSION"
 APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip()
+# Workshop supports offline records and selected read-only pack protocols.
+EV_WORKSHOP = os.environ.get("BMS_EV_WORKSHOP", "1") == "1"
 
 
-class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI, EEPROMUI, Workbench):
+class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -60,6 +66,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         self.root = root
         self.last_snapshot = None
         self.last_report = None
+        self.pack_identity = {}
         self.adapter = None
         self.adapter_kind = tk.StringVar(value="sim")
         self.chip = tk.StringVar(value="bq40z50")
@@ -108,29 +115,21 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
                   selectbackground=[("readonly","white")],selectforeground=[("readonly",ink)])
         self.header = header = tk.Frame(self.root,bg=ink,padx=12,pady=7)
         header.pack(fill="x")
-        tk.Label(header,text="SHUBIETAH",bg=ink,fg="#68e4ce",font=("TkDefaultFont",10,"bold")).pack(side="left")
-        tk.Label(header,text="Battery BMS Analyzer",bg=ink,fg="white",font=("TkDefaultFont",13,"bold")).pack(side="left",padx=14)
+        self.mode_buttons = []
+        self.ev = None
+        for i, name in enumerate(("BMS Analyzer", "EV BMS Analyzer") if EV_WORKSHOP else ("BMS Analyzer",)):
+            btn = ttk.Button(header, text=name, command=lambda n=i: self.switch_mode(n))
+            btn.pack(side="left", padx=(10 if i else 0, 0))
+            self.mode_buttons.append(btn)
+        self.mode_buttons[0].configure(style="Accent.TButton")
+        self.legacy_tools = tk.Frame(header, bg=ink)
+        self.legacy_tools.pack(side="right")
         tk.Label(header,text=APP.split()[-1],bg=ink,fg="#cde3f1").pack(side="right")
 
     # ---- shared top bar ----
     def _build(self):
-        top = ttk.Frame(self.root, padding=6)
-        top.pack(fill="x")
-        ttk.Label(top, text="Adapter:").pack(side="left")
-        cb = ttk.Combobox(top, textvariable=self.adapter_kind, width=34, state="readonly",
-                          values=["%s — %s" % (k, d) for k, d in adapters.ADAPTERS])
-        cb.set("sim — Simulated pack (no hardware)")
-        cb.pack(side="left", padx=4)
-        self._adapter_cb = cb
-        ttk.Button(top, text="Connect", style="Accent.TButton", command=self.connect).pack(side="left", padx=2)
-        ttk.Button(top, text="Disconnect", command=self.disconnect).pack(side="left", padx=2)
-        self.status = ttk.Label(top, text="not connected", foreground="#b45309")
-        self.status.pack(side="left", padx=10)
-
-        self.status.configure(width=32,anchor="w")
-
         self._controller_bar()
-        ttk.Checkbutton(self.controller.master, variable=self.accepted, text="Authorised for this pack").pack(side="right")
+        self.build_connection()
         self._pack_chips(self.controller.master)
         nav = self.nav = SideNav(self.root)
         self.main_nb = nav
@@ -156,7 +155,6 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         self._tab_cellscheck(info)
         self._tab_registers(info)
         self._profile_tab(info)
-        self._tab_host_battery(info)
         self._tab_monitor(charge)
         self._tab_service(lock)
         self._tab_reset(ctl)
@@ -165,6 +163,10 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         self._tab_scpi(charge)
         self._tab_calibrate(test)
         self._tab_script(files)
+        from protocol_ui import Studio
+        self.studio = Studio(files, self)
+        from library_ui import LibraryPage
+        self.fw_library = LibraryPage(files)
         self._tab_recover(eeprom)
         self._tab_eeprom(eeprom)
         self._tab_measure(files)
@@ -185,18 +187,43 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
                 inner.insert(pos, page)
             inner.select(order[0])
         for group, order in ((connect, ("Adapter & wiring", "Connectors & pinouts", "Hardware firmware")),
-                             (info, ("Diagnosis", "Summary", "Cells", "Registers", "BMS profiles", "This laptop")),
+                             (info, ("Diagnosis", "Summary", "Cells", "Registers", "BMS profiles")),
                              (ctl, ("Cell replacement", "Lock & keys", "Reset")),
                              (test, ("Charge / discharge", "Calibrate")),
-                             (files, ("Data flash files", "EEPROM & recover", "Bench", "Custom script")),
+                             (files, ("Firmware library", "Data flash files", "EEPROM & recover", "Bench", "Custom script", "Protocol Studio")),
                              (ref, ("Chips", "Notes & about"))):
             nav.reorder(group, order)
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
-            ttk.Button(self.header, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
+            ttk.Button(self.legacy_tools, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
+        from laptop_battery import open_reader
+        ttk.Button(self.legacy_tools, text="Workshop", command=self.open_catalog).pack(side="right", padx=2)
+        ttk.Button(self.legacy_tools, text="Laptop battery", command=lambda: open_reader(self.root, notify=self._notify_found)).pack(side="right", padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
         self.refresh_recent()
         home.select(self.home_page)
+        self.legacy_parts = [(w, w.pack_info()) for w in self.root.pack_slaves() if w is not self.header]
+
+    def switch_mode(self, index):
+        if index:
+            if self.adapter is not None or self.obi_verified or self.board_busy or self.monitoring or self._reader_active() or self.sc_running:
+                return messagebox.showinfo("EV Workshop", "Stop pack tasks and disconnect the pack adapter first.")
+            if self.ev is None:
+                self.ev = Workshop(self.root)
+            for widget, _ in self.legacy_parts:
+                widget.pack_forget()
+            self.legacy_tools.pack_forget()
+            self.ev.pack(fill="both", expand=True)
+        elif self.ev is not None:
+            if self.ev.worker:
+                return messagebox.showinfo("EV Workshop", "Cancel the read or wait for it to finish.")
+            self.ev.pack_forget()
+            for widget, options in self.legacy_parts:
+                widget.pack(**options)
+            self.legacy_tools.pack(side="right")
+        for i, btn in enumerate(self.mode_buttons):
+            btn.configure(style="Accent.TButton" if i == index else "TButton")
+
 
     def go(self, page):
         """Open any page by its frame, also one inside a combined page (used by Home and the header buttons)."""
@@ -215,34 +242,61 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         return self._adapter_cb.get().split(" — ")[0]
 
     def connect(self):
-        if self.board_busy or self.reg_busy:
+        kind=self._kind()
+        mode=cc.mode(self.profile.get(),kind)
+        if self.controller_busy() or self.pending_close is not None:
             return messagebox.showinfo(APP, "Finish adapter operations first.")
         if self.adapter:
             return messagebox.showinfo(APP, "Disconnect the existing adapter first.")
+        if mode in ('workflow','external'):
+            return self.open_connection_workflow(kind)
+        if mode not in ('native','simulation'):
+            return messagebox.showinfo("Controller", "No native connection for this choice. See Chip guide.")
+        self.clear_pack_chips()
         self.clear_profile()
         self.clear_faults()
         try:
-            if self._kind() == "diy" and not os.environ.get("FWSTUDIO_BMS_FAKE"):
-                port = simpledialog.askstring(APP, "SMBus bridge serial port (not Makita OBI)",
-                                              initialvalue=self._fw_port_name() or os.environ.get("FWSTUDIO_DIY_PORT", ""))
+            if kind in ('diy','usbiss') and not os.environ.get("FWSTUDIO_BMS_FAKE"):
+                port=self.selected_port()
+                if not port:
+                    port=simpledialog.askstring(APP,"Select the confirmed adapter's serial port",
+                        initialvalue=self._fw_port_name() or os.environ.get("FWSTUDIO_DIY_PORT" if kind=='diy' else "FWSTUDIO_USBISS_PORT",""))
                 if not port:
                     return
-                from hw_adapters import DiyBridgeAdapter
-                self.adapter = DiyBridgeAdapter(port.strip())
+                from hw_adapters import DiyBridgeAdapter, UsbIssAdapter
+                self.adapter=(DiyBridgeAdapter if kind=='diy' else UsbIssAdapter)(port.strip())
             else:
-                self.adapter = adapters.open_adapter(self._kind())
+                if kind=='cp2112' and not os.environ.get("FWSTUDIO_BMS_FAKE"):
+                    import hid
+                    if len(hid.enumerate(0x10c4,0xea90)) != 1:
+                        raise RuntimeError("Connect exactly one CP2112 and refresh the USB inventory.")
+                self.adapter = adapters.open_adapter(kind)
             info = self.adapter.probe()
+            if kind=='diy' and not isinstance(self.adapter,adapters.SimAdapter):
+                version=hwfw.parse_version("V "+info.get("detail",""))
+                minimum=4 if self.profile.get() in profiles.OFFLINE else 3 if self.profile.get() in profiles.DIRECT else 1
+                if not version or version['version']<minimum:
+                    raise RuntimeError("Wrong or outdated SMBus bridge firmware. Required v%d+. See Adapter firmware." % minimum)
             self.refresh_actions()
-            self._adapter_cb.config(state="disabled")
-            self.status.config(text="connected: " + info.get("detail", info.get("adapter", "")), foreground="#15803d")
+            self.session_buttons(True)
+            self.status.config(text="simulated pack" if isinstance(self.adapter,adapters.SimAdapter) else "adapter connected", foreground="#15803d")
+            self.connection_note.configure(text=info.get("detail",info.get("adapter",""))+" • pack identity unverified")
         except Exception as e:  # noqa: BLE001
             if self.adapter:
                 self.adapter.close()
             self.adapter = None
-            self.status.config(text="not connected", foreground="#b45309")
+            self.session_buttons(False)
+            self.status.config(text="connection error", foreground="#b45309")
             messagebox.showerror(APP, "Could not open the adapter:\n%s" % e)
 
     def disconnect(self):
+        if getattr(self,"wz_running",False) or getattr(self,"sc_running",False) or self.board_busy:
+            return messagebox.showinfo(APP,"Finish the active service/script/adapter operation first.")
+        if self.obi_verified or self._kind()=="obi":
+            self.clear_obi_connection()
+            self.clear_profile()
+            self.wz_reset()
+            return
         self.clear_pack_chips()
         self.clear_profile()
         if hasattr(self, "reset_txt"):
@@ -253,7 +307,6 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
             self.scpi_test.stop()
         if getattr(self, "wake", None):
             self.wake.stop()
-        self._adapter_cb.config(state="readonly")
         if self.adapter and self.reg_busy:
             self.pending_close = self.adapter
         elif self.adapter:
@@ -264,13 +317,18 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         self.last_snapshot = None
         self.last_report = None
         self.adapter = None
+        self.update_connection_options()
         self.refresh_actions()
+        if self.profile.get() in profiles.SPECIAL or self.profile.get() in profiles.catalog.INDEX:
+            self.show_record()
         self.status.config(text="not connected", foreground="#b45309")
 
     def _reader_active(self):
         return getattr(self,"reg_busy",False) or self.reg_cont.get()
 
     def _need_adapter(self, polling=False):
+        if hasattr(self, "profile") and self.profile.get() in profiles.SPECIAL:
+            return False
         if not polling and self._reader_active():
             messagebox.showinfo(APP,"Stop the battery reader before starting another operation.")
             return False
@@ -357,6 +415,10 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
             ttk.Button(btns, text=label, command=lambda a=action: self.do_action(a)).pack(side="left", padx=2)
         ttk.Button(btns, text="Read lock status", command=self.do_lock).pack(side="left", padx=10)
         ttk.Button(btns, text="Cell replacement service…", command=self.open_wizard).pack(side="left", padx=2)
+        manual_row=ttk.Frame(f)
+        manual_row.pack(fill="x",pady=4)
+        for label,action in (("Read service status","status"),("Clear PF after repair…","pfclear"),("Device reset…","reset")):
+            ttk.Button(manual_row,text=label,command=lambda a=action:self.individual_service(a)).pack(side="left",padx=2)
         ttk.Label(f, text="Cell replacement service opens the step-by-step page: pre-checks, keys, confirm, run, report.",
                   foreground="#6b7280").pack(anchor="w")
         self.service_txt = tk.Text(f, wrap="word", height=12)
@@ -855,7 +917,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         return self.fw_port.get().split(" — ")[0].strip()
 
     def fw_read(self):
-        if self.board_busy or self.adapter:
+        if self.board_busy or self.adapter or self.obi_verified:
             return messagebox.showinfo(APP, "Disconnect the top adapter and wait for other operations.")
         port = self._fw_port_name()
         if not port:
@@ -878,7 +940,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
     def fw_flash(self):
         board, port = self.fw_board.get(), self._fw_port_name()
         target = self.fw_target.get()
-        if self.adapter or self.board_busy or self.sc_running:
+        if self.adapter or self.obi_verified or self.board_busy or self.sc_running:
             return messagebox.showinfo(APP, "Stop scripts and disconnect the top adapter first.")
         ports, reason = hwfw.list_ports()
         if not port or not any(item["port"] == port for item in ports):
@@ -1073,8 +1135,10 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
     def _tab_chips(self, nb):
         f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Chips")
-        ttk.Label(f, text="What this tool can execute vs what it hands to the maker's own tool.",
-                  foreground="#6b7280").pack(anchor="w")
+        bar=ttk.Frame(f)
+        bar.pack(fill="x")
+        ttk.Button(bar,text="Chip guide",command=self.chip_guide,style="Accent.TButton").pack(side="left")
+        ttk.Label(bar,text="Search adapters, firmware, wiring, checks and reset support.",foreground="#476078").pack(side="left",padx=10)
         cols = ("family", "key", "status")
         tv = ttk.Treeview(f, columns=cols, show="headings", height=16)
         for c, w in zip(cols, (300, 280, 220)):
@@ -1116,9 +1180,10 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         ttk.Button(bar, text="Read all once", command=self.reg_once).pack(side="left", padx=2)
         self.reg_cont = tk.BooleanVar(value=False)
         self.reg_generation = 0
+        self.find_once = False   # Find battery: stop after the first full reading
         self.reg_cont.trace_add("write", self._reader_controls)
         self.presence = sbs_search.Presence()
-        ttk.Checkbutton(bar, variable=self.reg_cont, text="Continuous (every", command=self.reg_toggle).pack(side="left", padx=2)
+        ttk.Checkbutton(bar, variable=self.reg_cont, text="Continuous (every", command=self.reg_continuous).pack(side="left", padx=2)
         self.reg_every = ttk.Entry(bar, width=4)
         self.reg_every.insert(0, "3")
         self.reg_every.pack(side="left")
@@ -1160,6 +1225,11 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         if self.reg_cont.get() or not self.profile_ready():
             return
         self._reg_draw(sbs.read_all(self.adapter))
+
+    def reg_continuous(self):
+        """Registers → Continuous: live polling until stopped."""
+        self.find_once = False
+        self.reg_toggle()
 
     def reg_toggle(self):
         self.reg_generation += 1
@@ -1217,6 +1287,14 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
             if not current():
                 return release()
             self._reg_draw(sorted(rows,key=lambda row: row["cmd"]))
+            if self.find_once:
+                # Read rule: a full reading arrived, so stop and keep it on screen.
+                release()
+                self.reg_generation += 1
+                self.reg_cont.set(False)
+                self.sample.config(text=("SIMULATED" if isinstance(adapter,adapters.SimAdapter) else "Battery found")
+                                   + "  •  Read complete  •  " + time.strftime("%H:%M:%S"),foreground="#00756a")
+                return
             try:
                 delay = min(3600, max(1, float(self.reg_every.get())))
             except ValueError:
@@ -1320,6 +1398,11 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         except Exception as e:  # noqa: BLE001
             live = "n/a (%s)" % e
         rec = pinout.find_chip(pinout.load_chips(), live)
+        ident = {"model": "" if live.startswith("n/a") else live, "chip": rec["chip"] if rec else "", "version": "", "serial": ""}
+        try:
+            ident["serial"] = str(self.adapter.read_word(0x1C))
+        except Exception:  # noqa: BLE001
+            pass
         lines = ["Live DeviceName (SMBus 0x21): %s" % (live or "empty"),
                  "Local database: %s" % (("%s  (%s)" % (rec["chip"], rec["note"])) if rec else
                                           "no entry. Add one in Tools > Pinout > chip table (chips.user.txt).")]
@@ -1328,12 +1411,24 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
                                "Use it only on TI bq-family gauges."):
             try:
                 ids = svc.read_ti_device(self.adapter)
+                ident["version"] = "FW 0x" + ids["FirmwareVersion"]
                 lines.append("TI DeviceType 0x%s, FirmwareVersion 0x%s (raw; not interpreted here)" % (ids["DeviceType"], ids["FirmwareVersion"]))
             except Exception as e:  # noqa: BLE001
                 lines.append("TI ID read failed: %s" % e)
+        self.pack_identity = ident
+        lines.append("Saved for Firmware library forms: " + (" · ".join(v for v in ident.values() if v) or "nothing identified"))
         ex = sbs.read_extended(self.adapter)
         lines += ["%s: %s" % (x["name"], x["hex"]) for x in ex]
         self.reg_sum.insert("end", "\n\n" + "\n".join(lines))
+
+    def library_defaults(self, **extra):
+        """Prefill for Firmware library forms from the last Identify chip read. Blank fields stay blank."""
+        ident = self.pack_identity or {}
+        out = {k: ident.get(k, "") for k in ("model", "chip", "version")}
+        if ident.get("serial"):
+            out["source"] = "Own read • pack S/N " + ident["serial"]
+        out.update({k: v for k, v in extra.items() if v})
+        return out
 
     # ---- Calibrate (learning-cycle assistant; snapshots only) ----
     def _tab_calibrate(self, nb):
@@ -1592,6 +1687,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
             return
         self.sc_stop_ev.clear()
         self.sc_running = True
+        self.family.config(state="disabled")
         self.controller.config(state="disabled")
         self.sc_log.delete("1.0", "end")
         def work():
@@ -1602,7 +1698,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
                 self._sc_say("-- ended: %s --" % e)
             finally:
                 self.sc_running = False
-                self._post(lambda: self.controller.config(state="readonly"))
+                self._post(lambda: [w.config(state="readonly") for w in (self.family,self.controller)])
         threading.Thread(target=work, daemon=True).start()
 
     # ---- Reset ----
@@ -1611,7 +1707,7 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         nb.add(f, text="Reset")
         self.reset_actions = ttk.Frame(f)
         self.reset_actions.pack(fill="x")
-        self.reset_txt = tk.Text(f, wrap="word", height=16)
+        self.reset_txt = ScrolledText(f, wrap="word", padx=12, pady=10, height=16, font=("TkDefaultFont",10))
         self.reset_txt.pack(fill="both", expand=True)
 
     def clear_faults(self):
@@ -1666,6 +1762,8 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         bar.pack(fill="x", pady=6)
         ttk.Button(bar, text="Analyse a file…", command=self.do_df_analyse).pack(side="left", padx=2)
         ttk.Button(bar, text="Compare two files…", command=self.do_df_diff).pack(side="left", padx=2)
+        ttk.Button(bar, text="Save a file to library…", command=lambda: self.fw_library.run(
+            lambda: self.fw_library.add(self.library_defaults(kind="Data flash / EEPROM")))).pack(side="left", padx=2)
         self.df_txt = tk.Text(f, wrap="word", height=16)
         self.df_txt.pack(fill="both", expand=True)
 
@@ -1753,7 +1851,8 @@ class App(HomeUI, ServiceWizard, DiagnoseUI, HostBatteryUI, PackView, ProfileUI,
         f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Service notes")
         t = tk.Text(f, wrap="word")
-        t.insert("1.0", pinout.CONNECTOR_HELP + "\n\n" + "-" * 60 + "\n\n" + svc.UNSEAL_HELP)
+        t.insert("1.0", pinout.CONNECTOR_HELP + "\n\n" + "-" * 60 + "\n\n" + svc.UNSEAL_HELP
+                 + "\n\n" + "-" * 60 + "\n\n" + dyson.SERVICE_NOTES)
         t.config(state="disabled")
         t.pack(fill="both", expand=True)
 
@@ -1798,13 +1897,29 @@ def main():
             hwfw.verify_image(app.fw_man, "esp32c3")
         for board in obi.IMAGES:
             obi.image(board)
+        if len(app.mode_buttons) != (2 if EV_WORKSHOP else 1):
+            raise RuntimeError("EV Workshop button shown while it is on hold" if not EV_WORKSHOP else "Missing EV button")
+        if EV_WORKSHOP:
+            app.switch_mode(1)
+            app.ev.demo()
+            if len(app.ev.tabs) != 22:
+                raise RuntimeError("Missing EV menu options")
+            for number in range(1, 23):
+                app.ev.show(number)
+                if not app.ev.pages[number].winfo_manager():
+                    raise RuntimeError(f"EV page {number} did not open")
+            app.ev.show(7)
+            app.ev.demo_after()
+            if "G042" not in app.ev.summary() or not app.ev.models:
+                raise RuntimeError("EV Workshop comparison failed")
+        app.switch_mode(0)
         app.connect()
         if not isinstance(app.adapter, adapters.SimAdapter):
             raise RuntimeError("Simulator unavailable")
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 21:
+        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 22 or not {app.studio, app.fw_library}.issubset({page for _,page in app.nav.order}):
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)
@@ -1821,42 +1936,26 @@ def main():
             if not page.winfo_ismapped() and not page.winfo_manager():
                 raise RuntimeError("Combined page did not open")
         app.open_laptop()
-        # This laptop: a fake OS reading that answers on the third try; the read must beep once and stop.
-        import host_battery as hb
-        host_calls, host_beeps = [], []
-        def fake_host():
-            host_calls.append(True)
-            if len(host_calls) < 3:
+        # Laptop battery window: the read rule must keep trying, beep once and stop; the real OS readers must run.
+        import laptop_battery, host_battery
+        host_tries, host_beeps = [], []
+        def fake_laptop():
+            host_tries.append(True)
+            if len(host_tries) < 3:
                 return []
-            b = hb.blank("BAT0", "self-test")
-            b.update(design_capacity=57000, full_capacity=45600, cap_unit="mWh", voltage_mv=12100, cycles=212)
-            return [hb.derive(b)]
-        app.host_reader = fake_host
-        app._notify_found, beep = (lambda: host_beeps.append(True)), app._notify_found
-        app.auto_job.set(False)
-        import host_battery_ui
-        host_battery_ui.RETRY_S = 0.05
-        app.host_read()
+            return [laptop_battery.describe("Battery 1", "Test", "1", "Idle", 80, 57000, 45600, 36480, "Wh", 12100, 212)]
+        reader_win = laptop_battery.open_reader(root, reader=fake_laptop, notify=lambda: host_beeps.append(True), interval=0.05)
         deadline = time.time() + 10
-        while app.host_running and time.time() < deadline:
+        while "Read at" not in reader_win.status.get() and time.time() < deadline:
             root.update()
             time.sleep(0.01)
-        calls = len(host_calls)
-        time.sleep(0.2)
-        root.update()
-        if (host_beeps != [True] or len(host_calls) != 3 or calls != 3
-                or app.host_fields["health"].cget("text") != "80.0 %" or app.host_fields["cycles"].cget("text") != "212"):
-            raise RuntimeError("Laptop battery read failed: calls=%d beeps=%d" % (len(host_calls), len(host_beeps)))
-        app._notify_found = beep
-        try:   # the real OS reader must run without errors (CI runners have no battery, so it may find none)
-            hb.read_windows_ioctl() if os.name == "nt" else hb.read_linux()
+        if host_beeps != [True] or len(host_tries) != 3:
+            raise RuntimeError("Laptop battery read rule failed: tries=%d beeps=%d" % (len(host_tries), len(host_beeps)))
+        reader_win.destroy()
+        try:   # CI runners have no battery: the driver reader must still run without a coding error
+            host_battery.read_windows_ioctl() if os.name == "nt" else host_battery.read_linux()
         except OSError:
             pass
-        import tempfile
-        with tempfile.TemporaryDirectory() as tmp:
-            out = app.host_extract(Path(tmp) / "extract")
-            if not (out / "README.txt").is_file() or not (out / "battery-report.json").is_file():
-                raise RuntimeError("Laptop battery extraction failed")
         app.auto_job.set(False)          # the self-test must not write into the user's Documents
         if app.run_diagnosis()["verdict"] != "Pack reads OK" or app.adapter.writes:
             raise RuntimeError("Diagnosis failed")
@@ -1891,7 +1990,14 @@ def main():
                 app.demo_profile()
                 if "Previous" not in app.reset_txt.get("1.0", "end"):
                     raise RuntimeError("Missing comparison for " + name)
+            if name == profiles.DYSON_PIC:
+                app.dyson_leds()
+                if "32 red blinks" not in app.profile_text.get("1.0", "end"):
+                    raise RuntimeError("Missing Dyson LED guide")
+            if name == profiles.DYSON_LINE and not hasattr(app, "dyson_btn"):
+                raise RuntimeError("Missing Read Dyson button")
         app.profile.set(profiles.DEFAULT)
+        app.connect()
         notifications = []
         app._notify_found = lambda: notifications.append(True)
         # Simulate a missing connection on the first probe.
@@ -1914,8 +2020,9 @@ def main():
         root.after(60,done)
         root.mainloop()
         if (len(attempts) < 3 or notifications != [True] or app.adapter.writes or
-                len(app.reg_rows) != len(sbs.REGS) or app.fields["health"].cget("text") != "100.0 %"):
-            raise RuntimeError(f"Battery search failed: probes={len(attempts)}, alerts={len(notifications)}, rows={len(app.reg_rows)}, busy={app.reg_busy}")
+                len(app.reg_rows) != len(sbs.REGS) or app.fields["health"].cget("text") != "100.0 %"
+                or app.reg_cont.get() or "Read complete" not in app.sample.cget("text")):
+            raise RuntimeError(f"Battery search failed: probes={len(attempts)}, alerts={len(notifications)}, rows={len(app.reg_rows)}, busy={app.reg_busy}, live={app.reg_cont.get()}")
         app.disconnect()
         root.destroy()
         return
