@@ -89,8 +89,38 @@ $data['basic'] = @(Get-CimInstance Win32_Battery -ErrorAction Stop |
 $data | ConvertTo-Json -Depth 4 -Compress
 """
 
+# Windows 7 ships PowerShell 2.0, which has no Get-CimInstance, ConvertTo-Json or ::new().
+# Same classes and fields through Get-WmiObject, one "@group" line per object then "name=value" lines.
+LEGACY_SCRIPT = r"""
+function Emit($group, $items, $props) {
+    foreach ($o in @($items)) {
+        if ($o -eq $null) { continue }
+        Write-Output ('@' + $group)
+        foreach ($p in $props) {
+            $v = $o.$p
+            if ($v -ne $null) { Write-Output ($p + '=' + (([string]$v) -replace '[\r\n]', ' ')) }
+        }
+    }
+}
+Emit 'system' (Get-WmiObject Win32_ComputerSystem -ErrorAction SilentlyContinue) @('Manufacturer','Model','SystemSKUNumber')
+foreach ($class in 'BatteryStatus','BatteryStaticData','BatteryFullChargedCapacity','BatteryCycleCount') {
+    Emit $class (Get-WmiObject -Namespace root\wmi -Class $class -ErrorAction SilentlyContinue) @('InstanceName','Active','DeviceName','SerialNumber','DesignedCapacity','FullChargedCapacity','CycleCount','RemainingCapacity','Voltage','Charging','Discharging','PowerOnline','ChargeRate','DischargeRate','Capabilities')
+}
+Emit 'basic' (Get-WmiObject Win32_Battery -ErrorAction SilentlyContinue) @('Name','PNPDeviceID','EstimatedChargeRemaining','DesignCapacity','FullChargeCapacity','BatteryStatus')
+"""
 
-def windows_rows(data):
+
+def legacy_windows7():
+    """True on Windows 7 / Server 2008 R2 and older, where PowerShell may be 2.0."""
+    return sys.platform == 'win32' and tuple(sys.getwindowsversion()[:2]) <= (6, 1)
+
+
+def parse_legacy(text):
+    """Turn LEGACY_SCRIPT output into the same structure that SCRIPT's JSON gives."""
+    return hb.parse_wmi_lines(text, ('system',))
+
+
+def windows_rows(data, interface='Windows CIM'):
     groups = {}
     for key, rows in data.items():
         if key in ('basic','system'):
@@ -124,7 +154,7 @@ def windows_rows(data):
         route = '/'.join(identity.split(chr(92))[:2]) if chr(92) in identity else 'Device path unavailable'
         system=data.get('system') or {}
         result['Laptop']=' '.join(str(system[k]) for k in ('Manufacturer','Model','SystemSKUNumber') if system.get(k)) or 'Unknown'
-        result['OS interface'] = 'Windows CIM • '+route
+        result['OS interface'] = interface+' • '+route
         yield result
 
 
@@ -133,9 +163,16 @@ def read():
         return list(linux_rows())
     if sys.platform == 'win32':
         shell = Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
-        out = subprocess.check_output([str(shell), '-NoProfile','-NonInteractive','-Command',SCRIPT],
+        try:
+            out = subprocess.check_output([str(shell), '-NoProfile','-NonInteractive','-Command',SCRIPT],
+                                          timeout=15, stderr=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
+            return list(windows_rows(json.loads(out.decode('utf-8-sig'))))
+        except (subprocess.CalledProcessError, ValueError):
+            if not legacy_windows7():
+                raise
+        out = subprocess.check_output([str(shell), '-NoProfile','-NonInteractive','-Command',LEGACY_SCRIPT],
                                       timeout=15, stderr=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
-        return list(windows_rows(json.loads(out.decode('utf-8-sig'))))
+        return list(windows_rows(parse_legacy(out.decode('mbcs', 'replace')), 'Windows WMI'))
     raise OSError('Requires Windows or Linux')
 
 

@@ -41,8 +41,11 @@ def listen(interface):
 def bluetooth():
     if sys.platform=='win32':
         shell=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
-        result=subprocess.check_output([str(shell),'-NoProfile','-NonInteractive','-Command',
-            'Get-PnpDevice -Class Bluetooth -PresentOnly | Where-Object {$_.InstanceId -like "BTHLE*"} | Select-Object -ExpandProperty FriendlyName'],
+        # Get-PnpDevice needs Windows 8 or later; Windows 7 gets the same list through WMI.
+        query=('Get-WmiObject Win32_PnPEntity -Filter "DeviceID LIKE \'BTHLE%\'" | ForEach-Object { $_.Name }'
+               if sys.getwindowsversion()[:2] <= (6, 1) else
+               'Get-PnpDevice -Class Bluetooth -PresentOnly | Where-Object {$_.InstanceId -like "BTHLE*"} | Select-Object -ExpandProperty FriendlyName')
+        result=subprocess.check_output([str(shell),'-NoProfile','-NonInteractive','-Command',query],
             timeout=12, creationflags=subprocess.CREATE_NO_WINDOW)
     else:
         result=subprocess.check_output(['bluetoothctl','devices'],timeout=10)

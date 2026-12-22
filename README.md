@@ -195,6 +195,8 @@ py .\src\bms_app.py
 
 After setup you can also double-click **Start-Windows.cmd**. The launcher changes to its own folder automatically.
 
+**Windows 7** — Use the separate `battery-BMS-Analyzer-v<version>-win7-x86.exe` package (32-bit, also runs on 64-bit Windows 7 SP1). The normal package needs Windows 8.1 or later. See [docs/WINDOWS7.md](docs/WINDOWS7.md).
+
 **Optional TI EV2300 / EV2400** — Install the TI BQ80xRW control and use matching 32-bit Python with pywin32. A 64-bit Python process cannot load that 32-bit control. If you installed Python 3.12 x86 alongside your normal Python, run the following from the same folder.
 
 ```powershell
@@ -298,9 +300,10 @@ Windows:  py -m pip install pyinstaller pyserial hidapi pywin32 --only-binary=cr
 Linux:    python3 -m pip install pyinstaller pyserial hidapi
           build/build_linux.sh             -> dist/battery-BMS-Analyzer
 Firmware: firmware/build_firmware.sh       -> firmware/dist/bridge_uno.hex (+ ESP32-C3 image with arduino-cli)
+Windows 7: build\build_windows7.bat        -> dist\win7\battery-BMS-Analyzer-v<version>-win7-x86.exe  (Python 3.8.10 32-bit)
 ```
 `.github/workflows/build.yml` runs the tests on every push and builds the Windows and Linux binaries when a `v*` tag
-is pushed.
+is pushed. `.github/workflows/windows7.yml` builds the Windows 7 package when you start it by hand (Actions → Windows 7 build).
 
 ## Project layout
 

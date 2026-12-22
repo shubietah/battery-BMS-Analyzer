@@ -12,3 +12,5 @@ keys.ini
 *.keys.ini
 *.user.txt
 scripts/
+.venv-win7/
+firmware/dist/bridge_esp32c3.bin
