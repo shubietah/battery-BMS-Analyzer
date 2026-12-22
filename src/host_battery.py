@@ -427,6 +427,45 @@ WMI_SCRIPT = (
     "EstimatedChargeRemaining,EstimatedRunTime,BatteryStatus);$o | ConvertTo-Json -Depth 4 -Compress")
 
 
+# Windows 7 ships PowerShell 2.0 (no Get-CimInstance, no ConvertTo-Json). Same classes through Get-WmiObject,
+# printed as one "@Class" line per instance followed by "Property=value" lines.
+LEGACY_WMI_SCRIPT = (
+    "$ErrorActionPreference='SilentlyContinue';"
+    "$skip='Scope','Path','Options','ClassPath','Properties','SystemProperties','Qualifiers','Site','Container','PSComputerName';"
+    "function Emit($c,$items){foreach($i in @($items)){if($i -eq $null){continue};Write-Output ('@'+$c);"
+    "foreach($p in $i.PSObject.Properties){if($p.Name -notlike '__*' -and $skip -notcontains $p.Name -and $p.Value -ne $null){"
+    "Write-Output ($p.Name+'='+(([string]$p.Value) -replace '[\\r\\n]',' '))}}}};"
+    "foreach($c in 'BatteryStaticData','BatteryFullChargedCapacity','BatteryStatus','BatteryCycleCount',"
+    "'BatteryTemperature'){Emit $c (Get-WmiObject -Namespace root\\wmi -Class $c)};"
+    "Emit 'Win32_Battery' (Get-WmiObject Win32_Battery)")
+
+
+def parse_wmi_lines(text, singles=()):
+    """Turn LEGACY_WMI_SCRIPT-style output into {class: [instance dicts]} (or one dict for names in singles)."""
+    data, item = {}, None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("@"):
+            group, item = line[1:], {}
+            if group in singles:
+                data[group] = item
+            else:
+                data.setdefault(group, []).append(item)
+        elif item is not None and "=" in line:
+            key, value = line.split("=", 1)
+            if value in ("True", "False"):
+                value = value == "True"
+            elif value.lstrip("-").isdigit():
+                value = int(value)
+            item[key] = value
+    return data
+
+
+def legacy_windows():
+    """Windows 7 / Server 2008 R2 or older, where PowerShell may be 2.0."""
+    return os.name == "nt" and tuple(sys.getwindowsversion()[:2]) <= (6, 1)
+
+
 def from_wmi(data):
     """Map the PowerShell/CIM answer (dict of class -> list of instances) to the common shape."""
     first = lambda c: (data.get(c) or [{}])[0] if isinstance(data.get(c), list) else (data.get(c) or {})  # noqa: E731
@@ -481,7 +520,11 @@ def read_windows_wmi():  # pragma: no cover - needs Windows
     res = subprocess.run([_system32("powershell.exe", "WindowsPowerShell", "v1.0"), "-NoProfile", "-NonInteractive", "-Command", WMI_SCRIPT],
                          capture_output=True, text=True, timeout=30, creationflags=flags)
     out = res.stdout.strip()
-    return from_wmi(json.loads(out)) if out else []
+    if out or not legacy_windows():
+        return from_wmi(json.loads(out)) if out else []
+    res = subprocess.run([_system32("powershell.exe", "WindowsPowerShell", "v1.0"), "-NoProfile", "-NonInteractive", "-Command",
+                          LEGACY_WMI_SCRIPT], capture_output=True, text=True, timeout=30, creationflags=flags)
+    return from_wmi(parse_wmi_lines(res.stdout))
 
 
 def read_windows():  # pragma: no cover - needs Windows

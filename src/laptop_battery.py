@@ -117,24 +117,7 @@ def legacy_windows7():
 
 def parse_legacy(text):
     """Turn LEGACY_SCRIPT output into the same structure that SCRIPT's JSON gives."""
-    data, item = {}, None
-    for line in text.splitlines():
-        line = line.strip()
-        if line.startswith('@'):
-            group = line[1:]
-            item = {}
-            if group == 'system':
-                data['system'] = item
-            else:
-                data.setdefault(group, []).append(item)
-        elif item is not None and '=' in line:
-            key, value = line.split('=', 1)
-            if value in ('True', 'False'):
-                value = value == 'True'
-            elif value.lstrip('-').isdigit():
-                value = int(value)
-            item[key] = value
-    return data
+    return hb.parse_wmi_lines(text, ('system',))
 
 
 def windows_rows(data, interface='Windows CIM'):

@@ -15,7 +15,7 @@ The normal package uses Python 3.12, which needs Windows 8.1 or later, so it doe
 
 The features are the same. On Windows 7:
 
-* **Laptop battery** reads through `Get-WmiObject`, because Windows 7 ships PowerShell 2.0, which has no `Get-CimInstance` or `ConvertTo-Json`. The same WMI classes are read. The interface line says *Windows WMI* instead of *Windows CIM*.
+* **Laptop battery** reads the battery driver directly, as on newer Windows. Where it falls back to WMI, it uses `Get-WmiObject`, because Windows 7 ships PowerShell 2.0, which has no `Get-CimInstance` or `ConvertTo-Json`. The same WMI classes are read. The Windows *battery report* (powercfg) needs Windows 8 or later, so that button shows powercfg's error on Windows 7.
 * **Workshop → Bluetooth inventory** lists BLE devices through WMI, because `Get-PnpDevice` needs Windows 8. Windows 7 has no built-in Bluetooth LE support, so the list is normally empty.
 * **USB adapters**: Windows 7 has no built-in driver for USB serial (CDC) devices. The ESP32-C3 native USB bridge and some Arduino clones need the maker's Windows 7 driver. CP2112 uses Windows' own HID driver. TI EV2300/EV2400 need TI's driver and control, as on newer Windows.
 * The PC needs Windows 7 SP1 with the Universal C Runtime update (KB2999226). Windows Update normally has it.

@@ -82,6 +82,22 @@ class LaptopBatteryOnWindows7(unittest.TestCase):
             self.assertNotIn(command, lb.LEGACY_SCRIPT)
         self.assertFalse(lb.legacy_windows7() and sys.platform != "win32")
 
+    def test_host_battery_wmi_fallback_parses(self):
+        import host_battery as hb
+        text = "\r\n".join(["@BatteryStaticData", "DeviceName=DELL 4M5296", "DesignedCapacity=56000",
+                             "ManufactureDate=20190314000000.000000-000",
+                             "@BatteryFullChargedCapacity", "FullChargedCapacity=42000",
+                             "@BatteryStatus", "RemainingCapacity=31000", "Voltage=11850", "Charging=False",
+                             "Discharging=True", "PowerOnline=False", "DischargeRate=9500",
+                             "@Win32_Battery", "Name=DELL 4M5296", "EstimatedChargeRemaining=73", ""])
+        b, = hb.from_wmi(hb.parse_wmi_lines(text))
+        self.assertEqual((b["design_capacity"], b["full_capacity"], b["voltage_mv"], b["rate_mw"]),
+                         (56000, 42000, 11850, -9500))
+        self.assertEqual((b["state"], b["manufacture_date"]), ("Discharging", "2019-03-14"))
+        self.assertEqual(hb.from_wmi(hb.parse_wmi_lines("")), [])
+        for command in ("Get-CimInstance", "ConvertTo-Json", "::new"):
+            self.assertNotIn(command, hb.LEGACY_WMI_SCRIPT)
+
 
 if __name__ == "__main__":
     unittest.main()
