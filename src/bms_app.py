@@ -197,7 +197,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             ttk.Button(self.legacy_tools, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
         from laptop_battery import open_reader
         ttk.Button(self.legacy_tools, text="Workshop", command=self.open_catalog).pack(side="right", padx=2)
-        ttk.Button(self.legacy_tools, text="Laptop battery", command=lambda: open_reader(self.root)).pack(side="right", padx=2)
+        ttk.Button(self.legacy_tools, text="Laptop battery", command=lambda: open_reader(self.root, notify=self._notify_found)).pack(side="right", padx=2)
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
         self.refresh_recent()
@@ -1936,6 +1936,26 @@ def main():
             if not page.winfo_ismapped() and not page.winfo_manager():
                 raise RuntimeError("Combined page did not open")
         app.open_laptop()
+        # Laptop battery window: the read rule must keep trying, beep once and stop; the real OS readers must run.
+        import laptop_battery, host_battery
+        host_tries, host_beeps = [], []
+        def fake_laptop():
+            host_tries.append(True)
+            if len(host_tries) < 3:
+                return []
+            return [laptop_battery.describe("Battery 1", "Test", "1", "Idle", 80, 57000, 45600, 36480, "Wh", 12100, 212)]
+        reader_win = laptop_battery.open_reader(root, reader=fake_laptop, notify=lambda: host_beeps.append(True), interval=0.05)
+        deadline = time.time() + 10
+        while "Read at" not in reader_win.status.get() and time.time() < deadline:
+            root.update()
+            time.sleep(0.01)
+        if host_beeps != [True] or len(host_tries) != 3:
+            raise RuntimeError("Laptop battery read rule failed: tries=%d beeps=%d" % (len(host_tries), len(host_beeps)))
+        reader_win.destroy()
+        try:   # CI runners have no battery: the driver reader must still run without a coding error
+            host_battery.read_windows_ioctl() if os.name == "nt" else host_battery.read_linux()
+        except OSError:
+            pass
         app.auto_job.set(False)          # the self-test must not write into the user's Documents
         if app.run_diagnosis()["verdict"] != "Pack reads OK" or app.adapter.writes:
             raise RuntimeError("Diagnosis failed")
