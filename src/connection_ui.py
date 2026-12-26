@@ -90,8 +90,8 @@ class ConnectionUI:
                     self.status.configure(text=f'{len(ports)} serial ports (verify)')
         elif kind=='cp2112':
             try:
-                import hid
-                found=hid.enumerate(0x10c4,0xea90)
+                from hw_adapters import enumerate_cp2112
+                found=enumerate_cp2112()
                 self.status.configure(text=f'{len(found)} CP2112 detected')
             except Exception:
                 self.status.configure(text='HID inventory unavailable')

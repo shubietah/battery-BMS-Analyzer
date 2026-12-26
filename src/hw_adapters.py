@@ -15,6 +15,15 @@ SBS_ADDR_7BIT = 0x0B          # SBS target
 SBS_WRITE = SBS_ADDR_7BIT << 1        # 0x16
 SBS_READ = (SBS_ADDR_7BIT << 1) | 1   # 0x17
 MAC = 0x00                     # ManufacturerAccess command
+CP2112_USB_IDS = ((0x10C4, 0xEA90), (0x89C4, 0x001D))
+
+
+def enumerate_cp2112(hid_module=None):
+    """Enumerate only supported USB ID pairs, without issuing any HID commands."""
+    if hid_module is None:
+        import hid as hid_module
+    return [item for vid, pid in CP2112_USB_IDS
+            for item in hid_module.enumerate(vid, pid)]
 
 
 class _Base:
@@ -56,18 +65,29 @@ class CP2112Adapter(_Base):
     def __init__(self):
         import hid  # raises ImportError if hidapi is absent
         self.hid = hid
+        found = enumerate_cp2112(hid)
+        if len(found) != 1:
+            raise RuntimeError("Connect exactly one supported CP2112 (10C4:EA90 or 89C4:001D).")
+        item = found[0]
+        self.usb_id = (item["vendor_id"], item["product_id"])
         self.dev = hid.device()
-        self.dev.open(0x10C4, 0xEA90)
-        part = self._feature(0x05)
-        if part[1] != 12:
-            raise RuntimeError("Unexpected HID part number (not a CP2112)")
-        self.rev = part[2]
-        cfg = self._feature(0x06)
-        self.hz = (cfg[1] << 24) | (cfg[2] << 16) | (cfg[3] << 8) | cfg[4]
-        self.own_address = cfg[5] >> 1
-        self.auto = cfg[6]
-        if not self.hz or self.hz > 100000 or self.auto > 1 or (cfg[5] & 0xFE) == SBS_WRITE:
-            raise RuntimeError("Check CP2112 clock (<=100 kHz), auto-send or address conflict")
+        try:
+            self.dev.open_path(item["path"])
+            part = self._feature(0x05)
+            if len(part) < 3 or part[1] != 12:
+                raise RuntimeError("Unexpected HID part number (not a CP2112)")
+            self.rev = part[2]
+            cfg = self._feature(0x06)
+            if len(cfg) < 7:
+                raise RuntimeError("Incomplete CP2112 configuration")
+            self.hz = (cfg[1] << 24) | (cfg[2] << 16) | (cfg[3] << 8) | cfg[4]
+            self.own_address = cfg[5] >> 1
+            self.auto = cfg[6]
+            if not self.hz or self.hz > 100000 or self.auto > 1 or (cfg[5] & 0xFE) == SBS_WRITE:
+                raise RuntimeError("Check CP2112 clock (<=100 kHz), auto-send or address conflict")
+        except Exception:
+            self.close()
+            raise
 
     def _feature(self, rid):
         b = self.dev.get_feature_report(rid, 64)
@@ -91,10 +111,28 @@ class CP2112Adapter(_Base):
         raise RuntimeError("CP2112 not responding")
 
     def probe(self):
-        return {"adapter": self.name, "detail": "part 12, rev %d, clock %d Hz" % (self.rev, self.hz)}
+        return {"adapter": self.name, "detail": "%04X:%04X, part 12, rev %d, clock %d Hz" % (*self.usb_id, self.rev, self.hz)}
 
     def read_word(self, k):
         return int.from_bytes(self._read_fixed(k, 2), "little")
+
+    def read_block(self, k):
+        """Experimental two-pass read for standard SBS identity strings only.
+
+        CP2112 requires a fixed read length. Probe the count, then repeat the
+        command for exactly count+1 bytes. Reject inconsistent counts; some
+        gauges do not tolerate the short count probe.
+        """
+        if k not in (0x20, 0x21, 0x22):
+            raise RuntimeError("CP2112 variable block read limited to SBS identity strings")
+        head = self._read_fixed(k, 1)
+        if len(head) != 1 or not 1 <= head[0] <= 32:
+            raise RuntimeError("Invalid SBS block count")
+        n = head[0]
+        data = self._read_fixed(k, n + 1)
+        if len(data) != n + 1 or data[0] != n:
+            raise RuntimeError("SBS block length changed between reads")
+        return data[1:]
 
     def _status_payload(self):
         data = self._read_fixed(0x23, 5)

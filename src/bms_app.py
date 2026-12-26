@@ -267,10 +267,6 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                 from hw_adapters import DiyBridgeAdapter, UsbIssAdapter
                 self.adapter=(DiyBridgeAdapter if kind=='diy' else UsbIssAdapter)(port.strip())
             else:
-                if kind=='cp2112' and not os.environ.get("FWSTUDIO_BMS_FAKE"):
-                    import hid
-                    if len(hid.enumerate(0x10c4,0xea90)) != 1:
-                        raise RuntimeError("Connect exactly one CP2112 and refresh the USB inventory.")
                 self.adapter = adapters.open_adapter(kind)
             info = self.adapter.probe()
             if kind=='diy' and not isinstance(self.adapter,adapters.SimAdapter):

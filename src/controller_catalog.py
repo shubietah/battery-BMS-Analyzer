@@ -131,5 +131,5 @@ def adapter(name):
         return 'CP2112 or Uno with SMBus bridge v4 • I²C 0x55 via Cell replacement. Offline decoder uses files.'
     if name.startswith('BQ') or name in (
             'M37512','MAX1781','R2J240','SN8030','RAJ240090','RAJ240100','RAJ240 series','PIC-based BMS','Other SBS'):
-        return 'Confirmed SBS only • Uno with SMBus bridge v4 or CP2112 for word reads. Use Uno for DeviceName.'
+        return 'Confirmed SBS only • Uno with SMBus bridge v4 or CP2112 for word reads and experimental DeviceName; use Uno if the string read fails.'
     return 'No supported adapter for this profile'

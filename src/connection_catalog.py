@@ -55,7 +55,7 @@ def firmware(model, kind):
     if kind=='dyson':
         return 'Any 3.3 V USB-serial adapter; no firmware. RX through 1 kΩ, TX left unconnected.'
     if kind=='cp2112':
-        return 'CP2112 HID factory firmware; fixed word/status reads, no variable blocks.'
+        return 'CP2112 HID factory firmware; word/status reads and experimental SBS identity strings only.'
     if kind=='usbiss':
         return 'Devantech USB-ISS, configured I²C mode and verified logic level; word access.'
     if kind=='ev2400':
@@ -74,7 +74,7 @@ def capabilities(model, kind):
         if model in p.OFFLINE:
             return 'I²C service pre-checks; offline diagnostic decoder'
         service=model in (p.DEFAULT,*p.BLOCK,*p.DIRECT)
-        return ('SBS word reads only' if kind=='usbiss' else 'SBS word / fixed status reads' if kind=='cp2112' else 'SBS word and supported block reads') + (
+        return ('SBS word reads only' if kind=='usbiss' else 'SBS word / fixed status reads; experimental identity strings' if kind=='cp2112' else 'SBS word and supported block reads') + (
             ' • documented service requires compatible transport and pack verification' if service else ' • diagnostic profile')
     return {'workflow':'Separate supported workflow; no shared SBS session',
             'external':'External tool reference; no native connection',

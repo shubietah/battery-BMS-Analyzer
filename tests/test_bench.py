@@ -82,6 +82,55 @@ class Bench(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.eeprom_chunk(11,b"\x00",32)
 
+    def test_cp2112_usb_variants(self):
+        from hw_adapters import enumerate_cp2112, CP2112_USB_IDS
+        for vid, pid in CP2112_USB_IDS:
+            with self.subTest(vid=vid, pid=pid):
+                hid = Mock()
+                item = {"vendor_id": vid, "product_id": pid, "path": b"test"}
+                hid.enumerate.side_effect = lambda v,p: [item] if (v,p) == (vid,pid) else []
+                hid.device.return_value.get_feature_report.side_effect = [
+                    [5,12,2], [6,0,1,134,160,2,0]]
+                with patch.dict(sys.modules, {"hid": hid}):
+                    self.assertEqual(enumerate_cp2112(), [item])
+                    adapter = CP2112Adapter()
+                    hid.device.return_value.open_path.assert_called_once_with(b"test")
+                    self.assertIn("%04X:%04X" % (vid,pid), adapter.probe()["detail"])
+                    adapter.close()
+        hid = Mock()
+        hid.enumerate.return_value = [{"path": b"duplicate"}]
+        with patch.dict(sys.modules, {"hid": hid}):
+            with self.assertRaises(RuntimeError):
+                CP2112Adapter()
+        hid.device.assert_not_called()
+
+    def test_cp2112_standard_words(self):
+        a=object.__new__(CP2112Adapter)
+        a.auto=0
+        a.dev=Mock()
+        a.dev.read.side_effect=[
+            [22,2,0,0,0,0,2],[19,2,2,0xff,0x2a],
+            [22,2,0,0,0,0,2],[19,2,2,0x0b,0x00],
+            [22,2,0,0,0,0,2],[19,2,2,0x7c,0x0b],
+        ]
+        self.assertEqual([a.read_word(k) for k in (9,13,8)], [11007,11,2940])
+        requests=[call.args[0] for call in a.dev.write.call_args_list if call.args[0][0]==0x11]
+        self.assertEqual([r[:6] for r in requests],[[17,22,0,2,1,k] for k in (9,13,8)])
+
+    def test_cp2112_identity_strings(self):
+        a=object.__new__(CP2112Adapter)
+        a._read_fixed=Mock(side_effect=[b"\x05",b"\x05SANYO"])
+        self.assertEqual(a.read_block(0x20), b"SANYO")
+        self.assertEqual([c.args for c in a._read_fixed.call_args_list],[(0x20,1),(0x20,6)])
+        a._read_fixed=Mock(side_effect=[b"\x05",b"\x04SANYO"])
+        with self.assertRaises(RuntimeError):
+            a.read_block(0x20)
+        a._read_fixed=Mock(return_value=b"\xff")
+        with self.assertRaises(RuntimeError):
+            a.read_block(0x21)
+        with self.assertRaises(RuntimeError):
+            a.read_block(0x23)
+
     def test_design(self):
         a=object.__new__(CP2112Adapter)
         a.dev=Mock()
@@ -161,6 +210,8 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(WIRING["ESP32-C3 • Makita OBI"][2], ("GPIO1", "GPIO0", "GND"))
         self.assertNotIn("0666",RULE)
         self.assertIn("ea90",RULE)
+        self.assertIn("89c4",RULE)
+        self.assertIn("001d",RULE)
 
 
 class SearchTests(unittest.TestCase):
