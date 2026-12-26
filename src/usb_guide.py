@@ -14,6 +14,10 @@ GUIDE = {
     "Use usbhid and HIDAPI. If access is denied, export the CP2112 udev rule below.",
     "For confirmed Smart Battery System (SBS) packs at 0x0B. Select cp2112, connect and read Summary. Supports standard CP2112 and the 89C4:001D and 45EB:1451 variants; SBS words, fixed status blocks and experimental two-pass identity strings. If strings fail, use a verified block-capable bridge. For external EEPROM use Tools → EEPROM on an isolated chip only. If missing, check the USB cable and close other HID tools.",
     "https://www.silabs.com/interface/usb-bridges/classic/device.cp2112"),
+"MCP2221(A)": ("Experimental SBS reader", "Uses HID for SMBus. Windows 7 SP1 can use the HID interface; the UART interface is not needed.",
+    "HIDAPI needs access to the device. Close other I2C tools; the kernel MCP2221 driver can conflict with raw HID.",
+    "Use a 3.3 V module or suitable level shifter. Select mcp2221. Read-only SBS words and experimental identity strings; no service writes, no OTP or firmware changes.",
+    "https://www.microchip.com/en-us/product/mcp2221a"),
 "TI EV2400": ("SMBus reader • Windows", "USB HID plus the separate TI BQ80xRW control for this 32-bit Windows app. See TI SLUC291.",
     "No native TI backend in this app. Use a supported SMBus bridge.",
     "Use Port 1 SMB with a verified SBS pack. Choose ev2400 and close bqStudio before connecting. The legacy TI interface is experimental. If TI control is missing, check the TI runtime and 32-bit registration. Device detection alone does not confirm software compatibility.",
@@ -61,6 +65,7 @@ LXT = "Makita LXT"
 OBI = "Select Makita OBI firmware and use a matching ArduinoOBI fixture with its enable and pull-up circuit. Verify pad positions for this exact pack. Standard LXT telemetry only."
 WIRING = {
 "CP2112": ("CP2112", "Verified SBS", ("SDA", "SCL", "GND"), "3.3 V bus", "Confirm the module's logic supply and bus pull-ups. Use the labelled pins, never a guessed header order."),
+"MCP2221(A)": ("MCP2221(A)", "Verified SBS", ("SDA", "SCL", "GND"), "3.3 V bus", "Verify the breakout voltage and pull-ups. Leave pack power and adapter VCC disconnected. Use a level shifter if required."),
 "TI EV2400": ("Port 1 • SMB", "Verified SBS", ("1.3 SDA", "1.2 SCL", "1.1 VSS"), "SMBus", "Leave 1.4 VOUT open. Port 2 is I²C. These labels apply to TI EV2400 only. Check TI SLUU446."),
 "TI EV2300": ("SMBus port", "Verified SBS", ("SMBD", "SMBC", "GND"), "SMBus", "Use the EV2300 SMBus port markings per TI SLUU159. Leave the power output open. Do not copy EV2400 connector positions."),
 "USB-ISS": ("USB-ISS", "Verified SBS", ("I/O4 • SDA", "I/O3 • SCL", "GND"), "I²C mode", "Check the USB-ISS mode, jumper and pull-ups before use. Confirm the target accepts the selected logic voltage."),
@@ -70,13 +75,15 @@ WIRING = {
 "ESP32-C3 • Makita OBI": ("ESP32-C3", LXT, ("GPIO1", "GPIO0", "GND"), "OBI fixture", OBI + " Use 3.3 V pull-ups only."),
 "CP2112 • isolated EEPROM": ("CP2112", "Isolated memory", ("SDA", "SCL", "GND"), "I²C fixture", "Use a disconnected, isolated chip only. Verify supply, pull-ups, level translation, address pins and WP against its datasheet. Power the isolated fixture separately. Pin numbering varies."),
 }
-RULE = """# Shubietah CP2112 access for the local active desktop session
+RULE = """# Shubietah CP2112 / MCP2221 access for the local active desktop session
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea90", TAG+="uaccess"
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="10c4", ATTR{idProduct}=="ea90", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="89c4", ATTRS{idProduct}=="001d", TAG+="uaccess"
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="89c4", ATTR{idProduct}=="001d", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="45eb", ATTRS{idProduct}=="1451", TAG+="uaccess"
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="45eb", ATTR{idProduct}=="1451", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="00dd", TAG+="uaccess"
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="04d8", ATTR{idProduct}=="00dd", TAG+="uaccess"
 """
 RULEFILE = "70-shubietah-cp2112.rules"
 WIN = sys.platform == "win32"
@@ -99,7 +106,7 @@ def scan():
         import hid
         for item in hid.enumerate():
             vid, pid = item.get("vendor_id"), item.get("product_id")
-            if (vid,pid) in CP2112_USB_IDS or vid == 0x0451:
+            if (vid,pid) in CP2112_USB_IDS or (vid,pid)==(0x04D8,0x00DD) or vid == 0x0451:
                 lines.append("%04X:%04X   %s" % (vid,pid,item.get("product_string") or "HID candidate"))
     except Exception as exc:
         lines.append("HID scan failed • " + str(exc))
@@ -150,7 +157,7 @@ class USBHelp:
             ttk.Button(bar,text="Windows Update",command=lambda:os.startfile("ms-settings:windowsupdate")).pack(side="left")
             ttk.Button(bar,text="Device Manager",command=lambda:os.startfile("devmgmt.msc")).pack(side="left",padx=3)
         else:
-            ttk.Button(bar,text="Save CP2112 rule",command=self.export_rule).pack(side="left")
+            ttk.Button(bar,text="Save HID access rule",command=self.export_rule).pack(side="left")
         self.usb_text = ScrolledText(page,height=12,width=40,padx=12,pady=8,wrap="word",font="TkDefaultFont",spacing2=3)
         self.usb_text.pack(fill="both",expand=True)
         self.usb_text.tag_configure("head",foreground="#006860",font=("TkDefaultFont",10,"bold"))
@@ -186,7 +193,7 @@ class USBHelp:
         sections = [("HOW TO USE", use),("WINDOWS",windows),("LINUX",linux)]
         if WIN:
             sections.append(("SETUP", "Open Windows Update → Advanced options → Optional updates → Driver updates. Match the device in Device Manager. For vendor-only software use Vendor page. No installer runs automatically."))
-        elif name == "CP2112":
+        elif name in ("CP2112", "MCP2221(A)"):
             sections.append(("LINUX DESKTOP ACCESS","On a systemd desktop save the rule, review it and run these commands in its folder if you administer this PC. Reconnect USB afterwards.\n\nsudo install -m 0644 " + RULEFILE + " /etc/udev/rules.d/\nsudo udevadm control --reload-rules"))
         elif "serial" in role.lower() or "bridge" in role.lower() or name=="USB-ISS":
             sections.append(("LINUX SERIAL ACCESS",'Check the device group with ls -l on the detected port. On Debian/Ubuntu if the group is dialout, run sudo usermod -aG dialout "$USER" then sign out and in.'))
@@ -205,15 +212,15 @@ class USBHelp:
         box.yview_moveto(0)
 
     def export_rule(self):
-        folder = filedialog.askdirectory(title="Save CP2112 desktop access rule")
+        folder = filedialog.askdirectory(title="Save CP2112 / MCP2221 desktop access rule")
         if folder:
             try:
                 with (Path(folder)/RULEFILE).open("x",encoding="ascii") as out:
                     out.write(RULE)
-                self.show_device("CP2112")
+                self.show_device(self.usb_name)
                 self.usb_text.yview_moveto(1)
             except OSError as exc:
-                messagebox.showerror("CP2112",str(exc))
+                messagebox.showerror("HID access rule",str(exc))
 
     def match_wire(self):
         kind = self._kind()
@@ -223,8 +230,8 @@ class USBHelp:
             key = "ESP32-C3 • SMBus" if self.fw_board.get()=="esp32c3" else "Uno R3 / Nano • SMBus"
         elif kind == "ev2400":
             return messagebox.showinfo("TI adapter","Select EV2300 or EV2400 manually after checking the reference on your hardware.")
-        elif kind in ("cp2112","usbiss"):
-            key = {"cp2112":"CP2112","usbiss":"USB-ISS"}[kind]
+        elif kind in ("cp2112","mcp2221","usbiss"):
+            key = {"cp2112":"CP2112","mcp2221":"MCP2221(A)","usbiss":"USB-ISS"}[kind]
         else:
             return messagebox.showinfo("Wiring","The simulator needs no cables. Choose a real adapter diagram manually.")
         self.wire_pick.set(key)

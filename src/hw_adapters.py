@@ -429,6 +429,14 @@ class DiyBridgeAdapter(_Base):
             pass
 
 
+def enumerate_ti_candidates(hid_module=None):
+    """Inventory only: TI VID is not proof of an EV2400 or usable runtime."""
+    if hid_module is None:
+        import hid as hid_module
+    return [r for r in hid_module.enumerate(0x0451, 0)
+            if r.get("vendor_id") == 0x0451]
+
+
 class EV2400Adapter(_Base):
     """TI EV2300/EV2400 via the installed 32-bit BQ80xRW control (Windows). Needs pywin32 + the TI package.
     Driving the proprietary control from Python is not verified here; the page recommends TI bqStudio or the
@@ -436,20 +444,13 @@ class EV2400Adapter(_Base):
     name = "TI EV2400 / EV2300 (BQ80xRW)"
 
     def __init__(self):
-        import win32com.client  # pywin32; ImportError off Windows / without the package
-        try:
-            self.ti = win32com.client.Dispatch("BQ80XRW.Bq80xRWCtrl.1")
-        except Exception as e:  # noqa: BLE001
-            raise RuntimeError("32-bit TI control (BQ80xRW) unavailable: " + str(e) + ". Check SLUC291, or use bqStudio.")
-        count, name = 0, ""
-        count, name = self.ti.GetFreeBoards(2, count, name)
-        if count != 1:
-            raise RuntimeError("Need exactly one free TI adapter (found %d). Close bqStudio." % count)
-        self.board = (name or "").strip("\x00\r\n;, |")
-        if self.ti.OpenDevice(self.board) != 0:
-            raise RuntimeError("TI OpenDevice failed")
+        from ti_worker import TIWorker
+        self.ti = TIWorker()
+        self.board = self.ti.board
 
     def probe(self):
+        if self.ti.closed:
+            raise RuntimeError("TI session closed; reconnect adapter")
         return {"adapter": self.name, "detail": "board '%s' opened (no pack commands sent)" % self.board}
 
     def read_word(self, k):
