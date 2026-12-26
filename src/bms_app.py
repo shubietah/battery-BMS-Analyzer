@@ -1329,7 +1329,43 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             return self.show_profiles()
         if self.reg_cont.get() or not self.profile_ready():
             return
-        self._reg_draw(sbs.read_all(self.adapter))
+        if not isinstance(self.adapter, hw_adapters.CP2112Adapter):
+            self._reg_draw(sbs.read_all(self.adapter))
+            return
+        # CP2112 transactions may time out on a sleeping or absent battery.
+        # Keep the UI responsive and retain the same adapter for the next read.
+        self.reg_generation += 1
+        token, adapter = self.reg_generation, self.adapter
+        self.reg_busy = True
+        self.single_btn.config(state="disabled")
+        self.live_btn.config(state="disabled")
+        self.sample.config(text="Reading SBS registers…", foreground="#476078")
+
+        def finish(rows):
+            self.reg_busy = False
+            if self.pending_close is not None:
+                try:
+                    self.pending_close.close()
+                except Exception:
+                    pass
+                self.pending_close = None
+            self.live_btn.config(state="normal")
+            self._reader_controls()
+            if token != self.reg_generation or self.adapter is not adapter:
+                return
+            self._reg_draw(rows)
+            if rows and not any(r["ok"] for r in rows):
+                reason = next((r.get("err") for r in rows if r.get("err")), "No SBS response")
+                self.sample.config(text="No battery data • "+reason, foreground="#944b0f")
+
+        def worker():
+            rows = []
+            for reg in sbs.REGS:
+                if token != self.reg_generation or self.adapter is not adapter:
+                    break
+                rows.extend(sbs.read_all(adapter,[reg]))
+            self._post(lambda:finish(rows))
+        threading.Thread(target=worker,daemon=True).start()
 
     def reg_continuous(self):
         """Registers → Continuous: live polling until stopped."""
@@ -1422,7 +1458,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                 rows.extend(sbs.read_all(adapter,[reg]))
             self._post(lambda:show_full(rows))
 
-        def detected(rows):
+        def detected(rows, reason=""):
             if not current():
                 return release()
             found = self.presence.update(rows)
@@ -1430,7 +1466,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                 if self.reg_rows:
                     self._reg_draw([])
                 label = "Confirming response" if rows else "Searching for SBS"
-                self.sample.config(text=f"{label}  •  Attempt {self.presence.attempts}",foreground="#944b0f")
+                self.sample.config(text=f"{label}  •  Attempt {self.presence.attempts}"+(" • "+reason if reason else ""),foreground="#944b0f")
                 return schedule(250 if rows else 900)
             if found:
                 self._reg_draw(list(rows))
@@ -1443,8 +1479,9 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                 threading.Thread(target=collect,args=(rows,),daemon=True).start()
 
         def worker():
-            rows = sbs_search.probe(adapter,current)
-            self._post(lambda:detected(rows))
+            errors = []
+            rows = sbs_search.probe(adapter,current,errors.append)
+            self._post(lambda:detected(rows,errors[-1] if errors else ""))
         if isinstance(adapter,hw_adapters.EV2400Adapter):
             detected(sbs_search.probe(adapter,current))
         else:

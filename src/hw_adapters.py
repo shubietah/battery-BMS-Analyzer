@@ -85,6 +85,15 @@ class CP2112Adapter(_Base):
             self.auto = cfg[6]
             if not self.hz or self.hz > 100000 or self.auto > 1 or (cfg[5] & 0xFE) == SBS_WRITE:
                 raise RuntimeError("Check CP2112 clock (<=100 kHz), auto-send or address conflict")
+            # AN495 report 0x06 is volatile, not USB customization/OTP.
+            # Cancel a previously abandoned transfer, then use bounded manual reads.
+            self._cancel_transfer()
+            settings = cfg[:6] + [0, 1, 244, 1, 244, 1, 0, 3]
+            self.dev.send_feature_report(settings)
+            actual = self._feature(0x06)
+            if actual[:14] != settings:
+                raise RuntimeError("CP2112 did not accept bounded SMBus settings")
+            self.auto = 0
         except Exception:
             self.close()
             raise
@@ -93,22 +102,47 @@ class CP2112Adapter(_Base):
         b = self.dev.get_feature_report(rid, 64)
         return list(b) if b and b[0] == rid else [rid] + list(b or [])
 
-    def _status(self):
+    def _cancel_transfer(self):
+        """Cancel only an adapter transaction and discard old queued HID reports."""
+        self.dev.write([0x17, 1] + [0] * 62)
+        for _ in range(8):
+            if not self.dev.read(64, 15):
+                break
+
+    def _recover_transfer(self):
+        try:
+            self._cancel_transfer()
+        except Exception:
+            pass  # Preserve the original error; never repeat a write.
+
+    def _wait_status(self, size=None):
         import time
-        for _ in range(40):
-            time.sleep(0.005)
-            self.dev.write([0x15, 1] + [0] * 61)
-            r = self.dev.read(64, 200)
-            if not r or r[0] != 0x16:
+        deadline = time.monotonic() + 1.2
+        while time.monotonic() < deadline:
+            self.dev.write([0x15, 1] + [0] * 62)
+            r = self.dev.read(64, 100)
+            if not r:
                 continue
+            if len(r) < 7 or r[0] != 0x16:
+                raise RuntimeError("Unexpected CP2112 transfer-status report")
             if r[2] & 0xC0:
                 raise RuntimeError("SDA or SCL held low")
             if r[1] == 1:
+                time.sleep(0.01)
                 continue
             if r[1] != 2:
-                raise RuntimeError("SMBus status %d/%d" % (r[1], r[2]))
+                raise RuntimeError("CP2112 transfer failed: status %d/%d" % (r[1], r[2]))
+            if size is not None and (r[5] << 8 | r[6]) != size:
+                raise RuntimeError("CP2112 received unexpected byte count")
             return
-        raise RuntimeError("CP2112 not responding")
+        raise RuntimeError("CP2112 bus busy or no response (transfer cancelled)")
+
+    def _status(self):
+        try:
+            self._wait_status()
+        except Exception:
+            self._recover_transfer()
+            raise
 
     def probe(self):
         return {"adapter": self.name, "detail": "%04X:%04X, part 12, rev %d, clock %d Hz" % (*self.usb_id, self.rev, self.hz)}
@@ -176,32 +210,21 @@ class CP2112Adapter(_Base):
         return block[3:9]
 
     def _address_read(self, target, pointer, size):
-        import time
+        # AN495 manual flow: request, status, force response, read response.
+        # A failed transaction must not poison the next register or Find battery.
         request = [0x11, target, 0, size, len(pointer), *pointer]
-        self.dev.write(request + [0] * (64 - len(request)))
-        payload = None
-        for _ in range(32):
-            time.sleep(0.006)
-            self.dev.write([0x15, 1] + [0] * 61)
-            r = self.dev.read(64, 200)
-            if self.auto == 1 and r and r[0] == 19:
-                payload = r
-                r = self.dev.read(64, 200)
-            if not r or len(r) < 7 or r[0] != 22:
-                raise RuntimeError("Unexpected HID report")
-            if r[2] & 0xC0:
-                raise RuntimeError("SDA or SCL held low")
-            if r[1] == 1:
-                continue
-            if r[1] != 2 or r[5] != 0 or r[6] != size:
-                raise RuntimeError("SMBus target 0x%02X status %d/%d" % (target >> 1, r[1], r[2]))
-            if self.auto != 1:
-                self.dev.write([0x12, 0, size] + [0] * 61)
-            resp = payload or self.dev.read(64, 200)
-            if not resp or len(resp) < size + 3 or resp[0] != 19 or resp[1] > 2 or resp[2] != size:
+        try:
+            self.dev.write(request + [0] * (64 - len(request)))
+            self._wait_status(size)
+            self.dev.write([0x12, 0, size] + [0] * 61)
+            resp = self.dev.read(64, 200)
+            if (not resp or len(resp) < size + 3 or resp[0] != 0x13
+                    or resp[1] not in (0, 2) or resp[2] != size):
                 raise RuntimeError("Invalid CP2112 data response")
             return bytes(resp[3:3 + size])
-        raise RuntimeError("CP2112 bus busy")
+        except Exception:
+            self._recover_transfer()
+            raise
 
     def write_mac_word(self, word):
         self.dev.write([0x14, SBS_WRITE, 3, MAC, word & 0xFF, (word >> 8) & 0xFF] + [0] * 58)

@@ -90,11 +90,15 @@ class Bench(unittest.TestCase):
                 item = {"vendor_id": vid, "product_id": pid, "path": b"test"}
                 hid.enumerate.side_effect = lambda v,p: [item] if (v,p) == (vid,pid) else []
                 hid.device.return_value.get_feature_report.side_effect = [
-                    [5,12,2], [6,0,1,134,160,2,0]]
+                    [5,12,2], [6,0,1,134,160,2,0],
+                    [6,0,1,134,160,2,0,1,244,1,244,1,0,3]]
+                hid.device.return_value.read.return_value = []
                 with patch.dict(sys.modules, {"hid": hid}):
                     self.assertEqual(enumerate_cp2112(), [item])
                     adapter = CP2112Adapter()
                     hid.device.return_value.open_path.assert_called_once_with(b"test")
+                    hid.device.return_value.send_feature_report.assert_called_once_with(
+                        [6,0,1,134,160,2,0,1,244,1,244,1,0,3])
                     self.assertIn("%04X:%04X" % (vid,pid), adapter.probe()["detail"])
                     adapter.close()
         hid = Mock()
@@ -116,6 +120,20 @@ class Bench(unittest.TestCase):
         self.assertEqual([a.read_word(k) for k in (9,13,8)], [11007,11,2940])
         requests=[call.args[0] for call in a.dev.write.call_args_list if call.args[0][0]==0x11]
         self.assertEqual([r[:6] for r in requests],[[17,22,0,2,1,k] for k in (9,13,8)])
+
+    def test_cp2112_failed_read_recovers_same_handle(self):
+        a=object.__new__(CP2112Adapter)
+        a.dev=Mock()
+        a.dev.read.side_effect=[
+            [22,3,0,0,0,0,0], [], # error and drain after cancel
+            [22,2,0,0,0,0,2], [19,0,2,0xfc,0x2a],
+        ]
+        with self.assertRaisesRegex(RuntimeError, "transfer failed"):
+            a.read_word(9)
+        self.assertEqual(a.read_word(9),11004)
+        reports=[c.args[0][0] for c in a.dev.write.call_args_list]
+        self.assertEqual(reports,[0x11,0x15,0x17,0x11,0x15,0x12])
+        a.dev.close.assert_not_called()
 
     def test_cp2112_identity_strings(self):
         a=object.__new__(CP2112Adapter)
@@ -226,6 +244,18 @@ class SearchTests(unittest.TestCase):
         self.assertEqual([state.update(x) for x in ([],rows,rows,rows,[],rows,rows)],
                          [False,False,True,False,False,False,True])
         self.assertEqual(adapter.writes, [])
+
+    def test_search_error_then_same_adapter(self):
+        from sbs_search import probe, Presence
+        adapter = Mock()
+        adapter.read_word.side_effect = [RuntimeError("CP2112 bus busy"),11004,11,2940,11003,11,2940]
+        reasons = []
+        present = Presence()
+        self.assertFalse(present.update(probe(adapter,on_error=reasons.append)))
+        self.assertEqual(reasons,["CP2112 bus busy"])
+        self.assertFalse(present.update(probe(adapter,on_error=reasons.append)))
+        self.assertTrue(present.update(probe(adapter,on_error=reasons.append)))
+        adapter.close.assert_not_called()
 
     def test_no_signal(self):
         from sbs_search import probe
