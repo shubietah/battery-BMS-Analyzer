@@ -34,6 +34,7 @@ class ConnectionUI:
         self.connection_port=ttk.Combobox(line,width=25)
         self.connection_port.pack(side='left',padx=4)
         ttk.Button(line,text='Refresh',command=self.refresh_connection_devices).pack(side='left',padx=2)
+        ttk.Button(line,text='Detect USB',command=self.detect_usb_adapter).pack(side='left',padx=2)
         ttk.Button(line,text='Wiring / guide',command=self.connection_guide).pack(side='left',padx=2)
         self.connection_note=ttk.Label(line,foreground='#006c67',wraplength=520,justify='left')
         self.connection_note.pack(side='left',fill='x',expand=True,padx=4)
@@ -63,7 +64,7 @@ class ConnectionUI:
             self.refresh_connection_devices()
         if hasattr(self,'reset_actions'):
             self.clear_pack_chips()
-        if kind=='cp2112':
+        if kind in ('cp2112','mcp2221','ev2400'):
             self.refresh_connection_devices()
 
     def refresh_connection_devices(self):
@@ -99,8 +100,47 @@ class ConnectionUI:
                 self.status.configure(text=f'{len(found)} CP2112 candidates' if found else 'Enter adapter VID:PID')
             except Exception:
                 self.status.configure(text='HID inventory unavailable')
+        elif kind=='mcp2221':
+            try:
+                from mcp2221a import enumerate_mcp2221
+                found=enumerate_mcp2221()
+                self.status.configure(text=f'{len(found)} MCP2221(A) candidates')
+            except Exception:
+                self.status.configure(text='HID inventory unavailable')
         elif kind=='ev2400':
-            self.status.configure(text='TI runtime checked on connect')
+            try:
+                from hw_adapters import enumerate_ti_candidates
+                found=enumerate_ti_candidates()
+                self.status.configure(text=f'{len(found)} TI USB candidates; runtime on connect')
+            except Exception:
+                self.status.configure(text='TI runtime checked on connect')
+
+    def detect_usb_adapter(self):
+        """Inventory only; never connect or send commands automatically."""
+        if self.adapter is not None or self.obi_verified or self.board_busy:
+            return
+        from hw_adapters import enumerate_cp2112, enumerate_ti_candidates
+        from mcp2221a import enumerate_mcp2221
+        allowed = {r[0]: r for r in cc.options(self.profile.get())}
+        candidates=[]
+        try:
+            for kind, scan in (('cp2112',enumerate_cp2112),('mcp2221',enumerate_mcp2221),
+                               ('ev2400',enumerate_ti_candidates)):
+                if kind in allowed:
+                    for item in scan():
+                        # TI makes other devices; only a named EV adapter is auto-selected.
+                        if kind=='ev2400' and not any(x in str(item.get('product_string') or '').upper() for x in ('EV2400','EV2300')):
+                            continue
+                        candidates.append(kind)
+        except Exception as exc:
+            return messagebox.showinfo('USB inventory',str(exc))
+        if len(candidates)==1:
+            self._adapter_cb.set(cc.label(allowed[candidates[0]]))
+            self.adapter_changed()
+        elif candidates:
+            messagebox.showinfo('USB inventory','Multiple candidates: '+', '.join(candidates)+'. Select one manually.')
+        else:
+            messagebox.showinfo('USB inventory','No named supported HID adapter detected. TI runtime and serial adapters can still be selected manually.')
 
     def session_buttons(self, connected):
         self._adapter_cb.configure(state='disabled' if connected else 'readonly')
@@ -116,7 +156,7 @@ class ConnectionUI:
         kind=self._kind()
         if self.profile.get() in p.OFFLINE:
             return self.chip_guide()
-        if kind in ('cp2112','usbiss','diy','obi'):
+        if kind in ('cp2112','mcp2221','usbiss','diy','obi','ev2400'):
             self.go(self.wire_page)
             self.match_wire()
         else:
