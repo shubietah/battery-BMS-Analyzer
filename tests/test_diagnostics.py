@@ -84,10 +84,14 @@ class Diagnostics(unittest.TestCase):
         adapter.dev = Mock()
         done = [22, 2, 0, 0, 0, 0, 5]
         data = [19, 2, 5, 4, 0, 0, 8, 128]
-        for auto in (0, 1):
-            adapter.auto = auto
-            adapter.dev.read.side_effect = [done] + ([data, done] if auto else [done, data])
+        # Connection setup always switches to bounded manual-send mode.
+        # The first status is for the MAC selector, the second for its read.
+        adapter.auto = 0
+        for _ in range(2):
+            adapter.dev.read.side_effect = [done, done, data]
             self.assertEqual(adapter.read_mac_block(0x53), 0x80080000)
+        self.assertEqual([c.args[0][0] for c in adapter.dev.write.call_args_list],
+                         [0x14, 0x15, 0x11, 0x15, 0x12] * 2)
         for bad in ([], data[:-1], [19, 2, 5, 3, 0, 0, 0, 0]):
             adapter.dev.read.side_effect = [done, done, bad]
             with self.assertRaises(RuntimeError):

@@ -90,7 +90,7 @@ class Bench(unittest.TestCase):
                 item = {"vendor_id": vid, "product_id": pid, "path": b"test"}
                 hid.enumerate.side_effect = lambda v,p: [item] if (v,p) == (vid,pid) else []
                 hid.device.return_value.get_feature_report.side_effect = [
-                    [5,12,2], [6,0,1,134,160,2,0],
+                    [5,12,2], [6,0,1,134,160,2,1],
                     [6,0,1,134,160,2,0,1,244,1,244,1,0,3]]
                 hid.device.return_value.read.return_value = []
                 with patch.dict(sys.modules, {"hid": hid}):
@@ -99,6 +99,7 @@ class Bench(unittest.TestCase):
                     hid.device.return_value.open_path.assert_called_once_with(b"test")
                     hid.device.return_value.send_feature_report.assert_called_once_with(
                         [6,0,1,134,160,2,0,1,244,1,244,1,0,3])
+                    self.assertEqual(adapter.auto, 0)
                     self.assertIn("%04X:%04X" % (vid,pid), adapter.probe()["detail"])
                     adapter.close()
         hid = Mock()
