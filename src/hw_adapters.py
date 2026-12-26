@@ -15,7 +15,7 @@ SBS_ADDR_7BIT = 0x0B          # SBS target
 SBS_WRITE = SBS_ADDR_7BIT << 1        # 0x16
 SBS_READ = (SBS_ADDR_7BIT << 1) | 1   # 0x17
 MAC = 0x00                     # ManufacturerAccess command
-CP2112_USB_IDS = ((0x10C4, 0xEA90), (0x89C4, 0x001D))
+CP2112_USB_IDS = ((0x10C4, 0xEA90), (0x89C4, 0x001D), (0x45EB, 0x1451))
 
 
 def enumerate_cp2112(hid_module=None):
@@ -67,7 +67,7 @@ class CP2112Adapter(_Base):
         self.hid = hid
         found = enumerate_cp2112(hid)
         if len(found) != 1:
-            raise RuntimeError("Connect exactly one supported CP2112 (10C4:EA90 or 89C4:001D).")
+            raise RuntimeError("Connect exactly one supported CP2112 (10C4:EA90, 89C4:001D or 45EB:1451).")
         item = found[0]
         self.usb_id = (item["vendor_id"], item["product_id"])
         self.dev = hid.device()

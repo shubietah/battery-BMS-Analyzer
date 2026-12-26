@@ -14,7 +14,7 @@ Desktop compatibility update. Hardware validation is still required for individu
 
 ## New in 1.5.5
 
-* CP2112 discovery and connection now allow the standard `10C4:EA90` and observed `89C4:001D` USB identifiers. No firmware or OTP changes.
+* CP2112 discovery and connection now allow the standard `10C4:EA90` and observed `89C4:001D` and `45EB:1451` USB identifiers. No firmware or OTP changes.
 * Experimental bounded two-pass SBS reads for manufacturer name, device name and chemistry. Unsupported or inconsistent responses remain unavailable; real hardware validation is pending.
 
 ## New in 1.5.4

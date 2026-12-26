@@ -212,6 +212,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("ea90",RULE)
         self.assertIn("89c4",RULE)
         self.assertIn("001d",RULE)
+        self.assertIn("45eb",RULE)
+        self.assertIn("1451",RULE)
 
 
 class SearchTests(unittest.TestCase):

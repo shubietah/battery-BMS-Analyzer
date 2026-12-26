@@ -12,7 +12,7 @@ from hw_adapters import CP2112_USB_IDS
 GUIDE = {
 "CP2112": ("SMBus reader", "Uses Windows HID. Do not install a CP210x VCP driver for this chip.",
     "Use usbhid and HIDAPI. If access is denied, export the CP2112 udev rule below.",
-    "For confirmed Smart Battery System (SBS) packs at 0x0B. Select cp2112, connect and read Summary. Supports standard CP2112 and the 89C4:001D variant; SBS words, fixed status blocks and experimental two-pass identity strings. If strings fail, use a verified block-capable bridge. For external EEPROM use Tools → EEPROM on an isolated chip only. If missing, check the USB cable and close other HID tools.",
+    "For confirmed Smart Battery System (SBS) packs at 0x0B. Select cp2112, connect and read Summary. Supports standard CP2112 and the 89C4:001D and 45EB:1451 variants; SBS words, fixed status blocks and experimental two-pass identity strings. If strings fail, use a verified block-capable bridge. For external EEPROM use Tools → EEPROM on an isolated chip only. If missing, check the USB cable and close other HID tools.",
     "https://www.silabs.com/interface/usb-bridges/classic/device.cp2112"),
 "TI EV2400": ("SMBus reader • Windows", "USB HID plus the separate TI BQ80xRW control for this 32-bit Windows app. See TI SLUC291.",
     "No native TI backend in this app. Use a supported SMBus bridge.",
@@ -75,6 +75,8 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea90", TAG+="ua
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="10c4", ATTR{idProduct}=="ea90", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="89c4", ATTRS{idProduct}=="001d", TAG+="uaccess"
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="89c4", ATTR{idProduct}=="001d", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="45eb", ATTRS{idProduct}=="1451", TAG+="uaccess"
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="45eb", ATTR{idProduct}=="1451", TAG+="uaccess"
 """
 RULEFILE = "70-shubietah-cp2112.rules"
 WIN = sys.platform == "win32"
