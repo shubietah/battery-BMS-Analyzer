@@ -14,6 +14,7 @@ class OverviewStatus(unittest.TestCase):
         model = "SANYO pack (SBS)"
         self.assertIn(model, profiles.GROUPS["Laptop / SBS"])
         self.assertIn(model, profiles.GENERIC)
+        self.assertIn('CP2112', profiles.catalog.adapter(model))
         self.assertNotIn(model, profiles.NO_SBS)
         self.assertNotIn(model, profiles.PFS)
         adapter = Mock()
