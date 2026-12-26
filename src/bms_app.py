@@ -1271,6 +1271,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             msg = "%s   (OperationStatus 0x%08X, SEC=%d, %s)" % (r["text"], r["op"], r["sec"], r["mode"])
             self.update_lock_chip(r["mode"])
         except Exception as e:  # noqa: BLE001
+            self.set_chip("lock", "Lock: —")
             msg = "Could not read lock status: %s" % e
         self.service_txt.delete("1.0", "end")
         self.service_txt.insert("end", msg + "\n\nThe SEC bit layout is the documented TI bq40z50-family one; confirm against your gauge's reference manual.")

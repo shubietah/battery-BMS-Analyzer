@@ -1,7 +1,7 @@
 """Presentation of existing SBS samples and local pack references."""
 import time
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from tkinter.scrolledtext import ScrolledText
 import bms_sbs as sbs
 import bms_pinout as pins
@@ -14,7 +14,7 @@ GROUPS = [
     ("Pack identity", [("ManufacturerName","Maker"),("DeviceName","Device"),("DeviceChemistry","Chemistry"),
         ("SerialNumber","Serial"),("ManufactureDate","Built")]),
     ("Capacity", [("DesignCapacity","Design"),("FullChargeCapacity","Full charge"),("RemainingCapacity","Remaining"),
-        ("DesignVoltage","Rated voltage"),("CycleCount","Cycles")]),
+        ("DesignVoltage","Rated voltage"),("CycleCount","Cycle count")]),
     ("Cell readings",[(f"Cell{i}Voltage",f"Cell {i}") for i in range(1,5)]+[("spread","Spread")])
 ]
 LIVE = [("Voltage","Voltage"),("Current","Current"),("AverageCurrent","Avg. current"),
@@ -85,6 +85,13 @@ class PackView:
         tk.Label(bottom,text="SBS status",bg="#dceaf2",fg=INK,font=("TkDefaultFont",10,"bold")).pack(side="left")
         self.fields["flags"] = tk.Label(bottom,bg="#dceaf2",fg=INK)
         self.fields["flags"].pack(side="left",padx=9)
+        status_bar = ttk.Frame(page)
+        status_bar.pack(side="bottom",fill="x",padx=3,pady=(3,0))
+        self.overview_status = {}
+        for key, label in (("lock", "Lock: unknown"), ("pf", "PF: unknown")):
+            self.overview_status[key] = ttk.Label(status_bar, text=label)
+            self.overview_status[key].pack(side="left",padx=(0,12))
+        ttk.Button(status_bar,text="Read lock status…",command=self.overview_read_lock).pack(side="left")
         blocks = ttk.Frame(page)
         blocks.pack(fill="both",expand=True)
         blocks.rowconfigure((0,1),weight=1,uniform="pair")
@@ -124,6 +131,15 @@ class PackView:
             bar.bind("<Configure>",lambda _:self.draw_bars())
             tk.Label(rail,text=desc,bg="white",fg=SLATE,font=("TkDefaultFont",9)).grid(row=3,column=i,pady=(0,8))
         self.show_sample([])
+
+    def overview_read_lock(self):
+        if self.profile.get() != profiles.DEFAULT:
+            return messagebox.showinfo("Lock status", "SBS does not report security or permanent failure. Identify the exact gauge and use its documented access-status reader in BMS profiles when supported.")
+        if not self.profile_ready():
+            return
+        if not messagebox.askyesno("Lock status", "Is the controller independently verified as the selected TI BQ40Z50-family gauge? Read its documented security status only; no unlock or reset.", default="no"):
+            return
+        self.do_lock()
 
     def open_laptop(self):
         self.go(self.laptop_page)
@@ -181,6 +197,9 @@ class PackView:
             field.config(text=result.get(name,EMPTY))
         self.draw_bars()
         self.update_cells_chip(result)
+        if not result:
+            self.set_chip("lock", "Lock: —")
+            self.set_chip("pf", "PF: —")
         if self.offline_profile():
             msg = "Use BMS profiles for this controller"
         elif not rows:

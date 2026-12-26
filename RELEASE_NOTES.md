@@ -2,6 +2,8 @@
 
 Desktop compatibility update. Hardware validation is still required for individual adapters and pack revisions.
 
+Overview labels cycle count explicitly and separates SBS flags, verified gauge lock state and permanent-failure status. The SANYO pack (SBS) profile supports standard battery information without assuming a controller or providing undocumented service operations.
+
 ## Choose one download
 
 * **Windows x86 (also runs on x64 Windows)** — Run `battery-BMS-Analyzer.exe` directly. The portable build includes the Python runtime, desktop UI, serial and HID modules, device data, adapter firmware and flashing utilities. No source tree or Python installation is needed. Windows may still require hardware drivers. TI EV2300/EV2400 requires the separate legacy TI control. See Help → Hardware drivers.
