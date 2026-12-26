@@ -131,7 +131,9 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
     def _build(self):
         self._controller_bar()
         self.build_connection()
-        self._pack_chips(self.controller.master)
+        packbar = ttk.Frame(self.root,padding=(6,0))
+        packbar.pack(fill="x")
+        self._pack_chips(packbar)
         nav = self.nav = SideNav(self.root)
         self.main_nb = nav
         home = nav.group(None)
@@ -266,11 +268,11 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                     return
                 from hw_adapters import DiyBridgeAdapter, UsbIssAdapter
                 self.adapter=(DiyBridgeAdapter if kind=='diy' else UsbIssAdapter)(port.strip())
+            elif kind == "cp2112" and not os.environ.get("FWSTUDIO_BMS_FAKE"):
+                selected = self.selected_port()
+                usb_id = hw_adapters.parse_cp2112_id(selected) if selected else None
+                self.adapter = hw_adapters.CP2112Adapter(usb_id)
             else:
-                if kind=='cp2112' and not os.environ.get("FWSTUDIO_BMS_FAKE"):
-                    import hid
-                    if len(hid.enumerate(0x10c4,0xea90)) != 1:
-                        raise RuntimeError("Connect exactly one CP2112 and refresh the USB inventory.")
                 self.adapter = adapters.open_adapter(kind)
             info = self.adapter.probe()
             if kind=='diy' and not isinstance(self.adapter,adapters.SimAdapter):
@@ -1275,6 +1277,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             msg = "%s   (OperationStatus 0x%08X, SEC=%d, %s)" % (r["text"], r["op"], r["sec"], r["mode"])
             self.update_lock_chip(r["mode"])
         except Exception as e:  # noqa: BLE001
+            self.set_chip("lock", "Lock: —")
             msg = "Could not read lock status: %s" % e
         self.service_txt.delete("1.0", "end")
         self.service_txt.insert("end", msg + "\n\nThe SEC bit layout is the documented TI bq40z50-family one; confirm against your gauge's reference manual.")
@@ -1301,18 +1304,29 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self.reg_warn = ttk.Entry(bar, width=5)
         self.reg_warn.insert(0, "50")
         self.reg_warn.pack(side="left", padx=2)
-        ttk.Button(bar, text="Save CSV…", command=lambda: self.reg_save("csv")).pack(side="right", padx=2)
-        ttk.Button(bar, text="Save text…", command=lambda: self.reg_save("txt")).pack(side="right", padx=2)
-        ttk.Button(bar, text="Chip name / TI IDs…", command=self.reg_chip).pack(side="right", padx=2)
+        actions = ttk.Frame(f)
+        actions.pack(fill="x")
+        ttk.Button(actions, text="Chip name / TI IDs…", command=self.reg_chip).pack(side="left", padx=2)
+        ttk.Button(actions, text="Save text…", command=lambda: self.reg_save("txt")).pack(side="left", padx=2)
+        ttk.Button(actions, text="Save CSV…", command=lambda: self.reg_save("csv")).pack(side="left", padx=2)
         cols = ("cmd", "name", "value", "unit", "raw")
-        self.reg_tv = ttk.Treeview(f, columns=cols, show="headings", height=14)
+        table = ttk.Frame(f)
+        table.pack(fill="both",expand=True,pady=4)
+        self.reg_tv = ttk.Treeview(table, columns=cols, show="headings", height=8)
         for c, w in zip(cols, (50, 190, 230, 80, 140)):
             self.reg_tv.heading(c, text=c.title())
             self.reg_tv.column(c, width=w, anchor="w")
-        self.reg_tv.pack(fill="both", expand=True, pady=4)
+        table.columnconfigure(0,weight=1)
+        table.rowconfigure(0,weight=1)
+        self.reg_tv.grid(row=0,column=0,sticky="nsew")
+        vs = ttk.Scrollbar(table,orient="vertical",command=self.reg_tv.yview)
+        hs = ttk.Scrollbar(table,orient="horizontal",command=self.reg_tv.xview)
+        vs.grid(row=0,column=1,sticky="ns")
+        hs.grid(row=1,column=0,sticky="ew")
+        self.reg_tv.configure(yscrollcommand=vs.set,xscrollcommand=hs.set)
         self.reg_flags = ttk.Frame(f)
         self.reg_flags.pack(fill="x")
-        self.reg_sum = tk.Text(f, wrap="word", height=6)
+        self.reg_sum = ScrolledText(f, wrap="word", height=4)
         self.reg_sum.pack(fill="x", pady=4)
         self.reg_rows = []
         self.reg_busy = False
@@ -1333,7 +1347,43 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             return self.show_profiles()
         if self.reg_cont.get() or not self.profile_ready():
             return
-        self._reg_draw(sbs.read_all(self.adapter))
+        if not isinstance(self.adapter, hw_adapters.CP2112Adapter):
+            self._reg_draw(sbs.read_all(self.adapter))
+            return
+        # CP2112 transactions may time out on a sleeping or absent battery.
+        # Keep the UI responsive and retain the same adapter for the next read.
+        self.reg_generation += 1
+        token, adapter = self.reg_generation, self.adapter
+        self.reg_busy = True
+        self.single_btn.config(state="disabled")
+        self.live_btn.config(state="disabled")
+        self.sample.config(text="Reading SBS registers…", foreground="#476078")
+
+        def finish(rows):
+            self.reg_busy = False
+            if self.pending_close is not None:
+                try:
+                    self.pending_close.close()
+                except Exception:
+                    pass
+                self.pending_close = None
+            self.live_btn.config(state="normal")
+            self._reader_controls()
+            if token != self.reg_generation or self.adapter is not adapter:
+                return
+            self._reg_draw(rows)
+            if rows and not any(r["ok"] for r in rows):
+                reason = next((r.get("err") for r in rows if r.get("err")), "No SBS response")
+                self.sample.config(text="No battery data • "+reason, foreground="#944b0f")
+
+        def worker():
+            rows = []
+            for reg in sbs.REGS:
+                if token != self.reg_generation or self.adapter is not adapter:
+                    break
+                rows.extend(sbs.read_all(adapter,[reg]))
+            self._post(lambda:finish(rows))
+        threading.Thread(target=worker,daemon=True).start()
 
     def reg_continuous(self):
         """Registers → Continuous: live polling until stopped."""
@@ -1426,7 +1476,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                 rows.extend(sbs.read_all(adapter,[reg]))
             self._post(lambda:show_full(rows))
 
-        def detected(rows):
+        def detected(rows, reason=""):
             if not current():
                 return release()
             found = self.presence.update(rows)
@@ -1434,7 +1484,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                 if self.reg_rows:
                     self._reg_draw([])
                 label = "Confirming response" if rows else "Searching for SBS"
-                self.sample.config(text=f"{label}  •  Attempt {self.presence.attempts}",foreground="#944b0f")
+                self.sample.config(text=f"{label}  •  Attempt {self.presence.attempts}"+(" • "+reason if reason else ""),foreground="#944b0f")
                 return schedule(250 if rows else 900)
             if found:
                 self._reg_draw(list(rows))
@@ -1447,8 +1497,9 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                 threading.Thread(target=collect,args=(rows,),daemon=True).start()
 
         def worker():
-            rows = sbs_search.probe(adapter,current)
-            self._post(lambda:detected(rows))
+            errors = []
+            rows = sbs_search.probe(adapter,current,errors.append)
+            self._post(lambda:detected(rows,errors[-1] if errors else ""))
         if isinstance(adapter,hw_adapters.EV2400Adapter):
             detected(sbs_search.probe(adapter,current))
         else:
@@ -1459,9 +1510,13 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self.reg_rows = rows
         for i in self.reg_tv.get_children():
             self.reg_tv.delete(i)
+        mode = sbs.by_name(rows).get("BatteryMode", {})
         for r in rows:
             raw = ("0x%04X" % r["raw"]) if isinstance(r["raw"], int) else (r["raw"].hex().upper() if r["raw"] else "")
-            self.reg_tv.insert("", "end", values=("0x%02X" % r["cmd"], r["name"], r["text"] if r["ok"] or r["text"] != "n/a" else "n/a", r["unit"], raw))
+            unit = r["unit"]
+            if unit == "mAh":
+                unit = ("10 mWh" if mode["raw"] & 0x8000 else "mAh") if mode.get("ok") else "raw"
+            self.reg_tv.insert("", "end", values=("0x%02X" % r["cmd"], r["name"], r["text"], unit, raw))
         for w in self.reg_flags.winfo_children():
             w.destroy()
         for reg, bits in sbs.flag_rows(rows).items():
@@ -1469,14 +1524,14 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             lf.pack(fill="x", pady=2)
             for n, (bit, name, on) in enumerate(bits):
                 tk.Label(lf, text="%s" % name, width=6, fg="white", bg="#dc2626" if on else "#16a34a",
-                         font=("TkDefaultFont", 8)).grid(row=0, column=n, padx=1)
+                         font=("TkDefaultFont", 8)).grid(row=n//8, column=n%8, padx=1)
         d = sbs.by_name(rows)
         lines = list(sbs.summary_notes(rows))
         try:
             warn = float(self.reg_warn.get())
         except ValueError:
             warn = 50
-        cells = [(i, d["Cell%dVoltage" % i]["value"]) for i in (1, 2, 3, 4) if d.get("Cell%dVoltage" % i, {}).get("ok")]
+        cells, _ = sbs.cell_check(rows)
         im = sbs.imbalance(cells, warn_mv=warn)
         if im["delta"] is not None:
             lines.append("Cell balance: %s, max imbalance %d mV (%s)%s" % (im["label"], im["delta"], im["cells"],
@@ -1521,14 +1576,15 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             try:
                 ids = svc.read_ti_device(self.adapter)
                 ident["version"] = "FW 0x" + ids["FirmwareVersion"]
+                ident["device_type"] = "0x" + ids["DeviceType"]
                 lines.append("TI DeviceType 0x%s, FirmwareVersion 0x%s (raw; not interpreted here)" % (ids["DeviceType"], ids["FirmwareVersion"]))
             except Exception as e:  # noqa: BLE001
                 lines.append("TI ID read failed: %s" % e)
         self.pack_identity = ident
         lines.append("Saved for Firmware library forms: " + (" · ".join(v for v in ident.values() if v) or "nothing identified"))
-        ex = sbs.read_extended(self.adapter)
-        lines += ["%s: %s" % (x["name"], x["hex"]) for x in ex]
         self.reg_sum.insert("end", "\n\n" + "\n".join(lines))
+        self.show_sample(self.reg_rows)
+        messagebox.showinfo("Controller identification", "\n".join(lines) + "\n\nSBS or database identity is a hint, not proof of the chip.")
 
     def library_defaults(self, **extra):
         """Prefill for Firmware library forms from the last Identify chip read. Blank fields stay blank."""

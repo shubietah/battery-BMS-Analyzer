@@ -58,7 +58,7 @@ class ConnectionUI:
                                    state='normal' if md in ('native','simulation','workflow','external') else 'disabled')
         self.disconnect_btn.configure(state='disabled')
         self.test_btn.configure(state='disabled')
-        self.connection_port.configure(state='normal' if kind in cc.SERIAL else 'disabled')
+        self.connection_port.configure(state='normal' if kind in (*cc.SERIAL,'cp2112') else 'disabled')
         if kind in cc.SERIAL:
             self.refresh_connection_devices()
         if hasattr(self,'reset_actions'):
@@ -90,9 +90,13 @@ class ConnectionUI:
                     self.status.configure(text=f'{len(ports)} serial ports (verify)')
         elif kind=='cp2112':
             try:
-                import hid
-                found=hid.enumerate(0x10c4,0xea90)
-                self.status.configure(text=f'{len(found)} CP2112 detected')
+                from hw_adapters import enumerate_cp2112
+                found=enumerate_cp2112()
+                labels = ['%04X:%04X — %s' % (r['vendor_id'],r['product_id'],r.get('product_string') or 'CP2112 candidate') for r in found]
+                self.connection_port.configure(values=labels)
+                if len(labels)==1 and not self.selected_port():
+                    self.connection_port.set(labels[0])
+                self.status.configure(text=f'{len(found)} CP2112 candidates' if found else 'Enter adapter VID:PID')
             except Exception:
                 self.status.configure(text='HID inventory unavailable')
         elif kind=='ev2400':
@@ -100,7 +104,7 @@ class ConnectionUI:
 
     def session_buttons(self, connected):
         self._adapter_cb.configure(state='disabled' if connected else 'readonly')
-        self.connection_port.configure(state='disabled' if connected or self._kind() not in cc.SERIAL else 'normal')
+        self.connection_port.configure(state='disabled' if connected or self._kind() not in (*cc.SERIAL,'cp2112') else 'normal')
         self.connect_btn.configure(state='disabled' if connected else 'normal')
         self.disconnect_btn.configure(state='normal' if connected else 'disabled')
         self.test_btn.configure(state='normal' if connected else 'disabled')

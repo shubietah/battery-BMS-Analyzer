@@ -82,6 +82,105 @@ class Bench(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.eeprom_chunk(11,b"\x00",32)
 
+    def test_cp2112_usb_variants(self):
+        from hw_adapters import enumerate_cp2112, CP2112_USB_IDS
+        for vid, pid in CP2112_USB_IDS:
+            with self.subTest(vid=vid, pid=pid):
+                hid = Mock()
+                item = {"vendor_id": vid, "product_id": pid, "path": b"test"}
+                hid.enumerate.side_effect = lambda v,p: [item] if (v,p) == (vid,pid) else []
+                hid.device.return_value.get_feature_report.side_effect = [
+                    [5,12,2], [6,0,1,134,160,2,1],
+                    [6,0,1,134,160,2,0,1,244,1,244,1,0,3]]
+                hid.device.return_value.read.return_value = []
+                with patch.dict(sys.modules, {"hid": hid}):
+                    self.assertEqual(enumerate_cp2112(), [item])
+                    adapter = CP2112Adapter()
+                    hid.device.return_value.open_path.assert_called_once_with(b"test")
+                    hid.device.return_value.send_feature_report.assert_called_once_with(
+                        [6,0,1,134,160,2,0,1,244,1,244,1,0,3])
+                    self.assertEqual(adapter.auto, 0)
+                    self.assertIn("%04X:%04X" % (vid,pid), adapter.probe()["detail"])
+                    adapter.close()
+        hid = Mock()
+        hid.enumerate.return_value = [{"path": b"duplicate"}]
+        with patch.dict(sys.modules, {"hid": hid}):
+            with self.assertRaises(RuntimeError):
+                CP2112Adapter()
+        hid.device.assert_not_called()
+
+    def test_cp2112_unknown_usb_id(self):
+        from hw_adapters import enumerate_cp2112, parse_cp2112_id
+        vid, pid = 0x1234, 0xabcd
+        item = dict(vendor_id=vid, product_id=pid, path=b"clone",
+                    usage_page=0xff00, product_string="CP2112 Bridge")
+        keyboard = dict(vendor_id=0xaaaa, product_id=0xbbbb, path=b"keyboard",
+                        usage_page=1, product_string="CP2112 keyboard")
+        hid = Mock()
+        hid.enumerate.side_effect = lambda v,p: [item, keyboard] if (v,p)==(0,0) else [item] if (v,p)==(vid,pid) else []
+        self.assertEqual(enumerate_cp2112(hid), [item])
+        self.assertEqual(parse_cp2112_id("1234:ABCD"), (vid,pid))
+        with self.assertRaises(ValueError):
+            parse_cp2112_id("0000:ABCD")
+        cfg=[6,0,1,134,160,2,0,1,244,1,244,1,0,3]
+        with patch.dict(sys.modules, {"hid": hid}):
+            for bad in ([5,11,2], [4,12,2]):
+                hid.device.return_value.reset_mock()
+                hid.device.return_value.get_feature_report.side_effect = [bad]
+                with self.assertRaises(RuntimeError):
+                    CP2112Adapter()
+                hid.device.return_value.write.assert_not_called()
+                hid.device.return_value.send_feature_report.assert_not_called()
+            hid.device.return_value.get_feature_report.side_effect = [[5,12,2],cfg,cfg]
+            hid.device.return_value.read.return_value = []
+            item["product_string"] = "Unknown bridge"
+            self.assertEqual(enumerate_cp2112(hid), [])
+            adapter = CP2112Adapter((vid,pid))
+            self.assertEqual(adapter.usb_id,(vid,pid))
+            self.assertIn("1234:ABCD",adapter.probe()["detail"])
+            adapter.close()
+
+    def test_cp2112_standard_words(self):
+        a=object.__new__(CP2112Adapter)
+        a.auto=0
+        a.dev=Mock()
+        a.dev.read.side_effect=[
+            [22,2,0,0,0,0,2],[19,2,2,0xff,0x2a],
+            [22,2,0,0,0,0,2],[19,2,2,0x0b,0x00],
+            [22,2,0,0,0,0,2],[19,2,2,0x7c,0x0b],
+        ]
+        self.assertEqual([a.read_word(k) for k in (9,13,8)], [11007,11,2940])
+        requests=[call.args[0] for call in a.dev.write.call_args_list if call.args[0][0]==0x11]
+        self.assertEqual([r[:6] for r in requests],[[17,22,0,2,1,k] for k in (9,13,8)])
+
+    def test_cp2112_failed_read_recovers_same_handle(self):
+        a=object.__new__(CP2112Adapter)
+        a.dev=Mock()
+        a.dev.read.side_effect=[
+            [22,3,0,0,0,0,0], [], # error and drain after cancel
+            [22,2,0,0,0,0,2], [19,0,2,0xfc,0x2a],
+        ]
+        with self.assertRaisesRegex(RuntimeError, "transfer failed"):
+            a.read_word(9)
+        self.assertEqual(a.read_word(9),11004)
+        reports=[c.args[0][0] for c in a.dev.write.call_args_list]
+        self.assertEqual(reports,[0x11,0x15,0x17,0x11,0x15,0x12])
+        a.dev.close.assert_not_called()
+
+    def test_cp2112_identity_strings(self):
+        a=object.__new__(CP2112Adapter)
+        a._read_fixed=Mock(side_effect=[b"\x05",b"\x05SANYO"])
+        self.assertEqual(a.read_block(0x20), b"SANYO")
+        self.assertEqual([c.args for c in a._read_fixed.call_args_list],[(0x20,1),(0x20,6)])
+        a._read_fixed=Mock(side_effect=[b"\x05",b"\x04SANYO"])
+        with self.assertRaises(RuntimeError):
+            a.read_block(0x20)
+        a._read_fixed=Mock(return_value=b"\xff")
+        with self.assertRaises(RuntimeError):
+            a.read_block(0x21)
+        with self.assertRaises(RuntimeError):
+            a.read_block(0x23)
+
     def test_design(self):
         a=object.__new__(CP2112Adapter)
         a.dev=Mock()
@@ -161,6 +260,10 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(WIRING["ESP32-C3 • Makita OBI"][2], ("GPIO1", "GPIO0", "GND"))
         self.assertNotIn("0666",RULE)
         self.assertIn("ea90",RULE)
+        self.assertIn("89c4",RULE)
+        self.assertIn("001d",RULE)
+        self.assertIn("45eb",RULE)
+        self.assertIn("1451",RULE)
 
 
 class SearchTests(unittest.TestCase):
@@ -173,6 +276,18 @@ class SearchTests(unittest.TestCase):
         self.assertEqual([state.update(x) for x in ([],rows,rows,rows,[],rows,rows)],
                          [False,False,True,False,False,False,True])
         self.assertEqual(adapter.writes, [])
+
+    def test_search_error_then_same_adapter(self):
+        from sbs_search import probe, Presence
+        adapter = Mock()
+        adapter.read_word.side_effect = [RuntimeError("CP2112 bus busy"),11004,11,2940,11003,11,2940]
+        reasons = []
+        present = Presence()
+        self.assertFalse(present.update(probe(adapter,on_error=reasons.append)))
+        self.assertEqual(reasons,["CP2112 bus busy"])
+        self.assertFalse(present.update(probe(adapter,on_error=reasons.append)))
+        self.assertTrue(present.update(probe(adapter,on_error=reasons.append)))
+        adapter.close.assert_not_called()
 
     def test_no_signal(self):
         from sbs_search import probe

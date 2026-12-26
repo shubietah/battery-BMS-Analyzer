@@ -15,6 +15,46 @@ SBS_ADDR_7BIT = 0x0B          # SBS target
 SBS_WRITE = SBS_ADDR_7BIT << 1        # 0x16
 SBS_READ = (SBS_ADDR_7BIT << 1) | 1   # 0x17
 MAC = 0x00                     # ManufacturerAccess command
+CP2112_USB_IDS = ((0x10C4, 0xEA90), (0x89C4, 0x001D), (0x45EB, 0x1451))
+
+
+def parse_cp2112_id(value):
+    """An explicitly selected VID:PID, never a wildcard."""
+    import re
+    if not re.fullmatch(r"[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}", value.strip()):
+        raise ValueError("Enter a CP2112 USB ID as four hex digits:four hex digits")
+    vid, pid = (int(x, 16) for x in value.strip().split(":"))
+    if vid == 0 or pid == 0:
+        raise ValueError("USB wildcard IDs are not allowed")
+    return vid, pid
+
+
+def _vendor_hid(item):
+    # Some legacy Windows HID enumeration omits the usage page. Never
+    # automatically open ordinary keyboard/mouse or consumer-control usages.
+    page = item.get("usage_page") or 0
+    return page == 0 or 0xFF00 <= page <= 0xFFFF
+
+
+def enumerate_cp2112(hid_module=None, usb_id=None):
+    """List candidate devices without sending any HID commands.
+    Unknown IDs require a CP2112 product descriptor or explicit VID:PID.
+    """
+    if hid_module is None:
+        import hid as hid_module
+    if usb_id is not None:
+        vid, pid = usb_id
+        if not (0 < vid <= 65535 and 0 < pid <= 65535):
+            raise ValueError("USB wildcard IDs are not allowed")
+        return [item for item in hid_module.enumerate(vid, pid)
+                if item.get("vendor_id") == vid and item.get("product_id") == pid
+                and _vendor_hid(item)]
+    known = [item for vid, pid in CP2112_USB_IDS
+             for item in hid_module.enumerate(vid, pid)]
+    if known:
+        return known
+    return [item for item in hid_module.enumerate(0, 0)
+            if _vendor_hid(item) and "CP2112" in str(item.get("product_string") or "").upper()]
 
 
 class _Base:
@@ -53,48 +93,113 @@ class CP2112Adapter(_Base):
     """Silicon Labs CP2112 USB-HID-to-SMBus bridge (AN495). Needs the `hid` (hidapi) package."""
     name = "Silicon Labs CP2112 (WebHID in the page is the tested path)"
 
-    def __init__(self):
+    def __init__(self, usb_id=None):
         import hid  # raises ImportError if hidapi is absent
         self.hid = hid
+        found = enumerate_cp2112(hid, usb_id)
+        if len(found) != 1:
+            raise RuntimeError("Connect exactly one CP2112 or enter its exact VID:PID in Device / port. Disconnect identical adapters.")
+        item = found[0]
+        self.usb_id = (item["vendor_id"], item["product_id"])
         self.dev = hid.device()
-        self.dev.open(0x10C4, 0xEA90)
-        part = self._feature(0x05)
-        if part[1] != 12:
-            raise RuntimeError("Unexpected HID part number (not a CP2112)")
-        self.rev = part[2]
-        cfg = self._feature(0x06)
-        self.hz = (cfg[1] << 24) | (cfg[2] << 16) | (cfg[3] << 8) | cfg[4]
-        self.own_address = cfg[5] >> 1
-        self.auto = cfg[6]
-        if not self.hz or self.hz > 100000 or self.auto > 1 or (cfg[5] & 0xFE) == SBS_WRITE:
-            raise RuntimeError("Check CP2112 clock (<=100 kHz), auto-send or address conflict")
+        try:
+            self.dev.open_path(item["path"])
+            custom = self.usb_id not in CP2112_USB_IDS
+            # Unknown IDs must return the expected report headers themselves.
+            part = list(self.dev.get_feature_report(0x05,64)) if custom else self._feature(0x05)
+            if len(part) < 3 or part[0] != 0x05 or part[1] != 12:
+                raise RuntimeError("Unexpected HID part number (not a CP2112)")
+            self.rev = part[2]
+            cfg = list(self.dev.get_feature_report(0x06,64)) if custom else self._feature(0x06)
+            if len(cfg) < (14 if custom else 7) or cfg[0] != 0x06:
+                raise RuntimeError("Incomplete CP2112 configuration")
+            self.hz = (cfg[1] << 24) | (cfg[2] << 16) | (cfg[3] << 8) | cfg[4]
+            self.own_address = cfg[5] >> 1
+            self.auto = cfg[6]
+            if not self.hz or self.hz > 100000 or self.auto > 1 or (cfg[5] & 0xFE) == SBS_WRITE:
+                raise RuntimeError("Check CP2112 clock (<=100 kHz), auto-send or address conflict")
+            # AN495 report 0x06 is volatile, not USB customization/OTP.
+            # Cancel a previously abandoned transfer, then use bounded manual reads.
+            self._cancel_transfer()
+            settings = cfg[:6] + [0, 1, 244, 1, 244, 1, 0, 3]
+            self.dev.send_feature_report(settings)
+            actual = self._feature(0x06)
+            if actual[:14] != settings:
+                raise RuntimeError("CP2112 did not accept bounded SMBus settings")
+            self.auto = 0
+        except Exception:
+            self.close()
+            raise
 
     def _feature(self, rid):
         b = self.dev.get_feature_report(rid, 64)
         return list(b) if b and b[0] == rid else [rid] + list(b or [])
 
-    def _status(self):
+    def _cancel_transfer(self):
+        """Cancel only an adapter transaction and discard old queued HID reports."""
+        self.dev.write([0x17, 1] + [0] * 62)
+        for _ in range(8):
+            if not self.dev.read(64, 15):
+                break
+
+    def _recover_transfer(self):
+        try:
+            self._cancel_transfer()
+        except Exception:
+            pass  # Preserve the original error; never repeat a write.
+
+    def _wait_status(self, size=None):
         import time
-        for _ in range(40):
-            time.sleep(0.005)
-            self.dev.write([0x15, 1] + [0] * 61)
-            r = self.dev.read(64, 200)
-            if not r or r[0] != 0x16:
+        deadline = time.monotonic() + 1.2
+        while time.monotonic() < deadline:
+            self.dev.write([0x15, 1] + [0] * 62)
+            r = self.dev.read(64, 100)
+            if not r:
                 continue
+            if len(r) < 7 or r[0] != 0x16:
+                raise RuntimeError("Unexpected CP2112 transfer-status report")
             if r[2] & 0xC0:
                 raise RuntimeError("SDA or SCL held low")
             if r[1] == 1:
+                time.sleep(0.01)
                 continue
             if r[1] != 2:
-                raise RuntimeError("SMBus status %d/%d" % (r[1], r[2]))
+                raise RuntimeError("CP2112 transfer failed: status %d/%d" % (r[1], r[2]))
+            if size is not None and (r[5] << 8 | r[6]) != size:
+                raise RuntimeError("CP2112 received unexpected byte count")
             return
-        raise RuntimeError("CP2112 not responding")
+        raise RuntimeError("CP2112 bus busy or no response (transfer cancelled)")
+
+    def _status(self):
+        try:
+            self._wait_status()
+        except Exception:
+            self._recover_transfer()
+            raise
 
     def probe(self):
-        return {"adapter": self.name, "detail": "part 12, rev %d, clock %d Hz" % (self.rev, self.hz)}
+        return {"adapter": self.name, "detail": "%04X:%04X, part 12, rev %d, clock %d Hz" % (*self.usb_id, self.rev, self.hz)}
 
     def read_word(self, k):
         return int.from_bytes(self._read_fixed(k, 2), "little")
+
+    def read_block(self, k):
+        """Experimental two-pass read for standard SBS identity strings only.
+
+        CP2112 requires a fixed read length. Probe the count, then repeat the
+        command for exactly count+1 bytes. Reject inconsistent counts; some
+        gauges do not tolerate the short count probe.
+        """
+        if k not in (0x20, 0x21, 0x22):
+            raise RuntimeError("CP2112 variable block read limited to SBS identity strings")
+        head = self._read_fixed(k, 1)
+        if len(head) != 1 or not 1 <= head[0] <= 32:
+            raise RuntimeError("Invalid SBS block count")
+        n = head[0]
+        data = self._read_fixed(k, n + 1)
+        if len(data) != n + 1 or data[0] != n:
+            raise RuntimeError("SBS block length changed between reads")
+        return data[1:]
 
     def _status_payload(self):
         data = self._read_fixed(0x23, 5)
@@ -138,32 +243,21 @@ class CP2112Adapter(_Base):
         return block[3:9]
 
     def _address_read(self, target, pointer, size):
-        import time
+        # AN495 manual flow: request, status, force response, read response.
+        # A failed transaction must not poison the next register or Find battery.
         request = [0x11, target, 0, size, len(pointer), *pointer]
-        self.dev.write(request + [0] * (64 - len(request)))
-        payload = None
-        for _ in range(32):
-            time.sleep(0.006)
-            self.dev.write([0x15, 1] + [0] * 61)
-            r = self.dev.read(64, 200)
-            if self.auto == 1 and r and r[0] == 19:
-                payload = r
-                r = self.dev.read(64, 200)
-            if not r or len(r) < 7 or r[0] != 22:
-                raise RuntimeError("Unexpected HID report")
-            if r[2] & 0xC0:
-                raise RuntimeError("SDA or SCL held low")
-            if r[1] == 1:
-                continue
-            if r[1] != 2 or r[5] != 0 or r[6] != size:
-                raise RuntimeError("SMBus target 0x%02X status %d/%d" % (target >> 1, r[1], r[2]))
-            if self.auto != 1:
-                self.dev.write([0x12, 0, size] + [0] * 61)
-            resp = payload or self.dev.read(64, 200)
-            if not resp or len(resp) < size + 3 or resp[0] != 19 or resp[1] > 2 or resp[2] != size:
+        try:
+            self.dev.write(request + [0] * (64 - len(request)))
+            self._wait_status(size)
+            self.dev.write([0x12, 0, size] + [0] * 61)
+            resp = self.dev.read(64, 200)
+            if (not resp or len(resp) < size + 3 or resp[0] != 0x13
+                    or resp[1] not in (0, 2) or resp[2] != size):
                 raise RuntimeError("Invalid CP2112 data response")
             return bytes(resp[3:3 + size])
-        raise RuntimeError("CP2112 bus busy")
+        except Exception:
+            self._recover_transfer()
+            raise
 
     def write_mac_word(self, word):
         self.dev.write([0x14, SBS_WRITE, 3, MAC, word & 0xFF, (word >> 8) & 0xFF] + [0] * 58)

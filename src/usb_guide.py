@@ -6,12 +6,13 @@ import webbrowser
 from tkinter import ttk, Canvas, filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 import hw_firmware as fw
+from hw_adapters import CP2112_USB_IDS
 
 # Name, role, Windows, Linux, use, manufacturer page.
 GUIDE = {
 "CP2112": ("SMBus reader", "Uses Windows HID. Do not install a CP210x VCP driver for this chip.",
     "Use usbhid and HIDAPI. If access is denied, export the CP2112 udev rule below.",
-    "For confirmed Smart Battery System (SBS) packs at 0x0B. Select cp2112, connect and read Summary. Supports SBS words and selected fixed status blocks. Variable-length DeviceName reads require another bridge. For external EEPROM use Tools → EEPROM on an isolated chip only. If missing, check the USB cable and close other HID tools.",
+    "For confirmed Smart Battery System (SBS) packs at 0x0B. Select cp2112, connect and read Summary. Supports standard CP2112 and the 89C4:001D and 45EB:1451 variants; SBS words, fixed status blocks and experimental two-pass identity strings. If strings fail, use a verified block-capable bridge. For external EEPROM use Tools → EEPROM on an isolated chip only. If missing, check the USB cable and close other HID tools.",
     "https://www.silabs.com/interface/usb-bridges/classic/device.cp2112"),
 "TI EV2400": ("SMBus reader • Windows", "USB HID plus the separate TI BQ80xRW control for this 32-bit Windows app. See TI SLUC291.",
     "No native TI backend in this app. Use a supported SMBus bridge.",
@@ -72,6 +73,10 @@ WIRING = {
 RULE = """# Shubietah CP2112 access for the local active desktop session
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea90", TAG+="uaccess"
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="10c4", ATTR{idProduct}=="ea90", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="89c4", ATTRS{idProduct}=="001d", TAG+="uaccess"
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="89c4", ATTR{idProduct}=="001d", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="45eb", ATTRS{idProduct}=="1451", TAG+="uaccess"
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="45eb", ATTR{idProduct}=="1451", TAG+="uaccess"
 """
 RULEFILE = "70-shubietah-cp2112.rules"
 WIN = sys.platform == "win32"
@@ -94,7 +99,7 @@ def scan():
         import hid
         for item in hid.enumerate():
             vid, pid = item.get("vendor_id"), item.get("product_id")
-            if (vid,pid) == (0x10c4,0xea90) or vid == 0x0451:
+            if (vid,pid) in CP2112_USB_IDS or vid == 0x0451:
                 lines.append("%04X:%04X   %s" % (vid,pid,item.get("product_string") or "HID candidate"))
     except Exception as exc:
         lines.append("HID scan failed • " + str(exc))

@@ -23,6 +23,9 @@ class HomeUI:
             self.chips[key] = lab
 
     def set_chip(self, key, text, state="idle"):
+        mirror = getattr(self, "overview_status", {}).get(key)
+        if mirror is not None:
+            mirror.config(text=text.replace("—", "unknown"))
         if not getattr(self, "chips", None):
             return
         fg, bg = {"good": GOOD, "warn": WARN}.get(state, IDLE)
@@ -42,6 +45,8 @@ class HomeUI:
         if serial and serial != getattr(self, "last_serial", None):
             if getattr(self, "last_serial", None):
                 self.accepted.set(False)        # a different pack answered: authorise it again
+                self.set_chip("lock", "Lock: —")
+                self.set_chip("pf", "PF: —")
             self.last_serial = serial
         mv = []
         for i in range(1, 17):
@@ -56,11 +61,11 @@ class HomeUI:
         if len(mv) < 2:
             return self.set_chip("cells", "Cells: —")
         spread = max(mv) - min(mv)
-        self.set_chip("cells", "%dS · spread %d mV" % (len(mv), spread),
+        self.set_chip("cells", "%d cells read · spread %d mV" % (len(mv), spread),
                       "warn" if spread > SPREAD_WARN_MV else "good")
 
     def update_lock_chip(self, mode):
-        text = {"SEALED": "Sealed", "UNSEALED": "Unsealed", "FULL ACCESS": "Full access"}.get(mode, mode or "unknown")
+        text = {"SEALED": "Sealed (locked)", "UNSEALED": "Unsealed", "FULL ACCESS": "Full access"}.get(mode, mode or "unknown")
         self.set_chip("lock", "Lock: " + text, "good" if mode == "SEALED" else "warn")
 
     # ---- Home page ----

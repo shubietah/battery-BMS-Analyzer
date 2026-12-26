@@ -1,7 +1,7 @@
 """Presentation of existing SBS samples and local pack references."""
 import time
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from tkinter.scrolledtext import ScrolledText
 import bms_sbs as sbs
 import bms_pinout as pins
@@ -12,15 +12,15 @@ INK, TEAL, BLUE, SLATE = "#16334a", "#00756a", "#215eaa", "#476078"
 EMPTY = "—"
 GROUPS = [
     ("Pack identity", [("ManufacturerName","Maker"),("DeviceName","Device"),("DeviceChemistry","Chemistry"),
-        ("SerialNumber","Serial"),("ManufactureDate","Built")]),
+        ("SerialNumber","Serial"),("ManufactureDate","Built"),("SpecificationInfo","SBS spec raw"),("gauge_hint","Gauge ID"),("gauge_confidence","ID confidence"),("device_type","TI device ID"),("gauge_firmware","Gauge firmware")]),
     ("Capacity", [("DesignCapacity","Design"),("FullChargeCapacity","Full charge"),("RemainingCapacity","Remaining"),
-        ("DesignVoltage","Rated voltage"),("CycleCount","Cycles")]),
-    ("Cell readings",[(f"Cell{i}Voltage",f"Cell {i}") for i in range(1,5)]+[("spread","Spread")])
+        ("DesignVoltage","Rated voltage"),("CycleCount","Cycle count"),("capacity_mode","Capacity mode"),("RemainingCapacityAlarm","Capacity alarm")]),
+    ("Cell readings",[(f"Cell{i}Voltage",f"Cell {i}") for i in range(1,5)]+[("spread","Spread"),("cell_check","Cell mapping")])
 ]
 LIVE = [("Voltage","Voltage"),("Current","Current"),("AverageCurrent","Avg. current"),
         ("Temperature","Temp."),("AbsoluteStateOfCharge","Absolute SOC")]
 CHARGE = [("ChargingVoltage","Requested V"),("ChargingCurrent","Requested I"),
-          ("RunTimeToEmpty","Runtime"),("AverageTimeToFull","Time to full"),("MaxError","Max error")]
+          ("RunTimeToEmpty","Runtime"),("AverageTimeToFull","Time to full"),("AverageTimeToEmpty","Avg. time empty"),("MaxError","Max error")]
 
 
 def values(rows):
@@ -30,9 +30,11 @@ def values(rows):
         return good.get(k,{}).get("value")
     result = {}
     mode = number("BatteryMode")
+    cells, cell_note = sbs.cell_check(rows)
+    valid_cells = {i for i, _ in cells}
     for name,row in good.items():
         v = row["value"]
-        if v is None or v == "" or (row["kind"]=="cell" and not v):
+        if v is None or v == "" or (row["kind"]=="cell" and name not in {"Cell%dVoltage" % i for i in valid_cells}):
             continue
         if name == "RelativeStateOfCharge" and not 0 <= v <= 100:
             continue
@@ -50,9 +52,15 @@ def values(rows):
         result["Voltage"] = "%.3f V" % (number("Voltage")/1000)
     if "Temperature" in result:
         result["Temperature"] = "%.1f °C" % number("Temperature")
-    cells = [number(f"Cell{i}Voltage") for i in range(1,5) if number(f"Cell{i}Voltage")]
-    if len(cells) >= 2:
-        result["spread"] = "%d mV" % (max(cells)-min(cells))
+    if good:
+        result["cell_check"] = cell_note
+    if cells:
+        mv = [v for _, v in cells]
+        result["spread"] = "%d mV" % (max(mv)-min(mv))
+    if mode is not None:
+        result["capacity_mode"] = "10 mWh" if mode & 0x8000 else "mAh"
+    if result.get("DeviceName"):
+        result["gauge_hint"], result["gauge_confidence"] = controller_hint(result["DeviceName"])
     health = sbs.health_estimate(number("FullChargeCapacity"),number("DesignCapacity"))["pct"]
     if health is not None:
         result["health"] = "%.1f %%" % health
@@ -61,6 +69,22 @@ def values(rows):
         flags = sbs.set_flags(status,sbs.STATUS_BITS)
         result["flags"] = "0x%04X   %s   •   SBS %s" % (status,", ".join(flags) or "No flags",sbs.SBS_ERRORS.get(status&15,"unknown"))
     return result
+
+
+def controller_hint(device, chip_rows=None):
+    """A standard SBS DeviceName is a hint, never verified silicon identity."""
+    try:
+        if chip_rows is None:
+            chip_rows = pins.load_chips()
+        rec = pins.find_chip(chip_rows, device)
+    except (OSError, ValueError):
+        rec = None
+    if rec:
+        return rec["chip"], "Database hint only"
+    name = profiles.suggest(device)
+    if name and name not in profiles.GENERIC:
+        return name, "DeviceName hint only"
+    return "Unknown", "Chip not confirmed"
 
 
 class PackView:
@@ -75,44 +99,71 @@ class PackView:
         self.single_btn.pack(side="left",padx=4)
         self.sound = tk.BooleanVar(value=True)
         ttk.Checkbutton(tools,text="Beep",variable=self.sound).pack(side="left",padx=5)
-        ttk.Button(tools,text="Laptop pinout",command=self.open_laptop).pack(side="left",padx=4)
-        ttk.Button(tools,text="Pinout finder",command=lambda: __import__("pinout_finder_ui").open_finder(self)).pack(side="left",padx=4)
-        self.sample = ttk.Label(tools,foreground=SLATE)
-        self.sample.pack(side="right",padx=4)
+
+        self.sample = ttk.Label(page,foreground=SLATE)
+        self.sample.pack(fill="x",padx=4)
+        actions = ttk.Frame(page)
+        actions.pack(fill="x",pady=(0,3))
+        ttk.Button(actions,text="Identify chip…",command=self.reg_chip).pack(side="left")
+        ttk.Button(actions,text="Read lock…",command=self.overview_read_lock).pack(side="left",padx=4)
+        ttk.Button(actions,text="Laptop pinout",command=self.open_laptop).pack(side="left",padx=4)
+        ttk.Button(actions,text="Pinout finder",command=lambda: __import__("pinout_finder_ui").open_finder(self)).pack(side="left",padx=4)
         self.fields,self.bars = {},{}
         bottom = tk.Frame(page,bg="#dceaf2",padx=9,pady=5)
         bottom.pack(side="bottom",fill="x",padx=3,pady=(3,0))
         tk.Label(bottom,text="SBS status",bg="#dceaf2",fg=INK,font=("TkDefaultFont",10,"bold")).pack(side="left")
         self.fields["flags"] = tk.Label(bottom,bg="#dceaf2",fg=INK)
-        self.fields["flags"].pack(side="left",padx=9)
-        blocks = ttk.Frame(page)
-        blocks.pack(fill="both",expand=True)
-        blocks.rowconfigure((0,1),weight=1,uniform="pair")
-        for col,weight in enumerate((10,10,10,7)):
-            blocks.columnconfigure(col,weight=weight,uniform="group")
+        self.fields["flags"].pack(side="left",fill="x",expand=True,padx=9)
+        bottom.bind("<Configure>",lambda e:self.fields["flags"].configure(wraplength=max(100,e.width-110)))
+        status_bar = ttk.Frame(page)
+        status_bar.pack(side="bottom",fill="x",padx=3,pady=(3,0))
+        self.overview_status = {}
+        for key, label in (("lock", "Lock: unknown"), ("pf", "PF: unknown")):
+            self.overview_status[key] = ttk.Label(status_bar, text=label)
+            self.overview_status[key].pack(side="left",padx=(0,12))
+
+        viewport = ttk.Frame(page)
+        viewport.pack(fill="both",expand=True)
+        canvas = tk.Canvas(viewport,highlightthickness=0,bg="#f1f6f9",width=1,height=1)
+        scroll = ttk.Scrollbar(viewport,orient="vertical",command=canvas.yview)
+        scroll.pack(side="right",fill="y")
+        canvas.pack(side="left",fill="both",expand=True)
+        canvas.configure(yscrollcommand=scroll.set)
+        blocks = ttk.Frame(canvas)
+        window = canvas.create_window(0,0,window=blocks,anchor="nw")
+        blocks.bind("<Configure>",lambda _:canvas.configure(scrollregion=canvas.bbox("all")))
+        panels = []
+        def reflow(event):
+            canvas.itemconfigure(window,width=event.width)
+            columns = 3 if event.width >= 1080 else 2 if event.width >= 620 else 1
+            for col in range(3):
+                blocks.columnconfigure(col,weight=1 if col < columns else 0,uniform="group" if col < columns else "")
+            for i,panel in enumerate(panels):
+                panel.grid(row=i//columns,column=i%columns,sticky="nsew",padx=2,pady=2)
+        canvas.bind("<Configure>",reflow)
 
         def group(column,row,title,items,span=1):
             panel = tk.Frame(blocks,bg="white",padx=6,pady=3)
-            panel.grid(row=row,column=column,rowspan=span,sticky="nsew",padx=2,pady=2)
+            panels.append(panel)
             panel.columnconfigure(1,weight=1)
             tk.Label(panel,text=title,bg="white",fg=TEAL,font=("TkDefaultFont",10,"bold")).grid(row=0,column=0,columnspan=2,sticky="w",pady=2)
             for j,(key,label) in enumerate(items,1):
                 panel.rowconfigure(j,weight=1)
                 shade = "#eff5f9" if j%2 else "white"
                 tk.Label(panel,text=label,anchor="w",bg=shade,fg=SLATE,padx=3).grid(row=j,column=0,sticky="nsew")
-                field = tk.Label(panel,bg=shade,fg=INK,anchor="e",width=1,padx=3,font=("TkDefaultFont",10,"bold"))
+                field = tk.Label(panel,bg=shade,fg=INK,anchor="e",wraplength=150,justify="right",padx=3,font=("TkDefaultFont",10,"bold"))
                 field.grid(row=j,column=1,sticky="nsew")
                 self.fields[key] = field
         group(0,0,"Live data",LIVE)
-        group(0,1,"Charge & runtime",CHARGE)
         group(1,0,*GROUPS[0])
         group(1,1,*GROUPS[1])
+        group(0,1,"Charge & runtime",CHARGE)
         group(2,0,*GROUPS[2])
         self.cells_chart = tk.Canvas(blocks,bg="white",height=95,width=100,highlightthickness=0)
-        self.cells_chart.grid(row=1,column=2,sticky="nsew",padx=2,pady=2)
+        panels.append(self.cells_chart)
         self.cells_chart.bind("<Configure>",lambda _:self.draw_bars())
         rail = tk.Frame(blocks,bg="white")
-        rail.grid(row=0,column=3,rowspan=2,sticky="nsew",padx=2,pady=2)
+        panels.append(rail)
         rail.rowconfigure(2,weight=1)
         for i,(key,title,color,desc) in enumerate((("RelativeStateOfCharge","SOC",TEAL,"Charge"),("health","SOH",BLUE,"Estimate"))):
             rail.columnconfigure(i,weight=1,uniform="bar")
@@ -124,6 +175,15 @@ class PackView:
             bar.bind("<Configure>",lambda _:self.draw_bars())
             tk.Label(rail,text=desc,bg="white",fg=SLATE,font=("TkDefaultFont",9)).grid(row=3,column=i,pady=(0,8))
         self.show_sample([])
+
+    def overview_read_lock(self):
+        if self.profile.get() != profiles.DEFAULT:
+            return messagebox.showinfo("Lock status", "SBS does not report security or permanent failure. Identify the exact gauge and use its documented access-status reader in BMS profiles when supported.")
+        if not self.profile_ready():
+            return
+        if not messagebox.askyesno("Lock status", "Is the controller independently verified as the selected TI BQ40Z50-family gauge? Read its documented security status only; no unlock or reset.", default="no"):
+            return
+        self.do_lock()
 
     def open_laptop(self):
         self.go(self.laptop_page)
@@ -177,10 +237,18 @@ class PackView:
 
     def show_sample(self,rows):
         result = values(rows)
+        identity = getattr(self,"pack_identity",{})
+        if (result.get("DeviceName") and result.get("SerialNumber") and
+                identity.get("model") == result["DeviceName"] and identity.get("serial") == result["SerialNumber"]):
+            result["device_type"] = identity.get("device_type") or EMPTY
+            result["gauge_firmware"] = identity.get("version") or EMPTY
         for name,field in self.fields.items():
             field.config(text=result.get(name,EMPTY))
         self.draw_bars()
         self.update_cells_chip(result)
+        if not result:
+            self.set_chip("lock", "Lock: —")
+            self.set_chip("pf", "PF: —")
         if self.offline_profile():
             msg = "Use BMS profiles for this controller"
         elif not rows:

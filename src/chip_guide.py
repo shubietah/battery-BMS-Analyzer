@@ -130,7 +130,7 @@ def entry(group,name):
             SERVICE,steps if name in EXTRA_SERVICE and name not in p.CHOICES else where+' → Reset or Cell replacement for service.',links)
     checks=SBS_READ
     reset=NO_RESET
-    adapter='CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.'
+    adapter='CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.'
     status='Basic SBS • only on confirmed compatible packs'
     if name==p.DEFAULT:
         checks='Confirm revision independently. R4 diagnostics decode safety, permanent failure and operation status. Do not assume R4 bit definitions on other revisions.'
