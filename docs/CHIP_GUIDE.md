@@ -518,6 +518,17 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 - **Where to start** — Controller → Laptop / SBS → PIC-based BMS → BMS profiles → Read profile.
 - **Sources** — [Reference 1](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 3](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
 
+### SANYO pack (SBS)
+
+- **Support** — Basic SBS • only on confirmed compatible packs
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
+- **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
+- **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
+- **Reset & recovery** — No implemented hardware reset for this profile. Retain the original readings for OEM service.
+- **Where to start** — Controller → Laptop / SBS → SANYO pack (SBS) → BMS profiles → Read profile.
+- **Sources** — [Reference 1](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/PROFILES.md) · [Reference 2](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/HARDWARE.md) · [Reference 3](https://www.silabs.com/interface/usb-bridges/classic/device.cp2112)
+
 ### Other SBS
 
 - **Support** — Basic SBS • only on confirmed compatible packs

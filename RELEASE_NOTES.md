@@ -2,6 +2,8 @@
 
 Desktop compatibility update. Hardware validation is still required for individual adapters and pack revisions.
 
+Additional CP2112-compatible bridges with altered USB IDs can be discovered by their CP2112 product string, or by entering an exact VID:PID in Device / port. No USB identity or OTP changes. The adapter must return the CP2112 version and SMBus configuration reports. Overview and Registers use scrollable layouts for smaller displays; invalid cell-register maps are marked unverified, and capacity units follow BatteryMode.
+
 Overview labels cycle count explicitly and separates SBS flags, verified gauge lock state and permanent-failure status. The SANYO pack (SBS) profile supports standard battery information without assuming a controller or providing undocumented service operations.
 
 ## Choose one download

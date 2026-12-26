@@ -61,7 +61,7 @@ class HomeUI:
         if len(mv) < 2:
             return self.set_chip("cells", "Cells: —")
         spread = max(mv) - min(mv)
-        self.set_chip("cells", "%dS · spread %d mV" % (len(mv), spread),
+        self.set_chip("cells", "%d cells read · spread %d mV" % (len(mv), spread),
                       "warn" if spread > SPREAD_WARN_MV else "good")
 
     def update_lock_chip(self, mode):

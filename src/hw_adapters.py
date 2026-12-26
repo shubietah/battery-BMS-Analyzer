@@ -18,12 +18,43 @@ MAC = 0x00                     # ManufacturerAccess command
 CP2112_USB_IDS = ((0x10C4, 0xEA90), (0x89C4, 0x001D), (0x45EB, 0x1451))
 
 
-def enumerate_cp2112(hid_module=None):
-    """Enumerate only supported USB ID pairs, without issuing any HID commands."""
+def parse_cp2112_id(value):
+    """An explicitly selected VID:PID, never a wildcard."""
+    import re
+    if not re.fullmatch(r"[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}", value.strip()):
+        raise ValueError("Enter a CP2112 USB ID as four hex digits:four hex digits")
+    vid, pid = (int(x, 16) for x in value.strip().split(":"))
+    if vid == 0 or pid == 0:
+        raise ValueError("USB wildcard IDs are not allowed")
+    return vid, pid
+
+
+def _vendor_hid(item):
+    # Some legacy Windows HID enumeration omits the usage page. Never
+    # automatically open ordinary keyboard/mouse or consumer-control usages.
+    page = item.get("usage_page") or 0
+    return page == 0 or 0xFF00 <= page <= 0xFFFF
+
+
+def enumerate_cp2112(hid_module=None, usb_id=None):
+    """List candidate devices without sending any HID commands.
+    Unknown IDs require a CP2112 product descriptor or explicit VID:PID.
+    """
     if hid_module is None:
         import hid as hid_module
-    return [item for vid, pid in CP2112_USB_IDS
-            for item in hid_module.enumerate(vid, pid)]
+    if usb_id is not None:
+        vid, pid = usb_id
+        if not (0 < vid <= 65535 and 0 < pid <= 65535):
+            raise ValueError("USB wildcard IDs are not allowed")
+        return [item for item in hid_module.enumerate(vid, pid)
+                if item.get("vendor_id") == vid and item.get("product_id") == pid
+                and _vendor_hid(item)]
+    known = [item for vid, pid in CP2112_USB_IDS
+             for item in hid_module.enumerate(vid, pid)]
+    if known:
+        return known
+    return [item for item in hid_module.enumerate(0, 0)
+            if _vendor_hid(item) and "CP2112" in str(item.get("product_string") or "").upper()]
 
 
 class _Base:
@@ -62,23 +93,25 @@ class CP2112Adapter(_Base):
     """Silicon Labs CP2112 USB-HID-to-SMBus bridge (AN495). Needs the `hid` (hidapi) package."""
     name = "Silicon Labs CP2112 (WebHID in the page is the tested path)"
 
-    def __init__(self):
+    def __init__(self, usb_id=None):
         import hid  # raises ImportError if hidapi is absent
         self.hid = hid
-        found = enumerate_cp2112(hid)
+        found = enumerate_cp2112(hid, usb_id)
         if len(found) != 1:
-            raise RuntimeError("Connect exactly one supported CP2112 (10C4:EA90, 89C4:001D or 45EB:1451).")
+            raise RuntimeError("Connect exactly one CP2112 or enter its exact VID:PID in Device / port. Disconnect identical adapters.")
         item = found[0]
         self.usb_id = (item["vendor_id"], item["product_id"])
         self.dev = hid.device()
         try:
             self.dev.open_path(item["path"])
-            part = self._feature(0x05)
-            if len(part) < 3 or part[1] != 12:
+            custom = self.usb_id not in CP2112_USB_IDS
+            # Unknown IDs must return the expected report headers themselves.
+            part = list(self.dev.get_feature_report(0x05,64)) if custom else self._feature(0x05)
+            if len(part) < 3 or part[0] != 0x05 or part[1] != 12:
                 raise RuntimeError("Unexpected HID part number (not a CP2112)")
             self.rev = part[2]
-            cfg = self._feature(0x06)
-            if len(cfg) < 7:
+            cfg = list(self.dev.get_feature_report(0x06,64)) if custom else self._feature(0x06)
+            if len(cfg) < (14 if custom else 7) or cfg[0] != 0x06:
                 raise RuntimeError("Incomplete CP2112 configuration")
             self.hz = (cfg[1] << 24) | (cfg[2] << 16) | (cfg[3] << 8) | cfg[4]
             self.own_address = cfg[5] >> 1

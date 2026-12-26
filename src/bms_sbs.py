@@ -165,6 +165,31 @@ def flag_rows(rows):
     return out
 
 
+def cell_check(rows):
+    """Screen non-standard cell words before estimating topology or imbalance.
+    Plausibility is not proof of a supported controller-specific register map.
+    """
+    d = by_name(rows)
+    candidates = []
+    for i in range(1, 5):
+        r = d.get("Cell%dVoltage" % i, {})
+        if not r.get("ok"):
+            continue
+        v = r.get("value")
+        if type(v) is not int or v in (0, 65535):
+            continue
+        if not 0 < v <= 5000:
+            return [], "Unverified: implausible cell register"
+        candidates.append((i, v))
+    pack = d.get("Voltage", {})
+    pv = pack.get("value") if pack.get("ok") else None
+    if len(candidates) < 2 or type(pv) is not int or not 0 < pv < 65535:
+        return [], "Unverified: incomplete readings"
+    if abs(sum(v for _, v in candidates) - pv) > max(100, pv * 0.02):
+        return [], "Unverified: cell sum differs from pack"
+    return candidates, "Plausible (OEM map unverified)"
+
+
 def summary_notes(rows):
     """Plain-language lines that make the raw table readable."""
     d = by_name(rows)
@@ -178,16 +203,13 @@ def summary_notes(rows):
         on = set_flags(md["raw"], MODE_BITS)
         notes.append("BatteryMode: " + (", ".join(on) if on else "no flags set") +
                      ("  — capacity values are in 10 mWh, not mAh" if md["raw"] & 0x8000 else ""))
-    cells = [d[n]["value"] for n in ("Cell1Voltage", "Cell2Voltage", "Cell3Voltage", "Cell4Voltage")
-             if n in d and d[n]["ok"] and d[n]["value"]]
-    if len(cells) >= 2:
-        notes.append("Cells (mV): %s — delta %d mV (cell registers are manufacturer-specific)" %
-                     (", ".join(str(c) for c in cells), max(cells) - min(cells)))
-    if d.get("Voltage", {}).get("ok") and cells:
-        tot = sum(cells)
-        pv = d["Voltage"]["value"]
-        if abs(tot - pv) > max(100, pv * 0.02):
-            notes.append("Note: cell sum %d mV differs from pack Voltage %d mV by more than 2%%." % (tot, pv))
+    cells, note = cell_check(rows)
+    if any(r.get("kind") == "cell" for r in rows):
+        notes.append("Cell mapping: " + note)
+    if cells:
+        readings = [v for _, v in cells]
+        notes.append("Cells (mV): %s — delta %d mV (manufacturer-specific)" %
+                     (", ".join(str(c) for c in readings), max(readings) - min(readings)))
     return notes
 
 
@@ -196,9 +218,13 @@ def to_csv(rows):
     b = io.StringIO()
     w = csv.writer(b)
     w.writerow(["command", "name", "value", "unit", "raw", "error"])
+    mode = by_name(rows).get("BatteryMode", {})
     for r in rows:
         raw = ("0x%04X" % r["raw"]) if isinstance(r["raw"], int) else (r["raw"].hex().upper() if r["raw"] else "")
-        w.writerow(["0x%02X" % r["cmd"], r["name"], r["text"], r["unit"], raw, r.get("err", "")])
+        unit = r["unit"]
+        if unit == "mAh":
+            unit = ("10 mWh" if mode["raw"] & 0x8000 else "mAh") if mode.get("ok") else "raw capacity units"
+        w.writerow(["0x%02X" % r["cmd"], r["name"], r["text"], unit, raw, r.get("err", "")])
     return b.getvalue()
 
 

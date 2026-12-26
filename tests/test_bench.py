@@ -109,6 +109,37 @@ class Bench(unittest.TestCase):
                 CP2112Adapter()
         hid.device.assert_not_called()
 
+    def test_cp2112_unknown_usb_id(self):
+        from hw_adapters import enumerate_cp2112, parse_cp2112_id
+        vid, pid = 0x1234, 0xabcd
+        item = dict(vendor_id=vid, product_id=pid, path=b"clone",
+                    usage_page=0xff00, product_string="CP2112 Bridge")
+        keyboard = dict(vendor_id=0xaaaa, product_id=0xbbbb, path=b"keyboard",
+                        usage_page=1, product_string="CP2112 keyboard")
+        hid = Mock()
+        hid.enumerate.side_effect = lambda v,p: [item, keyboard] if (v,p)==(0,0) else [item] if (v,p)==(vid,pid) else []
+        self.assertEqual(enumerate_cp2112(hid), [item])
+        self.assertEqual(parse_cp2112_id("1234:ABCD"), (vid,pid))
+        with self.assertRaises(ValueError):
+            parse_cp2112_id("0000:ABCD")
+        cfg=[6,0,1,134,160,2,0,1,244,1,244,1,0,3]
+        with patch.dict(sys.modules, {"hid": hid}):
+            for bad in ([5,11,2], [4,12,2]):
+                hid.device.return_value.reset_mock()
+                hid.device.return_value.get_feature_report.side_effect = [bad]
+                with self.assertRaises(RuntimeError):
+                    CP2112Adapter()
+                hid.device.return_value.write.assert_not_called()
+                hid.device.return_value.send_feature_report.assert_not_called()
+            hid.device.return_value.get_feature_report.side_effect = [[5,12,2],cfg,cfg]
+            hid.device.return_value.read.return_value = []
+            item["product_string"] = "Unknown bridge"
+            self.assertEqual(enumerate_cp2112(hid), [])
+            adapter = CP2112Adapter((vid,pid))
+            self.assertEqual(adapter.usb_id,(vid,pid))
+            self.assertIn("1234:ABCD",adapter.probe()["detail"])
+            adapter.close()
+
     def test_cp2112_standard_words(self):
         a=object.__new__(CP2112Adapter)
         a.auto=0
