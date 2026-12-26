@@ -13,7 +13,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ40Z50 family (R4 diagnostics)
 
 - **Support** — Desktop service • exact firmware required
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Confirm revision independently. R4 diagnostics decode safety, permanent failure and operation status. Do not assume R4 bit definitions on other revisions.
@@ -24,7 +24,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ40Z80
 
 - **Support** — Desktop service • exact firmware required
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read fixed manufacturer status blocks. Compare safety, permanent failure and security state before and after authorized service.
@@ -35,7 +35,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ4050
 
 - **Support** — Desktop service • exact firmware required
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read fixed manufacturer status blocks. Compare safety, permanent failure and security state before and after authorized service.
@@ -46,7 +46,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ78350-R1
 
 - **Support** — Desktop service • exact firmware required
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read fixed manufacturer status blocks. Compare safety, permanent failure and security state before and after authorized service.
@@ -57,7 +57,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z45
 
 - **Support** — Legacy diagnostics
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read three 16-bit status words. Decode primary PF with the exact profile. Safety status is raw. Verify firmware before interpreting flags. SLUU313A • legacy PFKey documented.
@@ -68,7 +68,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z65-R1
 
 - **Support** — Legacy diagnostics
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read three 16-bit status words. Decode primary PF with the exact profile. Safety status is raw. Verify firmware before interpreting flags. SLUU386 • legacy PFKey documented.
@@ -79,7 +79,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z75
 
 - **Support** — Legacy diagnostics
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read three 16-bit status words. Decode primary PF with the exact profile. Safety status is raw. Verify firmware before interpreting flags. SLUU265A • legacy PFKey documented.
@@ -90,7 +90,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z90-V110
 
 - **Support** — Legacy diagnostics
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read three 16-bit status words. Decode primary PF with the exact profile. Safety status is raw. Verify firmware before interpreting flags.
@@ -134,7 +134,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ40Z60
 
 - **Support** — Desktop service • exact firmware required
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Verify the exact firmware independently. Use the wizard pre-checks and compare the resulting fault and protection states.
@@ -145,7 +145,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ3060
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName. SLUU319B §A.1.2.10 documents PFKey, distinct from a restart.
@@ -156,7 +156,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z70
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName. SLUU265A • legacy PFKey documented.
@@ -167,7 +167,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z80-V110
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName. SLUU276 • legacy PFKey documented.
@@ -178,7 +178,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z95
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName. SLUU264A • legacy PFKey documented.
@@ -189,7 +189,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z40
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName. SLUU313A • legacy PFKey documented.
@@ -200,7 +200,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z60-R1
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName. SLUU386 • legacy PFKey documented.
@@ -211,7 +211,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ41Z50
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName. SLUUCP8B §17.1.25 • PF data reset documented.
@@ -222,7 +222,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ40Z55
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName. Compatibility unverified.
@@ -233,7 +233,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ2083
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -244,7 +244,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ2084
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -255,7 +255,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ2085
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -266,7 +266,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ80201
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -277,7 +277,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ208X
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -288,7 +288,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20869
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -299,7 +299,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ30Z55
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -310,7 +310,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ78350
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -321,7 +321,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z65
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -332,7 +332,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ20Z90
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName. SLUU264A • legacy PFKey documented.
@@ -400,7 +400,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### M37512
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -411,7 +411,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### MAX1781
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -422,7 +422,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### R2J240
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -433,7 +433,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### SN8030
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -444,7 +444,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ8030
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -455,7 +455,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ8055
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -466,7 +466,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### BQ9000
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -477,7 +477,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### RAJ240090
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -488,7 +488,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### RAJ240100
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -499,7 +499,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### RAJ240 series
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -510,7 +510,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### PIC-based BMS
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -521,7 +521,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### Other SBS
 
 - **Support** — Basic SBS • only on confirmed compatible packs
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Read BatteryStatus, voltage, temperature and cycle count where exposed. Use Uno v4 for variable-length DeviceName.
@@ -837,7 +837,7 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 ### Other TI BQ40Z50 family • technician key
 
 - **Support** — Desktop service • exact firmware required
-- **Adapter** — CP2112 for word reads, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
+- **Adapter** — CP2112 for word reads and experimental SBS identity strings, or Uno / ESP32-C3 with SMBus bridge v4 for words and blocks.
 - **Firmware & software** — CP2112 uses its factory firmware. For DIY select Adapter firmware → SMBus bridge v4 with the pack disconnected. Use the exact Uno or ESP32-C3 image. ArduinoOBI is a separate firmware.
 - **Interface & wiring** — Confirmed SBS at 0x0B only. Match SMBC/SCL, SMBD/SDA and signal reference to the pack manual. Check logic levels and pull-ups. Never connect pack power to adapter logic. Use one bus master.
 - **What to check** — Verify the exact firmware independently. Use the wizard pre-checks and compare the resulting fault and protection states.

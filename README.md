@@ -2,7 +2,7 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.5.4
+### Portable desktop 1.5.5
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. See [release notes](RELEASE_NOTES.md).
 
