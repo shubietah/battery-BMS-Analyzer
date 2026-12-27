@@ -103,8 +103,6 @@ class ProfileUI:
         import ev_links
         import pack_status
         model = self.profile.get()
-        if len(self.mode_buttons) < 2:
-            return messagebox.showinfo("EV Workshop", "EV Workshop is disabled in this session.")
         if self.adapter is not None:
             return messagebox.showinfo('Smart BMS','Disconnect the top SBS adapter before switching interfaces.')
         self.switch_mode(1)
