@@ -574,8 +574,10 @@ library on this computer (Tools → Firmware library); never shipped with the ap
   Use them with Restore backup… on a stock pack with the same PCB number (the stock-firmware lockout fix).
   Two V10 S-record images from v10.7z (stock V10 per the owner; source not documented).
 At flash time the picker offers the bundled open firmware, your stock files, or another file you choose.
-Not in your folder yet: V10 open firmware (davidmpye V10_Dyson_BMS v1.2, Codeberg) and V11/V15 open firmware
-  (vladislav1983 V11_Dyson_BMS v1.0.1). Your Drive has their source zips only.
+Upstream releases: V10 v1.2 (reference-only without a publisher digest), V11/V15 v1.0.1 momentary and
+  V12 v1.0.1 toggle (separate SHA-256-pinned asset). Match ATSAMD20E15, BQ7693003 at 0x08 and 7S for V12.
+  Extract private ZIP/RAR/7z archives locally and import only the matching image; do not execute archive scripts.
+  Additional V6/V7/V8 projects are research references, not validated firmware.
 
 Flash a PIC pack (V6/V7/V8) with FU-Dyson-BMS
  1. Cells above 3.0 V and within 0.1 V; replace a dead group first.

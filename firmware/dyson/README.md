@@ -33,3 +33,5 @@ OpenOCD. Files whose checksum changed are dropped from the list. Nothing in the 
 V10 v1.2 and V11/V15 v1.0.1 release assets are indexed in the manifest. Open **Firmware → Upstream releases…**, select the matching pack and asset, download from the original publisher, then import the downloaded file into the private library. The app checks the release size and verifies publisher SHA-256 when published. The V10 assets have no publisher digest and are explicitly unverified. The V12 toggle image is not offered for V11/V15. No new binaries are redistributed. The same dialog links to PCB reference photographs; board variants must be independently identified.
 
 Flashing is one-way: Dyson's stock firmware is read-protected and cannot be saved or restored.
+
+V12 has a separate SHA-256-pinned toggle-trigger release reference (ATSAMD20E15 + BQ7693003, 7S); no binary is newly bundled. See [Dyson help](../../docs/DYSON.md) for private archive import and other research references.

@@ -152,12 +152,12 @@
     "family": "Dyson V12 Detect Slim",
     "model": "965470-01 example",
     "connection": "Confirm the Slim battery assembly, latch and serial number.",
-    "diagnosis": "Record LCD warnings. Check the filter and air path if indicated. Compare run time in the same power mode with the same cleaner head.",
+    "diagnosis": "Firmware reference only: compatible ATSAMD20E15, BQ7693003 (I²C 0x08), 7S; distinct toggle-trigger image v1.0.1. No verified V12 live read. Record LCD warnings, check filter/air path, compare runtime in same mode and cleaner head.",
     "sources": [
       "https://www.dyson.com/support/journey/tools/965470-01",
       "https://www.dyson.com/content/dam/dyson/maintenance/user-guides/en_US/vacuumcleaners/cordlessstickvacuums/v12/447625-01.pdf#page=6"
     ],
-    "reset": "Community replacement firmware only. Original firmware PF clear unknown. Only investigate boards matching ATSAMD20E15, BQ7693003 and 7S.",
+    "reset": "No V12 reset or live write implemented. Firmware picker verifies published SHA-256; experimental replacement, not OEM recovery.",
     "research": [
       "https://github.com/vladislav1983/V11_Dyson_BMS/"
     ]

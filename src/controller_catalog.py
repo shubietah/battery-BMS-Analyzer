@@ -107,6 +107,8 @@ def adapter(name):
         return 'No adapter • Windows CIM / Linux power_supply'
     if name == DYSON:
         return 'PICkit 3/4 • external EEPROM file workflow only'
+    if name == 'Dyson V12 Detect Slim':
+        return 'External SWD probe • firmware reference only, exact board must match; no verified live telemetry'
     if name == DYSON_LINE:
         return '3.3 V USB-serial adapter • RX through 1 kΩ to the pack data pin, GND to pack negative, TX not connected'
     if name.startswith('Makita LXT'):

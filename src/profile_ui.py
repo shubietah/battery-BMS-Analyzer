@@ -139,6 +139,10 @@ class ProfileUI:
             add("How to connect", lambda: self.profile_output(dyson.WIRING_LINE))
             add("Firmware", self.dyson_firmware)
             add("Check firmware file…", self.dyson_check_firmware)
+        elif model == "Dyson V12 Detect Slim":
+            add("Firmware", self.dyson_firmware)
+            add("Check firmware file…", self.dyson_check_firmware)
+            add("PCB / compatibility guide", self.chip_guide)
         else:
             if model in cat.SMART:
                 add("Smart BMS setup", self.open_smart)
@@ -503,12 +507,14 @@ class ProfileUI:
         top = ttk.Frame(win, padding=8)
         top.pack(fill="x")
         ttk.Label(top, text="Pack").pack(side="left")
-        default = lib.MODELS[0] if self.profile.get() == cat.DYSON else lib.MODELS[2]
+        default = (lib.MODELS[0] if self.profile.get() == cat.DYSON else
+                   lib.MODELS[3] if self.profile.get() == "Dyson V12 Detect Slim" else lib.MODELS[2])
         model = tk.StringVar(value=default)
         ttk.Combobox(top, textvariable=model, values=lib.MODELS, state="readonly", width=28).pack(side="left", padx=6)
         ttk.Label(win, wraplength=790, justify="left", padding=(8, 0), text=(
             "Bundled: open firmware the app may share. Your library: stock Dyson files you import from this computer "
-            "into the app's private firmware library (Tools → Firmware library). They stay on this computer and are "
+            "into the app's private firmware library (Tools → Firmware library). Extract ZIP, RAR or 7z backups locally first; "
+            "import only the image, never an executable or script. They stay on this computer and are "
             "never uploaded or shipped with the app. Choosing one copies it to " + library.folder + " for the "
             "PICkit or OpenOCD.")).pack(anchor="w")
         box = tk.Listbox(win, height=10)
@@ -617,11 +623,16 @@ class ProfileUI:
                     if lib.model_of("firmware", record) == model.get() and record.get("pinout"):
                         webbrowser.open(record["pinout"])
                         return
+            def research():
+                records = library.references(model.get())
+                self.profile_output("\n\n".join(item["project"] + "\n" + item["source"] + "\n" + item["status"]
+                    for item in records) or "No additional research references for this family.")
             actions = ttk.Frame(dlg, padding=8)
             actions.pack(fill="x")
             ttk.Button(actions, text="Download selected", command=open_download).pack(side="left", padx=2)
             ttk.Button(actions, text="Import downloaded file", command=import_download).pack(side="left", padx=2)
             ttk.Button(actions, text="PCB photos / reference", command=references).pack(side="left", padx=2)
+            ttk.Button(actions, text="Research sources", command=research).pack(side="left", padx=2)
 
         bar = ttk.Frame(win, padding=8)
         bar.pack(fill="x")
