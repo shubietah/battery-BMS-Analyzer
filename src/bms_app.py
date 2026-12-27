@@ -2088,8 +2088,8 @@ def main():
             raise RuntimeError("Power board controls missing")
         for board in obi.IMAGES:
             obi.image(board)
-        if len(app.mode_buttons) != (2 if EV_WORKSHOP else 1):
-            raise RuntimeError("EV Workshop button shown while it is on hold" if not EV_WORKSHOP else "Missing EV button")
+        if len(app.mode_buttons) != 1:
+            raise RuntimeError("Unexpected top-level mode buttons; EV Workshop is opened from the Smart BMS workflow")
         if EV_WORKSHOP:
             app.switch_mode(1)
             app.ev.demo()
