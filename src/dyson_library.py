@@ -8,10 +8,11 @@ file copies it out to a working folder and shows the PICkit or OpenOCD step.
 """
 import hashlib
 import os
+import re
 
 import bms_dyson as dyson
 
-MODELS = ("V6 / V7 / V8 (PIC16LF1847)", "V10 (SAMD20)", "V11 / V15 (SAMD20)")
+MODELS = ("V6 / V7 / V8 (PIC16LF1847)", "V10 (SAMD20)", "V11 / V15 (SAMD20)", "V12 toggle (SAMD20)")
 KINDS = ("stock firmware", "stock EEPROM image", "open firmware", "other")
 
 
@@ -32,6 +33,8 @@ def model_of(section, entry):
         " " + entry.get("name", "") + " " + entry.get("note", "")
     if "PIC" in text or section == "stock_eeprom" or "V6" in text or "V7" in text or "V8" in text:
         return MODELS[0]
+    if re.search(r"\bV12\b", text):
+        return MODELS[3]
     if "V10" in text:
         return MODELS[1]
     return MODELS[2]
@@ -39,7 +42,7 @@ def model_of(section, entry):
 
 FL_KIND = {"stock firmware": "Controller image", "stock EEPROM image": "Data flash / EEPROM",
            "open firmware": "Community image", "other": "Donor"}
-CHIP = {MODELS[0]: "PIC16LF1847", MODELS[1]: "SAMD20", MODELS[2]: "SAMD20"}
+CHIP = {MODELS[0]: "PIC16LF1847", MODELS[1]: "SAMD20", MODELS[2]: "SAMD20", MODELS[3]: "ATSAMD20E15"}
 SOURCE = "Imported in the Dyson firmware picker"
 
 
@@ -113,6 +116,11 @@ class Library:
                 if model_of("firmware", entry) == model
                 for asset in entry.get("assets", [])]
 
+    def references(self, model):
+        """Research links only; never return these as firmware choices."""
+        return [entry for entry in self.manifest.get("research", [])
+                if any(pack in model.split(" (")[0].split(" / ") for pack in entry["packs"])]
+
     def import_release(self, path, asset):
         """Import a selected upstream download; reject unexpected length or publisher digest."""
         if asset not in self.releases(asset.get("model")):
@@ -169,6 +177,11 @@ class Library:
 def steps_for(choice, model):
     """What to do with the chosen file. The app itself never flashes."""
     lines = ["Selected: " + choice["label"], "File: " + choice["path"], "SHA-256: " + choice["sha256"], ""]
+    if model == MODELS[3]:
+        lines += ["V12 toggle build: require an exact ATSAMD20E15, BQ7693003 at 0x08 and 7S board.",
+                  "Not a V11/V15 momentary-trigger image. LPC804 and V10 boards are excluded.",
+                  "Experimental firmware, physical verification pending. Review the upstream board and SWD documentation; preserve the original where readable. Nothing was written."]
+        return "\n".join(lines)
     if choice["kind"] == "stock EEPROM image":
         lines.append("This is EEPROM data, not program code. Use it with Restore backup… (EEPROM only), then Verify "
                      "read-back… Same PCB number only.")

@@ -1,6 +1,6 @@
 # Dyson cordless vacuum packs
 
-Two entries in the **Controller** menu. Both work in **Diagnose → BMS profiles**. Neither writes to a pack by itself: writes go through the PICkit, from files the app makes.
+The **Controller → Dyson** menu includes PIC EEPROM service, V11/V15 listen-only telemetry, and V12 Detect Slim firmware reference. The app does not flash battery firmware.
 
 | Controller choice | Packs | Hardware | What you get |
 |---|---|---|---|
@@ -152,3 +152,37 @@ Facts only; no code or data files from these projects are included. This app sta
 * V10_Dyson_BMS wiki (David Pye; GPL-3): the V10 and V11 share the delimited frame format; V10 data not decoded.
 * FU-Dyson-BMS (tinfever; GPL-3 with a hardware addendum): EEPROM layout, fault bits and LED codes, and the PICkit
   wiring warning.
+
+
+## V12 toggle firmware and additional research
+
+For V12 Detect Slim, open **BMS profiles → Firmware → Upstream releases**. The separate
+[`Dyson_V12_BMS_v1.0.1_toggle.hex`](https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1)
+is GPL-3.0-or-later, 75,748 bytes, SHA-256
+`2ea67b301f478ac2d260a309f4eb235919183b2fa7b7e8805882cfb67d487bdb`.
+The local file reviewed in this audit matches the publisher's digest. This identifies the file,
+not a safe or universally compatible pack. Its upstream requirements are ATSAMD20E15,
+BQ7693003 at I²C 0x08, and 7S; V10, LPC804 and motor-controller boards are excluded.
+Use the toggle variant only for the matching V12 board. No V12 live reading has been validated.
+The V11 SWD PCB photograph is not a V12 pinout. Follow board-specific upstream references.
+
+| Source | Evidence | Status in app |
+|---|---|---|
+| [ottelo9 V6/V7/V8](https://github.com/ottelo9/Dyson-BMS-V6V7V8/releases/tag/2026-03-02) | Separate V6/V7 and V8 ZIP assets (publisher SHA-256 available) | Research only; verify archive contents, hardware, and license addendum before integration |
+| [Pr0metheus2 Boost/Eco](https://github.com/Pr0metheus2/Dyson-BMS-V6-V7-V8-Dual-mode-Boost-Eco/releases) | V6/V7 v3.9 and V8 v3.8 HEX releases | Research only; modified charging behavior, no hardware validation |
+| [open-dyson-battery](https://github.com/dr-mark-roberts/open-dyson-battery) | MIT V6 PCB 188002 and V8 PCB 180207 schematics | Educational reference only; prototype lacks charging temperature monitoring |
+| [V8 SV25 PCB 233725](https://github.com/tinfever/FW-Dyson-BMS/issues/79) | Board-specific PCB photos | Visual identification only |
+| [Coldblackice V11/V15](https://github.com/Coldblackice/Dyson_V11_BMS) | ST-Link V2 SWD documentation; no published release assets found | Research only |
+| [V10 upstream continuation](https://codeberg.org/davidmpye/V10_Dyson_BMS) | Source repository moved from GitHub | Reference only; independently confirm release and digest |
+
+## Private local import
+
+Original Dyson code, EEPROM dumps and unlicensed archives are **not redistributed**.
+Extract your own ZIP, RAR or 7z archives with a trusted local archive tool, then use
+**Firmware → Import local…** to add only the actual HEX, S-record, ELF or BIN file.
+The generic Firmware library also supports importing recognised files from an extracted folder
+(one folder at a time). The app calculates SHA-256 and stores the image locally;
+do not execute any scripts, installers or utilities found inside archives.
+Archive extensions are not proof of format. A 512-byte unknown EEPROM file is not assumed to be
+a valid 256-byte PIC EEPROM or a complete firmware image. Unknown stock files require
+independent provenance and exact board identification before use. No uploads are performed.

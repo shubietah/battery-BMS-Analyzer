@@ -81,6 +81,14 @@ class Store(unittest.TestCase):
         with self.assertRaises(ValueError):
             fw.inspect('v10.mot', srec().replace('S9', 'S1').encode())
 
+    def test_arm_elf_import_header(self):
+        data = bytearray(52)
+        data[:7] = b"\x7fELF\x01\x01\x01"
+        data[18:20] = (40).to_bytes(2,"little")
+        self.assertIn("ARM ELF", fw.inspect("firmware.elf", bytes(data)))
+        with self.assertRaises(ValueError):
+            fw.inspect("firmware.elf", b"not an elf")
+
     def test_suggest_known_file(self):
         data = b'stock image'
         known = dict(kind='Controller image', model='Demo V10', chip='ATSAMD20', version='stock',

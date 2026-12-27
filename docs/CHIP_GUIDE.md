@@ -733,14 +733,14 @@ Generated with python -I tools/export_web.py --guide from the same data used in 
 
 ### Dyson V12 Detect Slim
 
-- **Support** — Manual checks • external evidence only
-- **Adapter** — Manual checks with the matching charger • no supported CP2112 or Uno driver
-- **Firmware & software** — No pack communication firmware in this release. Confirm the model and PCB revision before using any external tool.
-- **Interface & wiring** — Confirm the Slim battery assembly, latch and serial number. No verified signal terminal map in the app.
-- **What to check** — 965470-01 example. Record LCD warnings. Check the filter and air path if indicated. Compare run time in the same power mode with the same cleaner head.
-- **Reset & recovery** — Community replacement firmware only. Original firmware PF clear unknown. Only investigate boards matching ATSAMD20E15, BQ7693003 and 7S. No hardware reset in this app.
-- **Where to start** — Controller → Dyson → Dyson V12 Detect Slim → Reset → Workshop & log → Log test.
-- **Sources** — [Reference 1](https://www.dyson.com/support/journey/tools/965470-01) · [Reference 2](https://www.dyson.com/content/dam/dyson/maintenance/user-guides/en_US/vacuumcleaners/cordlessstickvacuums/v12/447625-01.pdf#page=6) · [Reference 3](https://github.com/vladislav1983/V11_Dyson_BMS/)
+- **Support** — Firmware reference • no native V12 hardware read
+- **Adapter** — External SWD probe only; no connection from this profile.
+- **Firmware & software** — Separate GPL-3 v1.0.1 toggle-trigger HEX with publisher SHA-256. Not the V11/V15 momentary build.
+- **Interface & wiring** — Confirm ATSAMD20E15, BQ7693003 at I²C 0x08 and 7S. The V11 PCB photograph is not a V12 pinout.
+- **What to check** — Match exact PCB, MCU, chemistry and configuration. Exclude LPC804, V10 and motor-controller boards. Record LCD warnings and check filter/air path; compare runtime in the same mode and cleaner head.
+- **Reset & recovery** — No V12 reset or automatic programming. Experimental replacement, not OEM recovery; hardware validation pending.
+- **Where to start** — Controller → Dyson → Dyson V12 Detect Slim → BMS profiles → Firmware → Upstream releases.
+- **Sources** — [Reference 1](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/DYSON.md) · [Reference 2](https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1) · [Reference 3](https://www.dyson.com/support/journey/tools/965470-01) · [Reference 4](https://www.dyson.com/content/dam/dyson/maintenance/user-guides/en_US/vacuumcleaners/cordlessstickvacuums/v12/447625-01.pdf#page=6)
 
 ### Dyson V15 Detect
 

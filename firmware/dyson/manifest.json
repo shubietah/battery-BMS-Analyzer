@@ -83,6 +83,31 @@
         }
       ],
       "pinout": "https://github.com/vladislav1983/V11_Dyson_BMS"
+    },
+    {
+      "packs": [
+        "V12 Detect Slim (toggle trigger; ATSAMD20E15 + BQ7693003, I2C 0x08, 7S only)"
+      ],
+      "chip": "ATSAMD20",
+      "project": "vladislav1983 V11_Dyson_BMS",
+      "release": "v1.0.1",
+      "source": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1",
+      "commit": "d8fe77b776bbbdbcf752e1d439d039398334af06",
+      "licence": "GPL-3.0-or-later",
+      "tool": "SWD probe + OpenOCD (chip-erase first)",
+      "bundled": false,
+      "file": null,
+      "sha256": null,
+      "assets": [
+        {
+          "name": "Dyson_V12_BMS_v1.0.1_toggle.hex",
+          "size": 75748,
+          "sha256": "2ea67b301f478ac2d260a309f4eb235919183b2fa7b7e8805882cfb67d487bdb",
+          "url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/download/v1.0.1/Dyson_V12_BMS_v1.0.1_toggle.hex"
+        }
+      ],
+      "pinout": "https://github.com/vladislav1983/V11_Dyson_BMS",
+      "note": "Experimental, separate toggle-trigger build; no claim of hardware validation. Not for LPC804, V10, motor controller, or momentary-trigger builds."
     }
   ],
   "stock_eeprom": [
@@ -147,6 +172,54 @@
       "chip": "ATSAMD20",
       "note": "Second V10 stock image (per the owner), dated 14.08.2023, differs from v10pp.mot. Not bundled: import it into your library.",
       "sha256": "19c790a0e717a69eb637470c35144738e447cc64a9759a5897191d931eef3e37"
+    }
+  ],
+  "research": [
+    {
+      "packs": [
+        "V6",
+        "V7",
+        "V8"
+      ],
+      "project": "ottelo9 Dyson-BMS-V6V7V8",
+      "source": "https://github.com/ottelo9/Dyson-BMS-V6V7V8/releases/tag/2026-03-02",
+      "status": "Research only: separate V6/V7 and V8 archives; untested board and release contents, license hardware addendum requires review."
+    },
+    {
+      "packs": [
+        "V6",
+        "V7",
+        "V8"
+      ],
+      "project": "Pr0metheus2 dual-mode Boost/Eco",
+      "source": "https://github.com/Pr0metheus2/Dyson-BMS-V6-V7-V8-Dual-mode-Boost-Eco/releases",
+      "status": "Research only: modified charging behavior, unverified compatibility and license; never offered as ready to flash."
+    },
+    {
+      "packs": [
+        "V6",
+        "V8"
+      ],
+      "project": "open-dyson-battery (MIT)",
+      "source": "https://github.com/dr-mark-roberts/open-dyson-battery",
+      "status": "Schematics and educational source only: proof of concept lacks charging temperature monitoring."
+    },
+    {
+      "packs": [
+        "V10"
+      ],
+      "project": "davidmpye V10 continued maintenance",
+      "source": "https://codeberg.org/davidmpye/V10_Dyson_BMS",
+      "status": "Upstream moved to Codeberg; check release and provenance before import."
+    },
+    {
+      "packs": [
+        "V11",
+        "V15"
+      ],
+      "project": "Coldblackice Dyson_V11_BMS",
+      "source": "https://github.com/Coldblackice/Dyson_V11_BMS",
+      "status": "Alternate SWD programmer documentation (ST-Link V2); no release assets found. Research only."
     }
   ]
 }
