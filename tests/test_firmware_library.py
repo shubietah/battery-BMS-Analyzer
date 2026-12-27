@@ -59,6 +59,15 @@ class Catalog(unittest.TestCase):
         self.assertEqual(service.pack_updaters([{'Model': 'X', 'Laptop': 'Dell Inc. Demo'}]), [])
 
 
+
+    def test_direct_download_catalog_is_pinned_and_vendor_pages_stay_manual(self):
+        direct=[r for r in fw.CATALOG if r.get('download_url')]
+        self.assertEqual(len(direct),9)
+        for row in direct:
+            self.assertTrue(row['download_url'].startswith('https://'))
+            self.assertGreater(row['size'],0)
+        self.assertTrue(all(not r.get('download_url') for r in fw.CATALOG if r['kind'] in ('TI firmware','OEM utility')))
+
 class Store(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
