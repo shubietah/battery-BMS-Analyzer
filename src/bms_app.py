@@ -160,6 +160,8 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self._tab_cellscheck(info)
         self._tab_registers(info)
         self._profile_tab(info)
+        from pack_link_ui import PackLinks, TITLE as pack_links_title
+        self.pack_links = PackLinks(info, self)
         self._tab_monitor(charge)
         self._tab_service(lock)
         self._tab_reset(ctl)
@@ -193,7 +195,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             inner.select(order[0])
         for group, order in ((home, ("Summary", "Home")),
                              (connect, ("Adapter & wiring", "Connectors & pinouts")),
-                             (info, ("Diagnosis", "Cells", "Registers", "BMS profiles")),
+                             (info, ("Diagnosis", "Cells", "Registers", "BMS profiles", pack_links_title)),
                              (ctl, ("Cell replacement", "Lock & keys", "Reset")),
                              (files, ("Firmware library", "Data flash files", "EEPROM & recover", "Custom script", "Protocol Studio")),
                              (test, ("Charge / discharge", "Calibrate", "Bench")),
@@ -2088,6 +2090,17 @@ def main():
             raise RuntimeError("Power board controls missing")
         for board in obi.IMAGES:
             obi.image(board)
+        for pack in app.pack_links.profiles:
+            if pack["codec"]:
+                app.pack_links.category.set(pack["category"])
+                app.pack_links.pick_category()
+                app.pack_links.model.set(pack["name"])
+                app.pack_links.pick_model()
+                app.pack_links.example()
+                if app.pack_links.session.damaged or not app.pack_links.table.get_children():
+                    raise RuntimeError("Pack example failed: "+pack["id"])
+                if pack["photo"] and app.pack_links.photo is None:
+                    raise RuntimeError("Missing pack photo")
         if len(app.mode_buttons) != 1:
             raise RuntimeError("Unexpected top-level mode buttons; EV Workshop is opened from the Smart BMS workflow")
         if EV_WORKSHOP:
@@ -2110,7 +2123,7 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if app.main_nb.tabs() != ("Overview", "Connection", "Diagnostics", "Battery service", "Firmware", "Bench testing", "Database", "Settings") or len(app.nav.order) != 22 or not {app.studio, app.fw_library}.issubset({page for _,page in app.nav.order}):
+        if app.main_nb.tabs() != ("Overview", "Connection", "Diagnostics", "Battery service", "Firmware", "Bench testing", "Database", "Settings") or len(app.nav.order) != 23 or not {app.studio, app.fw_library, app.pack_links}.issubset({page for _,page in app.nav.order}):
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)

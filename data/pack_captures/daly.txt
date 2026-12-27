@@ -1,0 +1,22 @@
+# SBMS capture 1
+# codec: daly
+# origin: synthetic
+# source: https://github.com/maland16/daly-bms-uart/tree/a6633609dbd191abfead1d40871feb1576036ac9
+# licence: none, frames built from the documented layout
+# note: 13 series pack. Values are invented.
+> A5 40 90 08 00 00 00 00 00 00 00 00 7D
+< A5 01 90 08 01 E1 00 00 75 53 02 FD E7
+> A5 40 94 08 00 00 00 00 00 00 00 00 81
+< A5 01 94 08 0D 01 00 01 00 00 09 00 5A
+> A5 40 92 08 00 00 00 00 00 00 00 00 7F
+< A5 01 92 08 42 01 40 01 00 00 00 00 C4
+> A5 40 93 08 00 00 00 00 00 00 00 00 80
+< A5 01 93 08 02 01 01 07 00 00 3B C4 4B
+> A5 40 95 08 00 00 00 00 00 00 00 00 82
+< A5 01 95 08 01 0E 74 0E 75 0E 76 00 CD
+< A5 01 95 08 02 0E 77 0E 78 0E 79 00 D7
+< A5 01 95 08 03 0E 7A 0E 7B 0E 7C 00 E1
+< A5 01 95 08 04 0E 7D 0E 7E 0E 7F 00 EB
+< A5 01 95 08 05 0E 80 00 00 00 00 00 D6
+> A5 40 98 08 00 00 00 00 00 00 00 00 85
+< A5 01 98 08 00 00 00 00 00 00 00 00 46

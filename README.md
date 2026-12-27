@@ -8,6 +8,12 @@ Windows users can run the single executable from [Releases](../../releases) with
 
 ## Unreleased
 
+* **Vacuum & other packs** (Diagnostics): read, listen to or replay packs that do not use the laptop SMBus. Decoders for
+  Xiaomi G11, Xiaomi M365, Ninebot ES, Metabo CAS, Makita XGT, Bosch PowerPack (CAN), JK UART-TTL, ANT, Seplos V2,
+  PACE 2.5, JBD and Daly. Tested with public recordings where they exist, **not yet on real packs**. Reading only: there
+  is no reset or write function. Dreame, Roborock and other Xiaomi models are listed as research only.
+  [Coverage, sources and recording format](docs/PACK-LINKS.md)
+
 **Laptop battery** now keeps trying until a reading arrives, beeps once and stops. It adds manufacturer, chemistry and manufacture date from the Windows battery driver or Linux sysfs, and has **Extract firmware data…** (the reading, the laptop's ACPI battery tables and, on Linux as root, an optional EC RAM snapshot; read-only). The pack's own gauge firmware can't be read from inside the laptop. See [docs/LAPTOP-BATTERY.md](docs/LAPTOP-BATTERY.md).
 
 ## New in 1.5.3
@@ -322,7 +328,7 @@ data/       pinouts.txt (community-sourced, unverified) · chips.txt
 firmware/   common/ (protocol core) · uno/ (bare-metal AVR C + Makefile) · esp32c3/ (sketch) · tests/ · dist/ + manifest.json
 docs/       HARDWARE.md · img/wiring_*.svg · make_diagrams.py
 build/      build_windows.bat · build_linux.sh · installer.iss · *.desktop
-tests/      test_bms.py · test_diagnostics.py · test_profiles.py · test_bench.py · test_service.py · test_dyson.py
+tests/      test_bms.py · test_diagnostics.py · test_profiles.py · test_bench.py · test_service.py · test_dyson.py · test_pack_links.py
 ```
 
 ## Implemented vs needs hardware
@@ -345,6 +351,7 @@ python3 tests/test_bench.py                          # bench view and dashboard 
 python3 tests/test_diagnostics.py                    # fault reports (needs Tkinter)
 python3 tests/test_profiles.py                       # controller profiles
 python3 -I tests/test_dyson.py                       # Dyson data line, PIC EEPROM decode and the read-until rule
+xvfb-run -a python3 -I tests/test_pack_links.py       # vacuum, scooter, tool and smart BMS decoders, links and page
 python3 tests/portable_check.py                      # only after a portable build exists in dist/
 firmware/build_firmware.sh                           # rebuilds the Uno image and manifest
 ```
