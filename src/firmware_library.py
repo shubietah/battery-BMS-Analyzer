@@ -182,6 +182,34 @@ def location():
     return base/'Shubietah-BMS'/'firmware.sqlite3'
 
 
+def download_source(item):
+    """Download a pinned public firmware asset and verify publisher size/hash when available."""
+    from urllib.parse import urlsplit
+    url=item.get('download_url')
+    if not url:
+        raise ValueError('This publisher entry requires its official download page. Complete any vendor sign-in or terms, then import the downloaded file.')
+    allowed={'github.com','raw.githubusercontent.com'}
+    parsed=urlsplit(url)
+    if parsed.scheme!='https' or parsed.hostname not in allowed:
+        raise ValueError('Download blocked: source is not an approved HTTPS publisher URL.')
+    expected_size=item.get('size')
+    if not isinstance(expected_size,int) or not 0 < expected_size <= CAP:
+        raise ValueError('No safe expected file size is recorded for this source.')
+    request=urllib.request.Request(url,headers={'User-Agent':'Shubietah-BMS-Firmware-Library/1.0','Accept':'application/octet-stream'})
+    with urllib.request.urlopen(request,timeout=30) as response:
+        final=urlsplit(response.geturl())
+        if final.scheme!='https' or final.hostname not in allowed | {'objects.githubusercontent.com','release-assets.githubusercontent.com'}:
+            raise ValueError('Download blocked after redirect to an untrusted host.')
+        payload=response.read(expected_size+1)
+    if len(payload)!=expected_size:
+        raise ValueError(f'Publisher size mismatch: expected {expected_size:,} bytes, received {len(payload):,}.')
+    expected=(item.get('sha256') or '').strip().lower()
+    if expected and digest(payload)!=expected:
+        raise ValueError('Publisher SHA-256 mismatch. No local record was created.')
+    return payload, bool(expected)
+
+
+
 def download_starter():
     """Reconstruct the four allowed payloads from pinned upstream sources in memory."""
     out=io.BytesIO()
@@ -229,7 +257,7 @@ class Library:
         known=identify(sha)
         if known and info['kind']!='Community image':
             raise ValueError('Recognized community firmware. Use Community image to preserve its provenance.')
-        info.update(file=Path(name).name,size=len(data),stamp=now(),checks=inspect(name,data),paired=twice)
+        info.update(file=Path(name).name,size=len(data),stamp=now(),checks=inspect(name,data),paired=twice, publisher_sha256_verified=bool(meta.get('publisher_sha256_verified',False)))
         if Path(name).suffix.lower() in ('.zip','.exe') and info['kind']!='OEM package':
             raise ValueError('Select OEM package for an archive or installer.')
         self.db.execute('INSERT OR IGNORE INTO images VALUES (?,?)',(sha,data))
