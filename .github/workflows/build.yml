@@ -31,6 +31,7 @@ jobs:
           python -I tests/test_dyson_service.py
           python -I tests/test_web_export.py
           python -I tests/test_ev_workshop.py
+          python -I tests/test_ebike_bms.py
           python -I tests/test_laptop_battery.py
           python -I tests/test_host_battery.py
           python -I tests/test_workshop14.py
