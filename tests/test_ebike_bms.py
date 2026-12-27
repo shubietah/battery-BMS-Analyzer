@@ -17,7 +17,7 @@ class EbikeSupportTests(unittest.TestCase):
         report = ebike_bms.support_report()
         self.assertIn("PENDING", report)
         self.assertIn("BLE: not implemented", report)
-        self.assertIn("no generic CAN polling", report.lower())
+        self.assertIn("no generic can polling", report.lower())
     def test_synthetic_13s_demo_is_not_live_data(self):
         sample = ebike_bms.demo_sample()
         self.assertEqual(len(sample.cells), 13)
