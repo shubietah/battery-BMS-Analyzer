@@ -25,9 +25,9 @@ SPECIAL = (*EXTRA, catalog.LAPTOP, catalog.DYSON, catalog.DYSON_LINE)
 GROUPS = {
     'TI gauges': (DEFAULT, *(m for m in (*PROFILES,*EXTRA) if m.startswith('BQ') and m not in ('BQ8030','BQ8055','BQ9000'))),
     'Laptop / SBS': (catalog.LAPTOP, *(m for m in PROFILES if not m.startswith('BQ') or m in ('BQ8030','BQ8055','BQ9000'))),
+    'Smart BMS': (*catalog.SMART, CUSTOM),
     'Power tools': (MAKITA, *(r['family'] for r in catalog.TOOLS if not r['family'].startswith('Dyson'))),
     'Dyson': (catalog.DYSON, catalog.DYSON_LINE, *(r['family'] for r in catalog.TOOLS if r['family'].startswith('Dyson'))),
-    'Smart BMS': (*catalog.SMART, CUSTOM),
 }
 CHOICES = tuple(name for names in GROUPS.values() for name in names)
 DYSON_PIC, DYSON_LINE = catalog.DYSON, catalog.DYSON_LINE
