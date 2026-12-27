@@ -8,7 +8,8 @@
     "size": 84560,
     "sha256": "6443cde866b8f198dca73c67e7ed41ddcecb3671d656d4dd9dc7f1268c225200",
     "url": "https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/12s7p/vesc_default.bin",
-    "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility."
+    "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility.",
+    "download_url": "https://raw.githubusercontent.com/vedderb/vesc_bms_fw/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/12s7p/vesc_default.bin"
   },
   {
     "kind": "Community image",
@@ -19,7 +20,8 @@
     "size": 83856,
     "sha256": "15b6f11ebf31b99b334670330e3d46384bbf20e5f032130e5a6c07e2e650ee88",
     "url": "https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light/vesc_default.bin",
-    "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility."
+    "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility.",
+    "download_url": "https://raw.githubusercontent.com/vedderb/vesc_bms_fw/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light/vesc_default.bin"
   },
   {
     "kind": "Community image",
@@ -30,7 +32,8 @@
     "size": 83888,
     "sha256": "25c74151b9ad3292f4dd3db38b42fb8aa2047670c7ad839f0072444471039b3f",
     "url": "https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_lmp/vesc_default.bin",
-    "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility."
+    "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility.",
+    "download_url": "https://raw.githubusercontent.com/vedderb/vesc_bms_fw/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_lmp/vesc_default.bin"
   },
   {
     "kind": "Community image",
@@ -41,7 +44,8 @@
     "size": 83888,
     "sha256": "cc64aa0546d0f2980f8aee82c42d3aa62b7c4c53073149fc8941bef2f9864ded",
     "url": "https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_mk2/vesc_default.bin",
-    "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility."
+    "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility.",
+    "download_url": "https://raw.githubusercontent.com/vedderb/vesc_bms_fw/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_mk2/vesc_default.bin"
   },
   {
     "kind": "Community image",
@@ -52,7 +56,8 @@
     "size": 29816,
     "sha256": "",
     "url": "https://github.com/davidmpye/V10_Dyson_BMS/releases/tag/v1.2",
-    "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations."
+    "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations.",
+    "download_url": "https://github.com/davidmpye/V10_Dyson_BMS/releases/download/v1.2/V10_BMS_1.2.bin"
   },
   {
     "kind": "Community image",
@@ -63,7 +68,8 @@
     "size": 75748,
     "sha256": "2ea67b301f478ac2d260a309f4eb235919183b2fa7b7e8805882cfb67d487bdb",
     "url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1",
-    "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations."
+    "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations.",
+    "download_url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/download/v1.0.1/Dyson_V12_BMS_v1.0.1_toggle.hex"
   },
   {
     "kind": "Community image",
@@ -74,7 +80,8 @@
     "size": 75978,
     "sha256": "63e86e4c013630e2edbdb671718e7aa4136323c17c94a89ba1c8ed536882f270",
     "url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1",
-    "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations."
+    "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations.",
+    "download_url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/download/v1.0.1/samd20_firmware.hex"
   },
   {
     "kind": "Community image",
@@ -85,7 +92,8 @@
     "size": 75978,
     "sha256": "75b00dbce760fa6c7fc42f2fb48ed939ad8d85f50dccabfa1591d336796dbaf2",
     "url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.0",
-    "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations."
+    "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations.",
+    "download_url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/download/v1.0.0/samd20_firmware.hex"
   },
   {
     "kind": "Community image",
@@ -96,7 +104,8 @@
     "size": 41436,
     "sha256": "8560a5b12688e93dd49b1258ed334ddf118c97d83010b03212f6d735b33280e3",
     "url": "https://github.com/tinfever/FW-Dyson-BMS/releases/tag/release-v1",
-    "note": "Experimental open replacement (FU-Dyson-BMS, GPL-3 with hardware addendum), not stock recovery. Check PCB revision against the project list."
+    "note": "Experimental open replacement (FU-Dyson-BMS, GPL-3 with hardware addendum), not stock recovery. Check PCB revision against the project list.",
+    "download_url": "https://github.com/tinfever/FW-Dyson-BMS/releases/download/release-v1/FW-Dyson-BMS_V1.hex"
   },
   {
     "kind": "TI firmware",

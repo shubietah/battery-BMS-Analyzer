@@ -13,6 +13,7 @@ from ev_menu import MENU, FILES, FORMS, inspect_file
 import ev_data as ev
 import ev_links as links
 import pack_status as ps
+import ebike_bms as ebike
 import time
 
 BG, PANEL, LINE, WHITE, MUTED, MINT, GOLD = (
@@ -287,7 +288,7 @@ class Workshop(tk.Frame):
         label(right, "Measurement source", WHITE, 14).pack(fill="x")
         row = box(right)
         row.pack(fill="x", pady=8)
-        for title, fn in (("Import CSV", self.load), ("Demo", self.demo), ("J2534 inventory", self.inventory)):
+        for title, fn in (("Import CSV", self.load), ("Demo", self.demo), ("E-bike BMS guide", self.ebike_guide), ("E-bike demo", self.ebike_demo), ("J2534 inventory", self.inventory)):
             button(row, title, fn).pack(side="left", padx=2)
         form = box(right)
         form.pack(fill="x")
@@ -540,6 +541,32 @@ class Workshop(tk.Frame):
             self.rows = value
             self.source = ("DEMO • " if value[0].pack.startswith("DEMO-") else "") + source
         self.show(4)
+
+
+    def ebike_guide(self):
+        win = tk.Toplevel(self)
+        win.title("E-bike BMS • compatibility & adapters")
+        win.geometry("900x650")
+        win.transient(self.winfo_toplevel())
+        frame = box(win, BG, padx=12, pady=10)
+        frame.pack(fill="both", expand=True)
+        label(frame, "E-BIKE BMS SUPPORT", MINT, 14).pack(anchor="w")
+        label(frame, "Read-only protocol coverage • physical validation pending", GOLD, 10).pack(anchor="w", pady=(3,8))
+        view = ScrolledText(frame, wrap="word", bg=PANEL, fg=WHITE, padx=12, pady=10)
+        view.pack(fill="both", expand=True)
+        view.insert("1.0", ebike.support_report())
+        view.configure(state="disabled")
+        button(frame, "Close", win.destroy).pack(anchor="e", pady=(8,0))
+
+    def ebike_demo(self):
+        if not self.clear():
+            return
+        self.kind.set("E-bike")
+        self.vehicle.set("Synthetic 13S training pack — no hardware")
+        self.source = "Synthetic e-bike demo • no hardware"
+        self.live_sample = None
+        self.live_text.set(ebike.demo_report())
+        self.show(3)
 
     def demo(self):
         if not self.clear():
