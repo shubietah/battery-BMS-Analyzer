@@ -1,6 +1,6 @@
-# Shubietah Battery BMS Analyzer 1.5.6
+# Shubietah Battery BMS Analyzer 1.6.0
 
-Desktop compatibility update. Hardware validation is still required for individual adapters and pack revisions.
+Overview-first workshop update. Physical Windows 7, adapter, Dyson and SWD hardware validation remains pending.
 
 Additional CP2112-compatible bridges with altered USB IDs can be discovered by their CP2112 product string, or by entering an exact VID:PID in Device / port. No USB identity or OTP changes. The adapter must return the CP2112 version and SMBus configuration reports. Overview and Registers use scrollable layouts for smaller displays; invalid cell-register maps are marked unverified, and capacity units follow BatteryMode.
 
@@ -8,13 +8,21 @@ Overview labels cycle count explicitly and separates SBS flags, verified gauge l
 
 ## Choose one download
 
-* **Windows x86 (also runs on x64 Windows)** — Run `battery-BMS-Analyzer.exe` directly. The portable build includes the Python runtime, desktop UI, serial and HID modules, device data, adapter firmware and flashing utilities. No source tree or Python installation is needed. Windows may still require hardware drivers. TI EV2300/EV2400 requires the separate legacy TI control. See Help → Hardware drivers.
-* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.5.6-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
+* **Windows x86 (also runs on x64 Windows)** — Run `battery-BMS-Analyzer.exe` directly. The portable build includes the Python runtime, desktop UI, serial and HID modules, device data, adapter firmware and flashing utilities. No source tree or Python installation is needed. Windows may still require hardware drivers. TI EV2300/EV2400 requires the separate legacy TI control. See Connection → Adapter & wiring or Settings → Help & about.
+* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.6.0-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
 * **Linux x86-64** — Extract `battery-BMS-Analyzer-linux-x86_64.tar.gz` and run `./battery-BMS-Analyzer` in a graphical desktop. USB permissions and system libraries apply. Adapter updates on Linux need avrdude or esptool.
 * **SHA256SUMS.txt** — Compare with the SHA-256 of the downloaded file.
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
+## New in 1.6.0
+
+* Eight expandable menu sections, with Overview as the default. All 22 original pages and service-authorization guards are retained.
+* Read All, Find battery, health/capacity/cycle and cell information; explicit unknown status for unverified lock and PF. Non-SBS profiles retain their own workflow. Physical adapter reads yield between commands or use the existing CP2112 worker.
+* Offline searchable Workshop Help (F1) covers all 75 controller profiles, 19 adapter/programmer topics, wiring references, firmware, diagnostics, service limits and reports. Help navigates only and starts no hardware operations.
+* Dyson V10 / V11 / V15 upstream file references, publisher digest validation when available and private local import. V10 without an independently verified digest is reference-only. Existing V6/V7/V8 PICkit file workflow remains.
+* SWD programmer setup: official pinned Raspberry Pi Pico/Pico 2 Debug Probe UF2 downloads with length and SHA-256 checks, CMSIS-DAP factory-firmware guidance and verification. No automatic programmer or battery flashing, erase or protection bypass.
 
 ## New in 1.5.6 (hardware validation pending)
 

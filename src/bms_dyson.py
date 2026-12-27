@@ -613,6 +613,10 @@ def known(digest, eeprom_digest=None, data=None):
         for entry in data.get(section, []):
             if digest and entry.get("sha256") == digest:
                 return section, entry
+            if digest and section == "firmware":
+                for asset in entry.get("assets", []):
+                    if asset.get("sha256") == digest:
+                        return section, dict(entry, name=asset["name"], sha256=digest)
             if eeprom_digest and entry.get("eeprom_sha256") == eeprom_digest:
                 return section, entry
     return None, None
@@ -636,7 +640,10 @@ def check_firmware(path, data=None):
     digest = hashlib.sha256(raw).hexdigest()
     text = raw.decode("ascii", "ignore")
     eeprom_digest, eeprom = None, None
-    if text.lstrip().startswith(":"):
+    section, matched = known(digest, None, data)
+    if section == "firmware" and matched.get("chip") == "ATSAMD20":
+        chip = "SAMD20 replacement firmware (matched publisher SHA-256)"
+    elif text.lstrip().startswith(":"):
         memory = intel_hex(text)
         program = [a for a in memory if a < 0x10000]
         filled = sum(1 for a in program if memory[a] not in (0, 0xFF))

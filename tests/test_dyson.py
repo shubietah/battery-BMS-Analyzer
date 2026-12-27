@@ -318,6 +318,40 @@ class Eeprom(unittest.TestCase):
 
 
 class Library(unittest.TestCase):
+    def test_upstream_release_import(self):
+        import hashlib
+        import dyson_library as lib
+        import firmware_library as fl
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = b":0100000001FE\n:00000001FF\n"
+            sha = hashlib.sha256(payload).hexdigest()
+            data = d.manifest()
+            data["firmware"][2]["assets"] = [{"name": "sample.hex", "size": len(payload),
+                                              "sha256": sha, "url": "https://example.invalid/sample.hex"}]
+            store = fl.Library(os.path.join(tmp, "store", "firmware.sqlite3"))
+            library = lib.Library(store, data, os.path.join(tmp, "work"))
+            self.assertEqual(len(library.releases(lib.MODELS[1])), 2)
+            asset = library.releases(lib.MODELS[2])[0]
+            path = os.path.join(tmp, "sample.hex")
+            with open(path, "wb") as f:
+                f.write(payload + b"!")
+            with self.assertRaises(ValueError):
+                library.import_release(path, asset)
+            with open(path, "wb") as f:
+                f.write(b"x" * len(payload))
+            with self.assertRaises(ValueError):
+                library.import_release(path, asset)
+            self.assertEqual(store.rows(), [])
+            with open(path, "wb") as f:
+                f.write(payload)
+            item = library.import_release(path, asset)
+            self.assertTrue(item["known"])
+            self.assertEqual(item["model"], lib.MODELS[2])
+            self.assertIn("SAMD20 replacement firmware", d.check_firmware(path, data))
+            self.assertEqual(library.import_release(path, asset)["record"], item["record"])
+            self.assertEqual(len(library.choices(lib.MODELS[2])), 1)
+            store.db.close()
+
     def test_import_and_choices(self):
         import hashlib
         import dyson_library as lib

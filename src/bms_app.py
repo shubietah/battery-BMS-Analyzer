@@ -987,6 +987,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         row2.pack(fill="x", pady=6)
         ttk.Button(row2, text="Read installed version", command=self.fw_read).pack(side="left", padx=2)
         ttk.Button(row2, text="Flash bundled firmware…", command=self.fw_flash).pack(side="left", padx=2)
+        ttk.Button(row2, text="SWD programmers…", command=self.swd_programmer_setup).pack(side="left", padx=2)
         if not (getattr(sys,"frozen",False) and os.name=="nt"):
             ttk.Button(row2, text="Fetch esptool (pip)", command=self.fw_fetch_esptool).pack(side="left", padx=2)
         self.fw_txt = tk.Text(f, wrap="word", height=14)

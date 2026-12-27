@@ -104,7 +104,13 @@ The **How to connect** button in each Dyson entry shows the wiring in the app. I
 | PICkit 3/4 | V6/V7/V8 | 1 VPP, 3 GND, 4 ICSPDAT, 5 ICSPCLK; pin 2 VDD left open | opened, cells above 3.0 V, board awake (V7: magnet on reed switch) |
 | SWD probe | V10/V11/V15 firmware | SWDIO (PA31), SWCLK (PA30), RESET, GND, VTref sense only | opened, board awake |
 
+## SWD programmer setup
+
+Open **Connect → Adapter firmware → SWD programmers…** or **Dyson → Firmware → SWD programmers…**. The setup page covers generic factory-programmed USB CMSIS-DAP/DAPLink probes, Raspberry Pi Pico/Pico H (RP2040), and Pico 2/Pico 2 H (RP2350). For the Pico use the matching official Raspberry Pi Debug Probe v2.3.1 UF2, downloaded and checked against the publisher SHA-256 before saving. The browser release link and local file checker are a fallback for older Windows TLS stacks. Disconnect all target wiring before installing the probe firmware; use BOOTSEL and manually copy the verified file to the correct Pico. For an unknown DAPLink clone no generic firmware is offered. The app does not erase or program a battery and does not automatically flash a programmer. OpenOCD is external; physical Windows 7 USB and SWD testing remains pending. See [Raspberry Pi documentation](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html) and [official firmware release](https://github.com/raspberrypi/debugprobe/releases/tag/debugprobe-v2.3.1).
+
 ## Replacement firmware
+
+**Firmware → Upstream releases…** lists V10 v1.2 and V11/V15 v1.0.1 publisher assets and PCB reference links. Download the selected file in your browser, then import it into the local library; the app checks its size and publisher SHA-256 (where available). V10 publisher hashes are unavailable, so those files remain unverified. Verify the actual PCB and MCU separately. This is a file workflow, not a hardware programmer.
 
 **Firmware** lists the matching file for each pack (also in `firmware/dyson/manifest.json`) with steps.
 **Check firmware file…** shows a file's SHA-256 and what it is (PIC firmware, PIC EEPROM image, SAMD20 image) and

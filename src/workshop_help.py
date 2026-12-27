@@ -89,7 +89,7 @@ Adapter enumeration is not a hardware validation. Check the connection with a kn
         ("CMSIS-DAP / DAPLink — SWD programmer",
          "Use a probe which explicitly supports the exact SWD target and voltage reference. Generic clone firmware cannot be inferred from its enclosure or USB descriptor. Retain its working factory image; do not substitute arbitrary firmware. Consult the matching probe documentation."),
         ("Raspberry Pi Pico / Pico 2 — Debug Probe",
-         "RP2040 and RP2350 have different board firmware images. Use the official Raspberry Pi Debug Probe project and the correct board variant. The optional programmer setup depends on the installed app version. Confirm target compatibility and use the board-specific documentation before connecting."),
+         "RP2040 and RP2350 have different board firmware images. Use the official Raspberry Pi Debug Probe project and the correct board variant. Use Settings → Hardware firmware → SWD programmers for the pinned Pico / Pico 2 Debug Probe downloads and image verification. Confirm target compatibility and use the board-specific documentation before connecting."),
         ("Simulator, CSV and internal laptop reader",
          "The simulator needs no hardware. CSV is an offline measurement workflow; it is not proof of live protocol support. The internal laptop battery reader uses OS information; it does not provide direct chip firmware or security access.")
     ):
@@ -118,7 +118,7 @@ Use Firmware → Firmware library for battery files and their model, target, pro
 V6/V7/V8: exact PIC16LF1847 + ISL94208 boards use the external PICkit file workflow. A stock EEPROM layout may be unknown; a read is not proof that it is safe to modify.
 V11/V15: the supported UART reader is listen-only, with a 3.3 V interface and TX disconnected. Do not transmit the vacuum handshake.
 V10/V11/V15 firmware: confirm the SAMD20 revision and exact PCB documentation. An SWD programmer is not an SMBus or UART adapter. Atmel-ICE, CMSIS-DAP/DAPLink and Pico Debug Probe are distinct programmer workflows; use the original project and probe documentation for the correct model. A stock Arduino Uno is not an SWD programmer. Do not erase or write on the basis of the vacuum model alone; code protection may prevent a backup.
-The upstream library and programmer setup are developed separately; availability depends on the installed build. No firmware write is started by this Help page.
+Open the Dyson profile → Firmware for upstream V10 and V11/V15 references, verified download/import where a digest is available, and board-specific setup. The V10 file without an independent digest is reference-only. For Pico or CMSIS-DAP, open SWD programmers from Hardware firmware or the Dyson firmware window. No firmware write is started by this Help page.
 """ + ("\n\n" + dyson_notes if dyson_notes else ""), "fw_library")
     add("Firmware & programmers", "EEPROM, data flash and recovery", """
 Use Firmware → EEPROM & recover or Data flash files only for the verified chip and file format. Preserve an unmodified backup and record chip marking, board version, read length and checksum. Repeat a read and compare before interpreting the content.
