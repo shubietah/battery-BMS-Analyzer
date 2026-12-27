@@ -116,13 +116,14 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                   selectbackground=[("readonly","white")],selectforeground=[("readonly",ink)])
         self.header = header = tk.Frame(self.root,bg=ink,padx=12,pady=7)
         header.pack(fill="x")
+        # Keep one primary application entry. EV/smart-pack tools remain available
+        # as an internal workflow from supported Smart BMS controller profiles.
         self.mode_buttons = []
         self.ev = None
-        for i, name in enumerate(("BMS Analyzer", "EV BMS Analyzer") if EV_WORKSHOP else ("BMS Analyzer",)):
-            btn = ttk.Button(header, text=name, command=lambda n=i: self.switch_mode(n))
-            btn.pack(side="left", padx=(10 if i else 0, 0))
-            self.mode_buttons.append(btn)
-        self.mode_buttons[0].configure(style="Accent.TButton")
+        btn = ttk.Button(header, text="BMS Analyzer", command=lambda: self.switch_mode(0))
+        btn.pack(side="left")
+        self.mode_buttons.append(btn)
+        btn.configure(style="Accent.TButton")
         self.legacy_tools = tk.Frame(header, bg=ink)
         self.legacy_tools.pack(side="right")
         tk.Label(header,text=APP.split()[-1],bg=ink,fg="#cde3f1").pack(side="right")
@@ -228,7 +229,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                 widget.pack(**options)
             self.legacy_tools.pack(side="right")
         for i, btn in enumerate(self.mode_buttons):
-            btn.configure(style="Accent.TButton" if i == index else "TButton")
+            btn.configure(style="Accent.TButton", text="‹  BMS Analyzer" if index else "BMS Analyzer")
 
 
     def go(self, page):
