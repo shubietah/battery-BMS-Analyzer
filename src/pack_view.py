@@ -95,7 +95,7 @@ class PackView:
         tools.pack(fill="x",pady=(0,4))
         self.live_btn = ttk.Button(tools,text="Find battery",style="Accent.TButton",command=self.toggle_live)
         self.live_btn.pack(side="left")
-        self.single_btn = ttk.Button(tools,text="Read once",command=self.do_read)
+        self.single_btn = ttk.Button(tools,text="Read all",style="Accent.TButton",command=self.do_read)
         self.single_btn.pack(side="left",padx=4)
         self.sound = tk.BooleanVar(value=True)
         ttk.Checkbutton(tools,text="Beep",variable=self.sound).pack(side="left",padx=5)
@@ -157,8 +157,8 @@ class PackView:
         group(0,0,"Live data",LIVE)
         group(1,0,*GROUPS[0])
         group(1,1,*GROUPS[1])
-        group(0,1,"Charge & runtime",CHARGE)
         group(2,0,*GROUPS[2])
+        group(0,1,"Charge & runtime",CHARGE)
         self.cells_chart = tk.Canvas(blocks,bg="white",height=95,width=100,highlightthickness=0)
         panels.append(self.cells_chart)
         self.cells_chart.bind("<Configure>",lambda _:self.draw_bars())
@@ -174,6 +174,12 @@ class PackView:
             bar.grid(row=2,column=i,sticky="nsew",pady=4)
             bar.bind("<Configure>",lambda _:self.draw_bars())
             tk.Label(rail,text=desc,bg="white",fg=SLATE,font=("TkDefaultFont",9)).grid(row=3,column=i,pady=(0,8))
+        # Health and charge belong beside the first live readings, not below
+        # the technical fields. The panel order applies at all window widths.
+        panels.remove(rail)
+        panels.insert(1,rail)
+        panels.remove(self.cells_chart)
+        panels.insert(5,self.cells_chart)
         self.show_sample([])
 
     def overview_read_lock(self):
@@ -231,9 +237,11 @@ class PackView:
         for i,mv in enumerate(levels):
             y = 28+(h-28)*(i+.5)/4
             chart.create_text(9,y,text=f"C{i+1}",anchor="w",fill=SLATE)
-            chart.create_rectangle(35,y-4,w-12,y+4,fill="#e3ecf2",outline="")
+            chart.create_text(w-8,y,text=str(mv) if mv else EMPTY,anchor="e",fill=INK)
+            right = max(35,w-64)
+            chart.create_rectangle(35,y-4,right,y+4,fill="#e3ecf2",outline="")
             if mv:
-                chart.create_rectangle(35,y-4,35+(w-47)*mv/scale,y+4,fill="#3685ab",outline="")
+                chart.create_rectangle(35,y-4,35+(right-35)*mv/scale,y+4,fill="#3685ab",outline="")
 
     def show_sample(self,rows):
         result = values(rows)
@@ -250,7 +258,7 @@ class PackView:
             self.set_chip("lock", "Lock: —")
             self.set_chip("pf", "PF: —")
         if self.offline_profile():
-            msg = "Use BMS profiles for this controller"
+            msg = "Dedicated reader required • Read all opens BMS profiles"
         elif not rows:
             msg = "SBS  •  Waiting for a reading"
         else:

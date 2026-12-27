@@ -136,13 +136,14 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self._pack_chips(packbar)
         nav = self.nav = SideNav(self.root)
         self.main_nb = nav
-        home = nav.group(None)
-        connect = nav.group("Connect")
-        info = nav.group("Diagnose")
-        ctl = nav.group("Service (writes)", "write")
-        test = nav.group("Charge & test")
-        files = nav.group("Files")
-        ref = nav.group("Reference")
+        home = nav.group("Overview")
+        connect = nav.group("Connection")
+        info = nav.group("Diagnostics")
+        ctl = nav.group("Battery service", "write")
+        files = nav.group("Firmware")
+        test = nav.group("Bench testing")
+        ref = nav.group("Database")
+        settings = nav.group("Settings")
         self._tab_home(home)
         # Pages that belong together share one menu entry, with small tabs inside the page.
         adapter = self._combo(connect, "Adapter & wiring")
@@ -151,10 +152,10 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         lock = self._combo(ctl, "Lock & keys")
         charge = self._combo(test, "Charge / discharge")
         eeprom = self._combo(files, "EEPROM & recover")
-        notes = self._combo(ref, "Notes & about")
+        notes = self._combo(settings, "Notes & about")
         # Pages are built in their original order (some read widgets made by earlier ones), then sorted per group.
         self._tab_diagnosis(info)
-        self._tab_read(info)
+        self._tab_read(home)
         self._tab_cellscheck(info)
         self._tab_registers(info)
         self._profile_tab(info)
@@ -172,9 +173,9 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self.fw_library = LibraryPage(files)
         self._tab_recover(eeprom)
         self._tab_eeprom(eeprom)
-        self._tab_measure(files)
+        self._tab_measure(test)
         self._tab_dflash(files)
-        self._tab_hwfw(connect)
+        self._tab_hwfw(settings)
         self._tab_pinout(plugs)
         self._tab_chips(ref)
         self._tab_drivers(adapter)
@@ -189,12 +190,14 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             for pos, page in enumerate(order):
                 inner.insert(pos, page)
             inner.select(order[0])
-        for group, order in ((connect, ("Adapter & wiring", "Connectors & pinouts", "Hardware firmware")),
-                             (info, ("Diagnosis", "Summary", "Cells", "Registers", "BMS profiles")),
+        for group, order in ((home, ("Summary", "Home")),
+                             (connect, ("Adapter & wiring", "Connectors & pinouts")),
+                             (info, ("Diagnosis", "Cells", "Registers", "BMS profiles")),
                              (ctl, ("Cell replacement", "Lock & keys", "Reset")),
-                             (test, ("Charge / discharge", "Calibrate")),
-                             (files, ("Firmware library", "Data flash files", "EEPROM & recover", "Bench", "Custom script", "Protocol Studio")),
-                             (ref, ("Chips", "Notes & about"))):
+                             (files, ("Firmware library", "Data flash files", "EEPROM & recover", "Custom script", "Protocol Studio")),
+                             (test, ("Charge / discharge", "Calibrate", "Bench")),
+                             (ref, ("Chips",)),
+                             (settings, ("Hardware firmware", "Notes & about"))):
             nav.reorder(group, order)
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
             ttk.Button(self.legacy_tools, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
@@ -204,7 +207,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
         self.refresh_recent()
-        home.select(self.home_page)
+        home.select(self.summary_page)
         self.legacy_parts = [(w, w.pack_info()) for w in self.root.pack_slaves() if w is not self.header]
 
     def switch_mode(self, index):
@@ -1347,11 +1350,13 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             return self.show_profiles()
         if self.reg_cont.get() or not self.profile_ready():
             return
-        if not isinstance(self.adapter, hw_adapters.CP2112Adapter):
+        if isinstance(self.adapter, adapters.SimAdapter):
             self._reg_draw(sbs.read_all(self.adapter))
             return
-        # CP2112 transactions may time out on a sleeping or absent battery.
-        # Keep the UI responsive and retain the same adapter for the next read.
+        if self.reg_busy:
+            return
+        # Physical transactions may time out on a sleeping or absent battery.
+        # Keep the same adapter for the next read and yield between non-HID commands.
         self.reg_generation += 1
         token, adapter = self.reg_generation, self.adapter
         self.reg_busy = True
@@ -1383,7 +1388,17 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                     break
                 rows.extend(sbs.read_all(adapter,[reg]))
             self._post(lambda:finish(rows))
-        threading.Thread(target=worker,daemon=True).start()
+        def advance(rows, index=0):
+            # Other adapters may have thread affinity (including TI COM).
+            if token != self.reg_generation or self.adapter is not adapter or index == len(sbs.REGS):
+                return finish(rows)
+            rows.extend(sbs.read_all(adapter,[sbs.REGS[index]]))
+            self.root.after(1,advance,rows,index+1)
+
+        if isinstance(adapter, hw_adapters.CP2112Adapter):
+            threading.Thread(target=worker,daemon=True).start()
+        else:
+            self.root.after(1,advance,[])
 
     def reg_continuous(self):
         """Registers → Continuous: live polling until stopped."""
@@ -2093,11 +2108,11 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if len(app.main_nb.tabs()) != 7 or len(app.nav.order) != 22 or not {app.studio, app.fw_library}.issubset({page for _,page in app.nav.order}):
+        if app.main_nb.tabs() != ("Overview", "Connection", "Diagnostics", "Battery service", "Firmware", "Bench testing", "Database", "Settings") or len(app.nav.order) != 22 or not {app.studio, app.fw_library}.issubset({page for _,page in app.nav.order}):
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)
-            if app.nav.shown is not page or not page.winfo_manager():
+            if app.nav.shown is not page or not page.winfo_manager() or not group.items.winfo_manager() or any(other.items.winfo_manager() for other in app.nav.groups if other is not group):
                 raise RuntimeError("Menu page did not open: " + group.names[str(page)])
         app.home_charge()
         app.home_service()
