@@ -46,7 +46,7 @@ class LibraryPage(ttk.Frame):
         self.info=ScrolledText(pane,height=7,width=50,wrap='word',state='disabled',padx=8,pady=6)
         pane.add(self.info,weight=1)
         for items in (
-            [('Import file',self.add),('Import folder',self.add_folder),('Import starter ZIP',self.starter),('Verify',self.verify),('Compare file',self.compare),('Open source',self.link)],
+            [('Download selected',self.download_selected),('Import file',self.add),('Import folder',self.add_folder),('Import starter ZIP',self.starter),('Verify',self.verify),('Compare file',self.compare),('Open source',self.link)],
             [('Recovery review',self.review),('Log result',self.log),('Export copy',self.export),('Back up library',self.backup),('Fetch starter',self.fetch_starter)]):
             row=ttk.Frame(self)
             row.pack(fill='x',pady=1)
@@ -142,11 +142,15 @@ class LibraryPage(ttk.Frame):
             for hit in fw.recognise(r['sha256']):
                 lines.append('Known file • '+hit['name']+' • '+hit['note'])
         else:
-            lines.extend(['Reference only • use Open source to visit the publisher.',r['note'],r['url']])
+            lines.extend([('Direct publisher download available.' if r.get('download_url') else 'Publisher page only • vendor download may require sign-in or acceptance of terms.'),r['note'],r['url']])
         if r.get('file'):
             lines.append(f"{r['file']} • {r['size']:,} bytes")
         if r.get('sha256'):
             lines.append('SHA-256  '+r['sha256'])
+        if 'id' in r and r.get('publisher_sha256_verified'):
+            lines.append('Publisher SHA-256 verified before local import.')
+        elif 'id' in r and r['kind']=='Community image':
+            lines.append('Local SHA-256 recorded; publisher supplied no digest, so upstream checksum is unverified.')
         if 'id' in r:
             lines.extend(['','Local history • technician reports'])
             lines.extend('   '.join(e) for e in self.store.history(r['id']))
@@ -245,6 +249,56 @@ class LibraryPage(ttk.Frame):
         if unknown:
             lines+=['',f'{len(unknown)} not recognised. Use Import file and enter their details:',*unknown]
         self.display('\n'.join(lines))
+
+
+    def download_selected(self):
+        """Fetch selected pinned community firmware into the private local archive."""
+        r=self.current()
+        if 'id' in r:
+            raise ValueError('Already stored locally. Use Export copy to save another file.')
+        if not r.get('download_url'):
+            if messagebox.askyesno('Publisher download required',
+                    'This entry is on a vendor page and cannot be fetched as a raw firmware asset here. Open the official page, complete any required sign-in/terms, then use Import file.',
+                    parent=self):
+                webbrowser.open(r['url'])
+            return
+        if getattr(self,'downloading',False):
+            return
+        if not messagebox.askyesno('Download community firmware',
+                f"Download {r['model']} {r['version']} ({r['size']:,} bytes) from its pinned publisher asset and store it locally?\n\nExperimental/community firmware, not stock recovery. Verify exact MCU, AFE and PCB revision. The app will not flash it.",
+                parent=self):
+            return
+        self.downloading=True
+        result=queue.Queue()
+        def fetch():
+            try:
+                result.put(fw.download_source(r))
+            except Exception as exc:
+                result.put(exc)
+        def poll():
+            if result.empty():
+                self.after(150,poll)
+                return
+            self.downloading=False
+            outcome=result.get()
+            if isinstance(outcome,Exception):
+                self.display('Download failed. No local record was created.\n'+str(outcome))
+                return
+            payload,publisher_verified=outcome
+            meta={'kind':'Community image','model':r['model'],'chip':r['chip'],'version':r['version'],
+                  'source':r['url'],'publisher_sha256_verified':publisher_verified}
+            try:
+                record_id=self.store.add_data(r['file'],payload,meta)
+                self.refresh(record_id)
+                self.display(f"Downloaded and stored as local record #{record_id}.\n{r['file']} • {len(payload):,} bytes\nLocal SHA-256: {fw.digest(payload)}\n"+
+                    ('Publisher SHA-256 verified.' if publisher_verified else 'Publisher supplied no SHA-256; file size was verified only.')+
+                    '\nNo firmware was executed or written to hardware.')
+            except Exception as exc:
+                self.display('Downloaded bytes were not added to the library.\n'+str(exc))
+        self.display('Downloading from the pinned publisher asset. The file is stored only after size and available publisher checksum checks pass.')
+        threading.Thread(target=fetch,daemon=True).start()
+        self.after(150,poll)
+
 
     def fetch_starter(self):
         if getattr(self,'downloading',False):
