@@ -353,6 +353,7 @@ class Library(unittest.TestCase):
             store.db.close()
 
     def test_v12_selection_and_research_are_separate(self):
+        from contextlib import closing
         import hashlib
         import dyson_library as lib
         import firmware_library as fl
@@ -361,23 +362,23 @@ class Library(unittest.TestCase):
             v12 = data["firmware"][3]
             self.assertEqual(lib.model_of("firmware", v12), lib.MODELS[3])
             store = fl.Library(os.path.join(tmp, "store.db"))
-            self.addCleanup(store.db.close)
-            library = lib.Library(store, data, tmp)
-            asset, = library.releases(lib.MODELS[3])
-            self.assertEqual(asset["sha256"], "2ea67b301f478ac2d260a309f4eb235919183b2fa7b7e8805882cfb67d487bdb")
-            self.assertNotIn(asset["name"], [a["name"] for a in library.releases(lib.MODELS[2])])
-            self.assertTrue(library.references(lib.MODELS[0]))
-            self.assertEqual(library.releases(lib.MODELS[0]), [])
-            payload = b":0100000001FE\n:00000001FF\n"
-            path = os.path.join(tmp, "sample.hex")
-            with open(path, "wb") as f:
-                f.write(payload)
-            v12["assets"][0].update(size=len(payload), sha256=hashlib.sha256(payload).hexdigest())
-            item = library.import_release(path, library.releases(lib.MODELS[3])[0])
-            self.assertEqual(item["model"], lib.MODELS[3])
-            self.assertEqual(library.choices(lib.MODELS[2]), [])
-            self.assertIn("toggle", lib.steps_for(library.ready(item), lib.MODELS[3]))
-            self.assertIn("Nothing was written", lib.steps_for(library.ready(item), lib.MODELS[3]))
+            with closing(store.db):
+                library = lib.Library(store, data, tmp)
+                asset, = library.releases(lib.MODELS[3])
+                self.assertEqual(asset["sha256"], "2ea67b301f478ac2d260a309f4eb235919183b2fa7b7e8805882cfb67d487bdb")
+                self.assertNotIn(asset["name"], [a["name"] for a in library.releases(lib.MODELS[2])])
+                self.assertTrue(library.references(lib.MODELS[0]))
+                self.assertEqual(library.releases(lib.MODELS[0]), [])
+                payload = b":0100000001FE\n:00000001FF\n"
+                path = os.path.join(tmp, "sample.hex")
+                with open(path, "wb") as f:
+                    f.write(payload)
+                v12["assets"][0].update(size=len(payload), sha256=hashlib.sha256(payload).hexdigest())
+                item = library.import_release(path, library.releases(lib.MODELS[3])[0])
+                self.assertEqual(item["model"], lib.MODELS[3])
+                self.assertEqual(library.choices(lib.MODELS[2]), [])
+                self.assertIn("toggle", lib.steps_for(library.ready(item), lib.MODELS[3]))
+                self.assertIn("Nothing was written", lib.steps_for(library.ready(item), lib.MODELS[3]))
 
     def test_import_and_choices(self):
         import hashlib
