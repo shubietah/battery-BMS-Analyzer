@@ -12,7 +12,7 @@ HOVER = "#23496a"
 
 # Old tab text -> menu label (pages themselves are unchanged).
 LABELS = {
-    "Summary": "Overview",
+    "Summary": "Battery overview",
     "Hardware drivers": "USB drivers",
     "Custom script": "Scripts (advanced)",
     "Chips": "Supported chips",
@@ -33,12 +33,36 @@ class Group(ttk.Frame):
         self.nav, self.title, self.kind = nav, title, kind
         self.pages, self.names = [], {}
         self.current = None
-        self.items = tk.Frame(nav.inner, bg=INK)
+        self.section = tk.Frame(nav.inner, bg=INK)
+        self.section.pack(fill="x")
+        self.header = None
         if title:
             color = AMBER if kind == "write" else MINT
-            tk.Label(nav.inner, text=title.upper(), bg=INK, fg=color, anchor="w",
-                     font=("TkDefaultFont", 8, "bold")).pack(fill="x", padx=10, pady=(6, 0))
-        self.items.pack(fill="x")
+            self.header = tk.Label(self.section, text="  +  " + title, bg=INK, fg=color,
+                                   anchor="w", padx=4, pady=7, cursor="hand2",
+                                   font=("TkDefaultFont", 10, "bold"), takefocus=True)
+            self.header.pack(fill="x")
+            self.header.bind("<Button-1>", self._open)
+            self.header.bind("<Return>", self._open)
+            self.header.bind("<space>", self._open)
+        self.items = tk.Frame(self.section, bg=INK)
+        if not title:
+            self.items.pack(fill="x")
+
+    def _open(self, event=None):
+        if self.current is not None:
+            self.select(self.current)
+        return "break"
+
+    def expanded(self, active):
+        if self.header is None:
+            return
+        self.header.config(text=("  -  " if active else "  +  ") + self.title,
+                           bg=HOVER if active else INK)
+        if active:
+            self.items.pack(fill="x")
+        else:
+            self.items.pack_forget()
 
     # --- the ttk.Notebook calls the page builders use ---
     def add(self, child, text=""):
@@ -124,10 +148,13 @@ class SideNav:
         for p in pages:
             self.labels[str(p)].pack(fill="x", padx=4)
         group.pages[:] = pages
+        if pages and self.shown is None:
+            group.current = pages[0]
         self.order = [(g, p) for g in self.groups for p in g.pages]
 
     def show(self, group, page):
         for g in self.groups:
+            g.expanded(g is group)
             if g is not group:
                 g.pack_forget()
         for p in group.pages:
