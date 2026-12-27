@@ -1,0 +1,14 @@
+# SBMS capture 1
+# codec: xiaomi-m365
+# origin: real capture
+# source: https://github.com/CamiAlfa/M365-BLE-PROTOCOL/tree/ade00c311a29bd70342a5f8325c59e67f8457e73
+# licence: Short protocol excerpts, credit CamiAlfa (repository LGPL-2.1-or-later)
+# note: Live block, cells, health and cycles.
+> 55 AA 03 22 01 31 0A 9E FF
+< 55 AA 0C 25 01 31 36 1E 63 00 01 00 09 10 31 31 69 FE
+> 55 AA 03 22 01 40 1E 7B FF
+< 55 AA 20 25 01 40 02 10 0A 10 0B 10 09 10 06 10 0D 10 0E 10 0D 10 0F 10 07 10 00 00 00 00 00 00 00 00 00 00 75 FE
+> 55 AA 03 22 01 3B 02 9C FF
+< 55 AA 04 25 01 3B 62 00 38 FF
+> 55 AA 03 22 01 1B 04 BA FF
+< 55 AA 06 25 01 1B 01 00 03 00 B4 FF

@@ -1,0 +1,28 @@
+# SBMS capture 1
+# codec: metabo-cas
+# origin: synthetic
+# source: https://github.com/daKrueml/metabo-cas-battery-diagnostic/tree/e3f35bbfd90cfb3124c789446c834f79e6b919a6beb2a7230a6c7e990756dfde
+# licence: none, frames built from the documented layout
+# note: 5S1P generation 2 pack. Values are invented; register facts come from the project above.
+> 02 00 00 FE
+< 02 0E 20 D0
+> 04 00 00 FC
+< 04 00 51 AB
+> 08 00 00 F8
+< 08 D0 15 13
+> 0E 00 00 F2
+< 0E 00 28 CA
+> 30 00 00 D0
+< 30 12 34 8A
+> 80 00 00 80
+< 80 02 00 7E
+> 8A 00 00 76
+< 8A 7E 0E EA
+> 8C 00 00 74
+< 8C 80 0E E6
+> 8E 00 00 72
+< 8E 7D 0E E7
+> 90 00 00 70
+< 90 7F 0E E3
+> 92 00 00 6E
+< 92 42 0E 1E

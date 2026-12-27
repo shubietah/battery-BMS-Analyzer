@@ -1,0 +1,9 @@
+# SBMS capture 1
+# codec: makita-xgt
+# origin: real capture
+# source: https://github.com/Malvineous/makita-xgt-serial/tree/8060bf343193eb2782c6852038d756bb5b4005c7
+# licence: Short protocol excerpts, credit Malvineous (free use with a link back)
+# note: BL4050F replies to a charger and a tool, listened to on TR.
+< A5 A5 00 48 90 03 4D 4C 00 CC 32 01 00 38 00 01 00 00 12 01 04 00 12 02 20 46 30 35 30 34 4C 42 12 03 00 DB BA 00 12 05 0B D6 12 06 0B 72 12 07 0E 2E 12 08 0D CA 12 09 0D 02 12 0A 00 C9 91 08 12 0B 00 00 00 00 0A D6 FF FF FF FF FF FF FF FF
+< A5 A5 00 20 90 03 4D 4C 00 0C 33 04 00 20 00 01 00 00 13 02 00 00 13 03 00 01 13 04 63 80 13 08 0B C7 13 09 64 00 13 0A 64 00 13 11 0B C7 05 BA
+< A5 A5 00 12 90 05 4D 4C 00 0C 33 07 00 0E 00 01 00 00 13 0B 20 46 30 35 30 34 4C 42 03 70 FF FF

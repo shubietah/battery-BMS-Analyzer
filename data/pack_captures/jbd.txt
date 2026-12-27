@@ -1,0 +1,10 @@
+# SBMS capture 1
+# codec: jbd
+# origin: real capture
+# source: https://github.com/schroeder-robert/re-jbd-bms/tree/e68db854b4c74de1101b61c6c140520bb795f79a
+# licence: MIT, Copyright (c) 2026 Robert Schröder
+# note: 15 series pack.
+> DD A5 03 00 FF FD 77
+< DD 03 00 1B 17 00 00 00 02 D0 03 E8 00 00 20 78 00 00 00 00 00 00 10 48 03 0F 02 0B 76 0B 82 FB FF 77
+> DD A5 04 00 FF FC 77
+< DD 04 00 1E 0F 66 0F 63 0F 63 0F 64 0F 3E 0F 63 0F 37 0F 5B 0F 65 0F 3B 0F 63 0F 63 0F 3C 0F 66 0F 3D F9 F9 77
