@@ -20,7 +20,7 @@ BOARD_NAMES = {"uno": "Arduino Uno / Nano (ATmega328P)", "esp32c3": "ESP32-C3",
                "esp32c3_power": "ESP32-C3 power board (charge / discharge)"}
 ADAPTER_BOARDS = ("uno", "esp32c3")        # SMBus bridge targets; esp32c3_power is the separate power-board image
 FIRMWARE_OF = {"esp32c3_power": "power"}  # which firmware a board key must report; default "bridge"
-NO_FLASH_ADAPTERS = ("cp2112", "ev2400", "ev2300", "usbiss")  # fixed vendor firmware: nothing to flash
+NO_FLASH_ADAPTERS = ("cp2112", "mcp2221", "ev2400", "ev2300", "usbiss")  # fixed vendor firmware: nothing to flash
 
 # (vid, pid) -> (board guess, note). CH340/FTDI are shared by many boards, so those are only a hint.
 USB_IDS = {

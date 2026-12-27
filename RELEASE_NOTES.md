@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.5.5
+# Shubietah Battery BMS Analyzer 1.5.6
 
 Desktop compatibility update. Hardware validation is still required for individual adapters and pack revisions.
 
@@ -9,12 +9,19 @@ Overview labels cycle count explicitly and separates SBS flags, verified gauge l
 ## Choose one download
 
 * **Windows x86 (also runs on x64 Windows)** — Run `battery-BMS-Analyzer.exe` directly. The portable build includes the Python runtime, desktop UI, serial and HID modules, device data, adapter firmware and flashing utilities. No source tree or Python installation is needed. Windows may still require hardware drivers. TI EV2300/EV2400 requires the separate legacy TI control. See Help → Hardware drivers.
-* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.5.5-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
+* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.5.6-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
 * **Linux x86-64** — Extract `battery-BMS-Analyzer-linux-x86_64.tar.gz` and run `./battery-BMS-Analyzer` in a graphical desktop. USB permissions and system libraries apply. Adapter updates on Linux need avrdude or esptool.
 * **SHA256SUMS.txt** — Compare with the SHA-256 of the downloaded file.
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
+## New in 1.5.6 (hardware validation pending)
+
+* Microchip MCP2221(A) standard 04D8:00DD HID bridge: SBS read-only words and experimental two-pass identity strings; no manufacturer service, reset, flash or EEPROM operations. USB discovery, wiring reference and bounded transfer recovery.
+* Detect USB inventories compatible HID adapters without opening them or sending battery commands. Multiple candidates require manual selection.
+* EV2300/EV2400 legacy Windows BQ80xRW calls stay in a dedicated COM apartment; timeouts quarantine the session rather than retrying operations. The official 32-bit TI runtime remains required. Linux support is not claimed for EV2400.
+* Real hardware and Windows 7 validation are pending. No existing CP2112 IDs or protocols were changed.
 
 ## New in 1.5.5
 

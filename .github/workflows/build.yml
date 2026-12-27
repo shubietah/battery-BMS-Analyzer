@@ -22,6 +22,7 @@ jobs:
           python -I tests/test_diagnostics.py
           python -I tests/test_profiles.py
           python -I tests/test_bench.py
+          python -I tests/test_usb_bridges.py
           python -I tests/test_overview_status.py
           python -I tests/test_service.py
           python -I tests/test_dyson.py

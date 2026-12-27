@@ -6,7 +6,7 @@ import bms_adapters as adapters
 from bms_gauges import gauge_for
 
 def supported(kind, chip, adapter):
-    if chip not in core.SVC or adapter is None or kind == "usbiss":
+    if chip not in core.SVC or adapter is None or kind in ("usbiss", "mcp2221"):
         return False
     if isinstance(adapter, adapters.SimAdapter):
         return True

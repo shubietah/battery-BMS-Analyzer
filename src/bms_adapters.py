@@ -15,6 +15,7 @@ import os
 ADAPTERS = [
     ("sim", "Simulated pack (no hardware)"),
     ("cp2112", "Silicon Labs CP2112 (USB-HID to SMBus)"),
+    ("mcp2221", "Microchip MCP2221(A) (SBS read-only)"),
     ("diy", "DIY bridge (Arduino / ESP32)"),
     ("usbiss", "Devantech USB-ISS"),
     ("ev2400", "TI EV2300 / EV2400 (Windows, BQ80xRW)"),
@@ -133,6 +134,9 @@ def open_adapter(kind):
     import hw_adapters as fa              # vendored drivers, bundled with the app
     if kind == "cp2112":
         return fa.CP2112Adapter()
+    if kind == "mcp2221":
+        from mcp2221a import MCP2221Adapter
+        return MCP2221Adapter()
     if kind == "usbiss":
         return fa.UsbIssAdapter(os.environ.get("FWSTUDIO_USBISS_PORT", ""))
     if kind == "diy":

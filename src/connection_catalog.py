@@ -28,7 +28,7 @@ def options(model, platform=None):
         if model in c.SMART or model == p.CUSTOM:
             rows.append(('csv','Import measurements • CSV','workflow'))
         return rows or [('reference','No supported adapter • manual reference','reference')]
-    ids = ['sim','cp2112','diy','usbiss']
+    ids = ['sim','cp2112','mcp2221','diy','usbiss']
     if platform == 'win32':
         ids.append('ev2400')
     if model in p.OFFLINE:
@@ -56,6 +56,8 @@ def firmware(model, kind):
         return 'Any 3.3 V USB-serial adapter; no firmware. RX through 1 kΩ, TX left unconnected.'
     if kind=='cp2112':
         return 'CP2112 HID factory firmware; word/status reads and experimental SBS identity strings only.'
+    if kind=='mcp2221':
+        return 'Microchip factory HID firmware; no flash or service writes. Experimental SBS reads.'
     if kind=='usbiss':
         return 'Devantech USB-ISS, configured I²C mode and verified logic level; word access.'
     if kind=='ev2400':
@@ -73,6 +75,8 @@ def capabilities(model, kind):
     if md=='native':
         if model in p.OFFLINE:
             return 'I²C service pre-checks; offline diagnostic decoder'
+        if kind=='mcp2221':
+            return 'SBS words and experimental identity strings • read-only; no gauge-specific lock/PF reads'
         service=model in (p.DEFAULT,*p.BLOCK,*p.DIRECT)
         return ('SBS word reads only' if kind=='usbiss' else 'SBS word / fixed status reads; experimental identity strings' if kind=='cp2112' else 'SBS word and supported block reads') + (
             ' • documented service requires compatible transport and pack verification' if service else ' • diagnostic profile')
