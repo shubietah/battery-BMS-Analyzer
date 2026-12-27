@@ -9,6 +9,8 @@ ASSETS = (
     "docs/visual-help/README.md",
     "docs/visual-help/LICENSE-DYSON-V6-V7-V8.txt",
     "docs/visual-help/LICENSE-DYSON-V11-V15.txt",
+    "docs/visual-help/xiaomi-g11-battery-connector.png",
+    "docs/visual-help/LICENSE-XIAOMI-G11.txt",
 )
 
 class VisualHelpAssetsTest(unittest.TestCase):

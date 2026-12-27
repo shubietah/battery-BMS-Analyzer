@@ -36,6 +36,7 @@ jobs:
           python -I tests/test_host_battery.py
           python -I tests/test_workshop14.py
           python -I tests/test_firmware_library.py
+          python -I tests/test_pack_links.py
       - run: sudo apt-get update && sudo apt-get install -y gcc-avr avr-libc
       - uses: arduino/setup-arduino-cli@v2
         with:
