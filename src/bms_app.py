@@ -152,7 +152,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         lock = self._combo(ctl, "Lock & keys")
         charge = self._combo(test, "Charge / discharge")
         eeprom = self._combo(files, "EEPROM & recover")
-        notes = self._combo(settings, "Notes & about")
+        notes = self._combo(settings, "Help & about")
         # Pages are built in their original order (some read widgets made by earlier ones), then sorted per group.
         self._tab_diagnosis(info)
         self._tab_read(home)
@@ -197,7 +197,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                              (files, ("Firmware library", "Data flash files", "EEPROM & recover", "Custom script", "Protocol Studio")),
                              (test, ("Charge / discharge", "Calibrate", "Bench")),
                              (ref, ("Chips",)),
-                             (settings, ("Hardware firmware", "Notes & about"))):
+                             (settings, ("Hardware firmware", "Help & about"))):
             nav.reorder(group, order)
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
             ttk.Button(self.legacy_tools, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
@@ -959,7 +959,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
 
     # ---- Hardware firmware (flash OUR bridge firmware onto the adapter board) ----
     def _tab_hwfw(self, nb):
-        f = ttk.Frame(nb, padding=8)
+        self.hwfw_page = f = ttk.Frame(nb, padding=8)
         nb.add(f, text="Hardware firmware")
         ttk.Label(f, text="Adapter firmware only. Detach the pack and close all serial tools. Selecting another firmware "
                   "replaces the current adapter function. CP2112 and EV2400 use their vendor tools.", wraplength=790).pack(anchor="w")
@@ -2033,13 +2033,13 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
 
     # ---- Help ----
     def _tab_help(self, nb):
-        f = ttk.Frame(nb, padding=8)
-        nb.add(f, text="Service notes")
-        t = tk.Text(f, wrap="word")
-        t.insert("1.0", pinout.CONNECTOR_HELP + "\n\n" + "-" * 60 + "\n\n" + svc.UNSEAL_HELP
-                 + "\n\n" + "-" * 60 + "\n\n" + dyson.SERVICE_NOTES)
-        t.config(state="disabled")
-        t.pack(fill="both", expand=True)
+        from workshop_help import WorkshopHelp, build_topics
+        from profile_ui import SERVICE_CHIP
+        topics = build_topics(SERVICE_CHIP, pinout.CONNECTOR_HELP, svc.UNSEAL_HELP,
+                              dyson.SERVICE_NOTES, self.fw_man)
+        self.help_page = WorkshopHelp(nb, self, topics)
+        nb.add(self.help_page, text="Workshop guide")
+        self.root.bind("<F1>", lambda _event: self.go(self.help_page))
 
 
 def main():
@@ -2114,6 +2114,15 @@ def main():
             group.select(page)
             if app.nav.shown is not page or not page.winfo_manager() or not group.items.winfo_manager() or any(other.items.winfo_manager() for other in app.nav.groups if other is not group):
                 raise RuntimeError("Menu page did not open: " + group.names[str(page)])
+        app.go(app.help_page)
+        app.help_page.query.set("CP2112")
+        root.update_idletasks()
+        if not app.help_page.matches or not app.help_page.winfo_manager():
+            raise RuntimeError("Workshop Help search or navigation failed")
+        app.help_page.query.set("no-such-help-topic-000")
+        if app.help_page.matches:
+            raise RuntimeError("Workshop Help search returned an unexpected topic")
+        app.help_page.clear()
         app.home_charge()
         app.home_service()
         if not str(app.service_page).startswith(str(app.nav.shown)) or "spread" not in app.chips["cells"].cget("text"):
