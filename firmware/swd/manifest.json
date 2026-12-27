@@ -1,0 +1,32 @@
+{
+  "version": "debugprobe-v2.3.1",
+  "source": "https://github.com/raspberrypi/debugprobe/releases/tag/debugprobe-v2.3.1",
+  "devices": [
+    {
+      "id": "cmsis-dap",
+      "name": "USB CMSIS-DAP / DAPLink",
+      "firmware": null,
+      "notes": "Factory probe firmware. No generic updater: identify the exact manufacturer, MCU, PCB and bootloader before replacing it."
+    },
+    {
+      "id": "pico",
+      "name": "Raspberry Pi Pico / Pico H (RP2040)",
+      "firmware": {
+        "name": "debugprobe_on_pico.uf2",
+        "url": "https://github.com/raspberrypi/debugprobe/releases/download/debugprobe-v2.3.1/debugprobe_on_pico.uf2",
+        "size": 105984,
+        "sha256": "6649ebba11df46cfa6cfa1faec9706bd21303893cf3f1e40067284bd4e3792d4"
+      }
+    },
+    {
+      "id": "pico2",
+      "name": "Raspberry Pi Pico 2 / Pico 2 H (RP2350)",
+      "firmware": {
+        "name": "debugprobe_on_pico2.uf2",
+        "url": "https://github.com/raspberrypi/debugprobe/releases/download/debugprobe-v2.3.1/debugprobe_on_pico2.uf2",
+        "size": 99840,
+        "sha256": "98cbb993872e4bb7bf7ac064cef8986cda171b9e783ef6ce1544873d7b704621"
+      }
+    }
+  ]
+}

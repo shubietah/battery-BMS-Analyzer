@@ -487,6 +487,10 @@ class ProfileUI:
     def dyson_leds(self):
         self.profile_output(dyson.LED_GUIDE)
 
+    def swd_programmer_setup(self):
+        from swd_probe_ui import show
+        return show(self.root)
+
     def dyson_firmware(self):
         """Firmware picker: bundled open firmware plus the owner's private library (stock files imported once
         from this computer, never bundled). Choosing a file shows how to write it; the app does not flash."""
@@ -622,6 +626,7 @@ class ProfileUI:
         bar.pack(fill="x")
         ttk.Button(bar, text="Use selected", style="Accent.TButton", command=use_selected).pack(side="left", padx=2)
         ttk.Button(bar, text="Upstream releases…", command=upstream).pack(side="left", padx=2)
+        ttk.Button(bar, text="SWD programmers…", command=lambda: self.swd_programmer_setup()).pack(side="left", padx=2)
         ttk.Button(bar, text="Import local…", command=import_file).pack(side="left", padx=2)
         ttk.Button(bar, text="Use another file…", command=other_file).pack(side="left", padx=2)
         ttk.Button(bar, text="Guide", command=lambda: self.profile_output(dyson.FIRMWARE_GUIDE)).pack(side="right", padx=2)
