@@ -68,7 +68,7 @@
     "size": 75748,
     "sha256": "2ea67b301f478ac2d260a309f4eb235919183b2fa7b7e8805882cfb67d487bdb",
     "url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1",
-    "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations.",
+    "note": "GPL-3.0-or-later experimental toggle-trigger replacement. Exact ATSAMD20E15, BQ7693003 at 0x08 and 7S only; not V10, LPC804, motor controllers or V11/V15 momentary mode. Publisher SHA-256 matches the reviewed file; hardware validation pending.",
     "download_url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/download/v1.0.1/Dyson_V12_BMS_v1.0.1_toggle.hex"
   },
   {

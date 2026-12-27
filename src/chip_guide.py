@@ -81,6 +81,14 @@ def entry(group,name):
             'Pack data reply 0xC1 with CRC-32: charge, runtime, charger present and trigger. Pull the trigger or dock the vacuum while reading.',
             'No reset over the data line. The read stops at the first valid reply.',
             where+' → Device / port → Read Dyson.',[REPO+'docs/DYSON.md','https://github.com/vladislav1983/V11_Dyson_BMS'])
+    if name=='Dyson V12 Detect Slim':
+        return row(group,name,'Firmware reference • no native V12 hardware read', 'External SWD probe only; no connection from this profile.',
+            'Separate GPL-3 v1.0.1 toggle-trigger HEX with publisher SHA-256. Not the V11/V15 momentary build.',
+            'Confirm ATSAMD20E15, BQ7693003 at I²C 0x08 and 7S. The V11 PCB photograph is not a V12 pinout.',
+            'Match exact PCB, MCU, chemistry and configuration. Exclude LPC804, V10 and motor-controller boards. Record LCD warnings and check filter/air path; compare runtime in the same mode and cleaner head.',
+            'No V12 reset or automatic programming. Experimental replacement, not OEM recovery; hardware validation pending.',
+            where+' → BMS profiles → Firmware → Upstream releases.',
+            [REPO+'docs/DYSON.md','https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1']+r['sources'])
     if name=='Makita XGT':
         return xgt(group,name,r)
     if group in ('Power tools','Dyson'):

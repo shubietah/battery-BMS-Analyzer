@@ -39,7 +39,7 @@ FIELDS = ('model','chip','board','chemistry','series','version')
 LABELS = ('Battery part / model','Controller','PCB revision','Chemistry','Series count','Firmware version')
 KINDS = ('Original backup','Donor','Controller image','Community image','OEM package','Data flash / EEPROM')
 OUTCOMES = ('Pending','Stopped','Failed','Successful','Verified on this unit')
-EXTENSIONS = ('.bin','.rom','.hex','.mot','.srec','.s19','.s28','.s37','.sxx','.df','.dfi','.senc','.fs','.eep','.gg','.csv','.bqfs','.dffs','.zip','.exe')
+EXTENSIONS = ('.elf','.bin','.rom','.hex','.mot','.srec','.s19','.s28','.s37','.sxx','.df','.dfi','.senc','.fs','.eep','.gg','.csv','.bqfs','.dffs','.zip','.exe')
 
 
 def now():
@@ -99,6 +99,10 @@ def inspect(name,data):
         raise ValueError('Unsupported extension or size.')
     if ext in ('.hex','.mot','.srec','.s19','.s28','.s37','.sxx'):
         return validate_records(data,ext=='.hex')
+    if ext == '.elf':
+        if len(data) < 52 or data[:4] != b'\x7fELF' or data[4:7] != bytes((1,1,1)) or int.from_bytes(data[18:20], 'little') != 40:
+            raise ValueError('Expected a 32-bit little-endian ARM ELF image.')
+        return 'ARM ELF • header checked, not executed; board compatibility unknown'
     if ext in ('.zip','.exe'):
         if not data.startswith(b'PK\x03\x04' if ext=='.zip' else b'MZ'):
             raise ValueError('Unexpected package header.')
