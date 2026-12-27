@@ -3,7 +3,13 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 import webbrowser
+import sys
+from pathlib import Path
 from urllib.parse import urlsplit
+try:
+    from PIL import Image, ImageTk
+except ImportError:
+    Image = ImageTk = None
 from chip_guide import guide, FIELDS, NOTICE
 
 
@@ -43,10 +49,12 @@ def show(root, selected=''):
     text.tag_configure('link',foreground='#195ea5',underline=True,spacing1=4)
     text.tag_configure('note',foreground='#745022',spacing1=10)
     visible=[]
+    image_refs=[]
 
     def render(*_):
         text.configure(state='normal')
         text.delete('1.0','end')
+        image_refs.clear()
         if names.curselection():
             item=visible[names.curselection()[0]]
             text.insert('end',item['name']+'\n','title')
@@ -60,6 +68,41 @@ def show(root, selected=''):
                 info=urlsplit(url)
                 text.insert('end',f'{info.hostname}   /   {info.path.rstrip("/").split("/")[-1][:58]}\n',('link',tag))
                 text.tag_bind(tag,'<Button-1>',lambda event,u=url:webbrowser.open(u))
+
+            photo_map = {
+                'Dyson V6 / V7 / V8': [
+                    ('docs/visual-help/dyson-v8-sv25-pcb.jpg',
+                     'Actual Dyson V8 SV25 PCB 233725 photograph. This is a visual identification reference, not proof that V6/V7 boards share this layout.'),
+                    ('docs/visual-help/dyson-pickit-wiring.jpg',
+                     'PICkit wiring reference for the PIC16LF1847 project. Verify the exact target board and programmer revision.')
+                ],
+                'Dyson V11 / V15': [
+                    ('docs/visual-help/dyson-v11-swd-header-pinout.png',
+                     'V11/V15 SWD header reference. Confirm square-pad orientation and MCU/board compatibility before connecting.')
+                ]
+            }
+            assets = photo_map.get(item['name'], [])
+            if assets:
+                text.insert('end','Visual references (bundled for offline use)\\n','head')
+                if Image is None:
+                    text.insert('end','Install the optional Pillow package to display bundled JPEG/PNG photographs.\\n')
+                else:
+                    root = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1]))
+                    for rel, caption in assets:
+                        path = root / rel
+                        if not path.is_file():
+                            continue
+                        try:
+                            with Image.open(path) as source:
+                                source = source.convert('RGB')
+                                source.thumbnail((760, 430))
+                                photo = ImageTk.PhotoImage(source.copy())
+                            image_refs.append(photo)
+                            text.image_create('end', image=photo, align='top')
+                            text.insert('end','\\n'+caption+'\\n')
+                        except Exception as exc:
+                            text.insert('end','Image unavailable: '+path.name+' ('+str(exc)+')\\n')
+
             text.insert('end',NOTICE,'note')
         else:
             text.insert('end','No matches. Clear the search or choose All groups.')
