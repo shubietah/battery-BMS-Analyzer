@@ -10,6 +10,7 @@ import webbrowser
 import zipfile
 
 import firmware_library as fw
+from chip_guide_ui import show as show_chip_guide
 
 
 class LibraryPage(ttk.Frame):
@@ -28,7 +29,7 @@ class LibraryPage(ttk.Frame):
         ttk.Label(line,text='Search').pack(side='left')
         ttk.Entry(line,textvariable=self.query).pack(side='left',fill='x',expand=True,padx=5)
         ttk.Combobox(line,textvariable=self.scope,state='readonly',width=15,values=('All','Local files','Sources','Original backup','Donor','Community image','OEM package','Controller image','Data flash / EEPROM')).pack(side='left')
-        self.actions(line,[('Target…',self.choose_target),('Clear',self.clear)])
+        self.actions(line,[('Visual Help & Pinouts',self.visual_help),('Target…',self.choose_target),('Clear',self.clear)])
         ttk.Label(self,textvariable=self.summary,wraplength=780).pack(anchor='w')
         pane=ttk.Panedwindow(self,orient='vertical')
         pane.pack(fill='both',expand=True,pady=4)
@@ -56,6 +57,9 @@ class LibraryPage(ttk.Frame):
         self.bind('<Map>',lambda e:self.run(self.open_store) if self.store is None else None)
         self.bind('<Destroy>',self.close_db)
         self.refresh()
+
+    def visual_help(self):
+        show_chip_guide(self.winfo_toplevel())
 
     def actions(self,row,items):
         for label,fn in items:
