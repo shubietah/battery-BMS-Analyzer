@@ -1,0 +1,1201 @@
+{
+ "version": 1,
+ "adapters": {
+  "divider": {
+   "name": "USB-UART receive only, through a divider or isolator",
+   "levels": "Line up to 25 V in, 3.3 V out, inverted signal",
+   "isolation": "Use an isolated adapter or a battery-powered laptop.",
+   "serial": true,
+   "note": "Connect only the adapter's RX. Leave TX unconnected. The input stage must bring 25 V down to 3.3 V and restore normal UART polarity."
+  },
+  "uart33": {
+   "name": "USB-UART, 3.3 V TTL",
+   "levels": "3.3 V logic, not 5 V tolerant",
+   "isolation": "Use an isolated adapter. Battery negative and PC ground are joined otherwise.",
+   "serial": true,
+   "note": "Cross TX and RX. Do not connect the adapter's 5 V pin."
+  },
+  "onewire33": {
+   "name": "USB-UART, 3.3 V, one-wire",
+   "levels": "3.3 V open drain, one data line",
+   "isolation": "Use an isolated adapter.",
+   "serial": true,
+   "note": "RX goes to the data pin. TX joins the same pin through a diode with its cathode at TX, so it can only pull low."
+  },
+  "xgt": {
+   "name": "USB-UART with inverted 5 V one-wire stage",
+   "levels": "0 V idle, 5 V pulses. Up to 33 V was measured on a clone pack",
+   "isolation": "Use an isolated adapter.",
+   "serial": true,
+   "note": "Measure the TR contact first. The stage must invert the signal, drive high only, and survive 45 V."
+  },
+  "rs485": {
+   "name": "USB-RS485",
+   "levels": "RS-485 differential",
+   "isolation": "Use an isolated adapter on packs connected to an inverter.",
+   "serial": true,
+   "note": "Connect A+, B- and GND."
+  },
+  "rs232": {
+   "name": "USB-RS232",
+   "levels": "RS-232, not TTL",
+   "isolation": "Use an isolated adapter on packs connected to an inverter.",
+   "serial": true,
+   "note": "A TTL adapter on this port can be damaged."
+  },
+  "tcp": {
+   "name": "Network serial bridge (address:port)",
+   "levels": "Set speed and parity in the bridge",
+   "isolation": "The bridge must match the pack's signal level.",
+   "serial": true,
+   "note": "Raw TCP only. Type the bridge address in the Port box."
+  },
+  "socketcan": {
+   "name": "Linux SocketCAN, listen-only",
+   "levels": "CAN 2.0, 500 kbit/s",
+   "isolation": "Use an isolated CAN adapter.",
+   "serial": false,
+   "note": "First run: sudo ip link set can0 up type can bitrate 500000 listen-only on"
+  }
+ },
+ "profiles": [
+  {
+   "id": "xiaomi-g11",
+   "category": "Vacuum cleaner",
+   "name": "Xiaomi G11",
+   "models": [
+    "Xiaomi Vacuum Cleaner G11"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "xiaomi-g11",
+   "evidence": "real capture",
+   "modes": [
+    "listen"
+   ],
+   "line": {
+    "rate": 9600,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "divider",
+    "tcp"
+   ],
+   "connector": {
+    "pins": [
+     "P+",
+     "P+",
+     "P+",
+     "UI+",
+     "KEY",
+     "S",
+     "UI-",
+     "P-",
+     "P-",
+     "P-"
+    ],
+    "note": "Battery side, latch rail facing down, left to right, as labelled in the photo. S is the data wire, referenced to P-.",
+    "verified_by": "Photo and measurements by the G11 project author"
+   },
+   "reads": [
+    "Charge %",
+    "Charger connected or not",
+    "Load power",
+    "Motor speed (raw)",
+    "Load current (raw)"
+   ],
+   "missing": [
+    "Cell voltages",
+    "Temperature",
+    "Cycle count",
+    "Error codes"
+   ],
+   "steps": [
+    "Remove the pack and make a tap on S and P-. The vacuum and the pack must stay connected to each other.",
+    "Bring the 24-25 V signal down to 3.3 V and invert it.",
+    "Connect only RX and ground, then press Listen.",
+    "Pull the trigger or plug in the charger. Values appear as the vacuum asks for them."
+   ],
+   "safety": [
+    "S, KEY and UI lines carry 24-25 V. A direct USB-UART connection destroys the adapter.",
+    "The pack can start a high-current motor. Keep the brush head clear."
+   ],
+   "photo": "docs/visual-help/xiaomi-g11-battery-connector.png",
+   "sources": [
+    {
+     "url": "https://github.com/sezgynus/g11-battery-protocol-emulation/tree/9576de30b8c4459ff4f387a6ab4f1a49ca02849f",
+     "commit": "9576de30b8c4459ff4f387a6ab4f1a49ca02849f",
+     "licence": "MIT",
+     "used_for": "Frame layout, real capture, connector photo"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "The public project replaces the battery side of this link. This app only listens and does not imitate the pack."
+  },
+  {
+   "id": "xiaomi-g9-g10",
+   "category": "Vacuum cleaner",
+   "name": "Xiaomi G9 / G10 / K10",
+   "models": [
+    "Xiaomi G9",
+    "Xiaomi G9 Plus",
+    "Xiaomi G10",
+    "Xiaomi G10 Plus",
+    "Xiaomi K10"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "PCB number and photos",
+    "Connector pinout",
+    "Capture of pack and tool traffic"
+   ],
+   "steps": [],
+   "safety": [],
+   "photo": null,
+   "sources": [],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "A web and GitHub search in December 2026 found no public protocol, capture or PCB data with evidence. Parts listings do not count as evidence. The G11 protocol must not be assumed for these models."
+  },
+  {
+   "id": "dreame",
+   "category": "Vacuum cleaner",
+   "name": "Dreame V11 / T10 / T20 / T30",
+   "models": [
+    "Dreame V11",
+    "Dreame T10",
+    "Dreame T20",
+    "Dreame T30"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "PCB number and photos",
+    "Connector pinout",
+    "Capture of pack and tool traffic"
+   ],
+   "steps": [],
+   "safety": [],
+   "photo": null,
+   "sources": [],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "A web and GitHub search in December 2026 found no public protocol, capture or PCB data with evidence. Parts listings do not count as evidence."
+  },
+  {
+   "id": "roborock",
+   "category": "Vacuum cleaner",
+   "name": "Roborock H series",
+   "models": [
+    "Roborock H6",
+    "Roborock H7"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "PCB number and photos",
+    "Connector pinout",
+    "Capture of pack and tool traffic"
+   ],
+   "steps": [],
+   "safety": [],
+   "photo": null,
+   "sources": [],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "A web and GitHub search in December 2026 found no public protocol, capture or PCB data with evidence. Parts listings do not count as evidence."
+  },
+  {
+   "id": "other-vacuum",
+   "category": "Vacuum cleaner",
+   "name": "Shark / Tineco / Samsung",
+   "models": [
+    "Shark",
+    "Tineco",
+    "Samsung Jet"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "PCB number and photos",
+    "Connector pinout",
+    "Capture of pack and tool traffic"
+   ],
+   "steps": [],
+   "safety": [],
+   "photo": null,
+   "sources": [],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "A web and GitHub search in December 2026 found no public protocol, capture or PCB data with evidence. Parts listings do not count as evidence."
+  },
+  {
+   "id": "xiaomi-m365",
+   "category": "Scooter",
+   "name": "Xiaomi M365",
+   "models": [
+    "Xiaomi M365"
+   ],
+   "revision": "STM8L151K6T6 with BQ7693003",
+   "status": "simulated",
+   "codec": "xiaomi-m365",
+   "evidence": "real capture",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 115200,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "uart33",
+    "tcp"
+   ],
+   "connector": null,
+   "reads": [
+    "Voltage",
+    "Current",
+    "Charge %",
+    "10 cells",
+    "2 temperatures",
+    "Cycles",
+    "Health",
+    "Capacity",
+    "Serial number",
+    "Overvoltage and overheat flags"
+   ],
+   "missing": [
+    "Verified connector pin order"
+   ],
+   "steps": [
+    "Take the BMS serial connector off the scooter controller. Two devices must not talk to the BMS at once.",
+    "Use a 3.3 V isolated adapter. Cross TX and RX.",
+    "Press Read. The app asks only for serial number, capacity, cycles, status and cell registers."
+   ],
+   "safety": [
+    "P- is switched by the BMS. Do not tie the BMS ground and P- together through the adapter.",
+    "Writes, firmware and shutdown commands exist in this protocol. The app does not contain them."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/CamiAlfa/M365-BLE-PROTOCOL/tree/ade00c311a29bd70342a5f8325c59e67f8457e73",
+     "commit": "ade00c311a29bd70342a5f8325c59e67f8457e73",
+     "licence": "LGPL-2.1-or-later (facts and short excerpts)",
+     "used_for": "Register replies"
+    },
+    {
+     "url": "https://github.com/etransport/ninebot-docs/wiki/M365BMS",
+     "commit": null,
+     "licence": "GPL-3.0 (facts only)",
+     "used_for": "Register map and board parts"
+    },
+    {
+     "url": "https://github.com/BotoX/xiaomi-m365-compatible-bms/tree/90cac0a23f2b86faf17975fcdb8ace3a44f31b28",
+     "commit": "90cac0a23f2b86faf17975fcdb8ace3a44f31b28",
+     "licence": "No licence (facts only)",
+     "used_for": "Cross-check of registers"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "Clone boards may answer only part of the register map."
+  },
+  {
+   "id": "ninebot-es",
+   "category": "Scooter",
+   "name": "Ninebot ES1 / ES2 / ES4",
+   "models": [
+    "Ninebot ES1",
+    "Ninebot ES2",
+    "Ninebot ES4"
+   ],
+   "revision": "STM8L151K6T6 with BQ7693003",
+   "status": "simulated",
+   "codec": "ninebot-es",
+   "evidence": "synthetic",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 115200,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "uart33",
+    "tcp"
+   ],
+   "connector": null,
+   "reads": [
+    "Voltage",
+    "Current",
+    "Charge %",
+    "10 cells",
+    "2 temperatures",
+    "Cycles",
+    "Health",
+    "Capacity",
+    "Serial number",
+    "Fault flags"
+   ],
+   "missing": [
+    "A real capture",
+    "Verified connector pin order"
+   ],
+   "steps": [
+    "Take the BMS serial connector off the scooter controller. Two devices must not talk to the BMS at once.",
+    "Use a 3.3 V isolated adapter. Cross TX and RX.",
+    "Press Read. The app asks only for serial number, capacity, cycles, status and cell registers."
+   ],
+   "safety": [
+    "P- is switched by the BMS. Do not tie the BMS ground and P- together through the adapter.",
+    "Writes, firmware and shutdown commands exist in this protocol. The app does not contain them."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/etransport/ninebot-docs/wiki/ES2BMS",
+     "commit": null,
+     "licence": "GPL-3.0 (facts only)",
+     "used_for": "Register map and status bits"
+    },
+    {
+     "url": "https://github.com/etransport/py9b/tree/7e454d761823820063b8333db704a3ded25132d2",
+     "commit": "7e454d761823820063b8333db704a3ded25132d2",
+     "licence": "See repository (facts only)",
+     "used_for": "Frame layout and checksum"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": ""
+  },
+  {
+   "id": "metabo-cas",
+   "category": "Power tool",
+   "name": "Metabo CAS 18 V",
+   "models": [
+    "Metabo CAS 18 V Li-Power",
+    "Metabo CAS 18 V LiHD"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "metabo-cas",
+   "evidence": "synthetic",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 2400,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "onewire33",
+    "tcp"
+   ],
+   "connector": {
+    "pins": [
+     "B+",
+     "T+",
+     "D",
+     "T-",
+     "B-"
+    ],
+    "note": "D is the data line, referenced to B-.",
+    "verified_by": "Community protocol document"
+   },
+   "reads": [
+    "5 cells",
+    "Pack fault flag and code",
+    "Capacity",
+    "Series and parallel layout",
+    "Pack identifier",
+    "History flag"
+   ],
+   "missing": [
+    "A complete public capture",
+    "Meaning of the fault codes"
+   ],
+   "steps": [
+    "Take the pack off the tool and the charger.",
+    "Connect ground to B- and the one-wire stage to D.",
+    "Press Read."
+   ],
+   "safety": [
+    "B+ is next to the small contacts. Insulate it before connecting.",
+    "The session-end command is not sent."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/daKrueml/metabo-cas-battery-diagnostic/tree/e3f35bbfd90cfb3124c789446c834f79e6b919a6beb2a7230a6c7e990756dfde",
+     "commit": "e3f35bbfd90cfb3124c789446c834f79e6b919a6beb2a7230a6c7e990756dfde",
+     "licence": "GPL-3.0 (facts only)",
+     "used_for": "Line settings, registers and scaling"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": ""
+  },
+  {
+   "id": "makita-xgt",
+   "category": "Power tool",
+   "name": "Makita XGT 40V max",
+   "models": [
+    "Makita BL4025",
+    "Makita BL4040",
+    "Makita BL4050F"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "makita-xgt",
+   "evidence": "real capture",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 9600,
+    "parity": "E",
+    "msb_first": true
+   },
+   "adapters": [
+    "xgt",
+    "tcp"
+   ],
+   "connector": {
+    "pins": [
+     "CS",
+     "TR",
+     "DT",
+     "DS"
+    ],
+    "note": "CS and TR are next to the release button, CS on the B+ side. DT and DS are furthest from it, DT on the B+ side. TR is the data line, referenced to B-.",
+    "verified_by": "Community protocol document with photo"
+   },
+   "reads": [
+    "10 cells",
+    "2 temperatures",
+    "Charge %",
+    "Remaining capacity",
+    "Cycles",
+    "Lockout flag",
+    "Model name (listen)"
+   ],
+   "missing": [
+    "A public capture of the short register replies",
+    "Meaning of most long-message parameters"
+   ],
+   "steps": [
+    "Measure TR against B- before connecting anything.",
+    "Listen: tap TR and B- while the pack sits on its charger. This path was checked with public captures.",
+    "Read: take the pack off the charger and use the inverting one-wire stage."
+   ],
+   "safety": [
+    "Clone packs put up to 33 V on TR.",
+    "Full pack voltage is on the rails beside the small contacts."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/Malvineous/makita-xgt-serial/tree/8060bf343193eb2782c6852038d756bb5b4005c7",
+     "commit": "8060bf343193eb2782c6852038d756bb5b4005c7",
+     "licence": "No licence file, author allows use with a link back",
+     "used_for": "Line settings, long messages and examples"
+    },
+    {
+     "url": "https://github.com/Belik1982/esp32-makita-xgt-bms-reader/tree/2bc7dfc6fdd92039d6dfd37fbe1384af87cc1f50",
+     "commit": "2bc7dfc6fdd92039d6dfd37fbe1384af87cc1f50",
+     "licence": "MIT",
+     "used_for": "Short register map"
+    },
+    {
+     "url": "https://github.com/twaymouth/XGT-Tester/tree/85557401a2c91526254dff0b3a599dc9ba3f9495",
+     "commit": "85557401a2c91526254dff0b3a599dc9ba3f9495",
+     "licence": "No licence (facts only)",
+     "used_for": "Cross-check of the read requests"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "Community projects describe a lockout reset. It has not been validated here on real hardware, so the app does not contain it. A lockout usually has a real cause such as a weak cell."
+   },
+   "note": "Makita LXT 18 V packs are handled by the existing Makita page."
+  },
+  {
+   "id": "milwaukee-m18",
+   "category": "Power tool",
+   "name": "Milwaukee M18",
+   "models": [
+    "Milwaukee M18"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "Licensed register data",
+    "Capture"
+   ],
+   "steps": [],
+   "safety": [],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/mnh-jansson/m18-protocol/tree/94ee62ed87a6bdde49595a9cc6092c3305b5cc6f",
+     "commit": "94ee62ed87a6bdde49595a9cc6092c3305b5cc6f",
+     "licence": "No licence",
+     "used_for": "Reference link only"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "A public read project exists but has no licence, so its code and register list are not included. Use the existing external reference in Tool packs."
+  },
+  {
+   "id": "other-tools",
+   "category": "Power tool",
+   "name": "Bosch 18 V / DeWalt / Hilti / Ryobi",
+   "models": [
+    "Bosch Professional 18V",
+    "DeWalt 20V MAX / XR",
+    "Hilti Nuron",
+    "Ryobi ONE+"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "PCB number and photos",
+    "Connector pinout",
+    "Capture of pack and tool traffic"
+   ],
+   "steps": [],
+   "safety": [],
+   "photo": null,
+   "sources": [],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "A web and GitHub search in December 2026 found no public protocol, capture or PCB data with evidence. Parts listings do not count as evidence. Public material covers identification resistors and thermistors, not a data protocol."
+  },
+  {
+   "id": "bosch-powerpack",
+   "category": "E-bike",
+   "name": "Bosch PowerPack (BES2)",
+   "models": [
+    "Bosch PowerPack Frame 400"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "bosch-powerpack",
+   "evidence": "real capture",
+   "modes": [
+    "listen"
+   ],
+   "line": {
+    "rate": 500000,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "socketcan"
+   ],
+   "connector": null,
+   "reads": [
+    "Charge %",
+    "Pack voltage",
+    "Pack temperature"
+   ],
+   "missing": [
+    "Cycle count, history and fault codes are not broadcast"
+   ],
+   "steps": [
+    "Tap CAN-H and CAN-L while the pack is on the bike or charger.",
+    "Set the CAN interface to 500 kbit/s, listen-only.",
+    "Press Listen, or open a candump or CSV log."
+   ],
+   "safety": [
+    "The app sends nothing on this bus and does not attempt security access.",
+    "The data comes from one pack and one firmware version."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/br-g/bosch-powerpack-diag/tree/a1e38b72278f1d0322f578f81042ecdef60ee3e2",
+     "commit": "a1e38b72278f1d0322f578f81042ecdef60ee3e2",
+     "licence": "MIT",
+     "used_for": "CAN identifiers, scaling and real capture"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": ""
+  },
+  {
+   "id": "jk-ttl",
+   "category": "Smart BMS",
+   "name": "JK BMS (GPS / UART-TTL port)",
+   "models": [
+    "JK-BD and JK-B series, hardware 10 / 11"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "jk-ttl",
+   "evidence": "real capture",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 115200,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "uart33",
+    "tcp"
+   ],
+   "connector": {
+    "pins": [
+     "GND",
+     "RX",
+     "TX",
+     "VBAT"
+    ],
+    "note": "4-pin JST 1.25 mm. VBAT carries full pack voltage.",
+    "verified_by": "syssi project README"
+   },
+   "reads": [
+    "Voltage",
+    "Current",
+    "Charge %",
+    "Cells",
+    "3 temperatures",
+    "Cycles",
+    "Alarms",
+    "MOSFET state"
+   ],
+   "missing": [
+    "Newer models may use this socket for RS485"
+   ],
+   "steps": [
+    "Connect GND, RX and TX only. Leave VBAT open.",
+    "Press Read."
+   ],
+   "safety": [
+    "Do not connect while the pack feeds a load you cannot switch off.",
+    "Settings and MOSFET commands exist in this protocol. The app does not contain them."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/syssi/esphome-jk-bms/tree/aeb83c249c54bd10434fc01a78d9753d385c9d04",
+     "commit": "aeb83c249c54bd10434fc01a78d9753d385c9d04",
+     "licence": "Apache-2.0",
+     "used_for": "Registers and real capture"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "JK PB models with Modbus stay on the existing Workshop page."
+  },
+  {
+   "id": "ant-old",
+   "category": "Smart BMS",
+   "name": "ANT BMS, older protocol",
+   "models": [
+    "ANT BMS up to 2021, 140-byte status"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "ant-old",
+   "evidence": "real capture",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 19200,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "uart33",
+    "tcp"
+   ],
+   "connector": {
+    "pins": [
+     "VCC 3.3 V",
+     "GND",
+     "RXD",
+     "TXD"
+    ],
+    "note": "4-pin JST 1.25 mm. The board does not answer without 3.3 V on VCC.",
+    "verified_by": "syssi project README"
+   },
+   "reads": [
+    "Voltage",
+    "Current",
+    "Charge %",
+    "Cells",
+    "Temperatures",
+    "Capacity",
+    "MOSFET state",
+    "Protections"
+   ],
+   "missing": [],
+   "steps": [
+    "Connect GND, RXD, TXD and a 3.3 V supply on VCC.",
+    "Press Read. If nothing answers, try the other ANT entry."
+   ],
+   "safety": [
+    "Do not connect while the pack feeds a load you cannot switch off.",
+    "Settings and MOSFET commands exist in this protocol. The app does not contain them."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/syssi/esphome-ant-bms/tree/f524d91756c7f981d133f6f83763c2fb7f367c2f",
+     "commit": "f524d91756c7f981d133f6f83763c2fb7f367c2f",
+     "licence": "Apache-2.0",
+     "used_for": "Field layout and real capture"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": ""
+  },
+  {
+   "id": "ant-new",
+   "category": "Smart BMS",
+   "name": "ANT BMS, 2021 and newer",
+   "models": [
+    "ANT BMS with 7E A1 frames, for example 16ZM"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "ant-new",
+   "evidence": "real capture",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 19200,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "uart33",
+    "tcp"
+   ],
+   "connector": {
+    "pins": [
+     "VCC 3.3 V",
+     "GND",
+     "RXD",
+     "TXD"
+    ],
+    "note": "4-pin JST 1.25 mm. The board does not answer without 3.3 V on VCC.",
+    "verified_by": "syssi project README"
+   },
+   "reads": [
+    "Voltage",
+    "Current",
+    "Charge %",
+    "Cells",
+    "Temperatures",
+    "Capacity",
+    "MOSFET state",
+    "Protections",
+    "Health"
+   ],
+   "missing": [],
+   "steps": [
+    "Connect GND, RXD, TXD and a 3.3 V supply on VCC.",
+    "Press Read. If nothing answers, try the other ANT entry."
+   ],
+   "safety": [
+    "Do not connect while the pack feeds a load you cannot switch off.",
+    "Settings and MOSFET commands exist in this protocol. The app does not contain them."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/syssi/esphome-ant-bms/tree/f524d91756c7f981d133f6f83763c2fb7f367c2f",
+     "commit": "f524d91756c7f981d133f6f83763c2fb7f367c2f",
+     "licence": "Apache-2.0",
+     "used_for": "Field layout and real capture"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": ""
+  },
+  {
+   "id": "seplos-v2",
+   "category": "Smart BMS",
+   "name": "Seplos V2",
+   "models": [
+    "Seplos EMU10xx"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "seplos-v2",
+   "evidence": "real capture",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 19200,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "rs485",
+    "tcp"
+   ],
+   "connector": {
+    "pins": [
+     "B-",
+     "A+",
+     "GND",
+     "-",
+     "-",
+     "GND",
+     "A+",
+     "B-"
+    ],
+    "note": "RJ45, pins 1 to 8.",
+    "verified_by": "syssi project README"
+   },
+   "reads": [
+    "Voltage",
+    "Current",
+    "Charge %",
+    "Health",
+    "Cells",
+    "6 temperatures",
+    "Cycles",
+    "Alarms",
+    "MOSFET state"
+   ],
+   "missing": [],
+   "steps": [
+    "Set Address to the DIP switch address of the pack.",
+    "Press Read."
+   ],
+   "safety": [
+    "Do not connect while the pack feeds a load you cannot switch off.",
+    "Settings and MOSFET commands exist in this protocol. The app does not contain them."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/Zektopic/Inverter-BMS-Decoded/tree/51d45a23edb37e29140e9fae389a136aa0118df0",
+     "commit": "51d45a23edb37e29140e9fae389a136aa0118df0",
+     "licence": "MIT",
+     "used_for": "Frame rules, alarm bits and captures"
+    },
+    {
+     "url": "https://github.com/syssi/esphome-seplos-bms/tree/51e0aeddabb0a5d64c7a71f6b934e3baf4550740",
+     "commit": "51e0aeddabb0a5d64c7a71f6b934e3baf4550740",
+     "licence": "Apache-2.0",
+     "used_for": "Telemetry layout and connector"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "Seplos V3 uses a different protocol and is not covered."
+  },
+  {
+   "id": "pace-v25",
+   "category": "Smart BMS",
+   "name": "PACE BMS, protocol 2.5",
+   "models": [
+    "PACE P16S100A and rebadged packs"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "pace-v25",
+   "evidence": "real capture",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 9600,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "rs232",
+    "rs485",
+    "tcp"
+   ],
+   "connector": {
+    "pins": [
+     "-",
+     "-",
+     "BMS RXD",
+     "BMS TXD",
+     "GND",
+     "-"
+    ],
+    "note": "RS232 console, RJ11, pins 1 to 6.",
+    "verified_by": "PACE vendor document, summarised by Zektopic"
+   },
+   "reads": [
+    "Voltage",
+    "Current",
+    "Cells",
+    "6 temperatures",
+    "Capacity",
+    "Cycles",
+    "Warnings and protections",
+    "MOSFET state"
+   ],
+   "missing": [
+    "Charge % is not sent in this protocol"
+   ],
+   "steps": [
+    "Set Address to the DIP switch address of the pack.",
+    "Press Read."
+   ],
+   "safety": [
+    "Do not connect while the pack feeds a load you cannot switch off.",
+    "Settings and MOSFET commands exist in this protocol. The app does not contain them."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/syssi/esphome-pace-bms/tree/8943d4966a2e8e0ea9819ec3009713121f59f9be",
+     "commit": "8943d4966a2e8e0ea9819ec3009713121f59f9be",
+     "licence": "Apache-2.0",
+     "used_for": "Real capture"
+    },
+    {
+     "url": "https://github.com/Zektopic/Inverter-BMS-Decoded/tree/51d45a23edb37e29140e9fae389a136aa0118df0",
+     "commit": "51d45a23edb37e29140e9fae389a136aa0118df0",
+     "licence": "MIT",
+     "used_for": "Field layout"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": ""
+  },
+  {
+   "id": "jbd",
+   "category": "Smart BMS",
+   "name": "JBD / Xiaoxiang",
+   "models": [
+    "JBD-SP and JBD-AP series"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "jbd",
+   "evidence": "real capture",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 9600,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "uart33",
+    "rs485",
+    "tcp"
+   ],
+   "connector": null,
+   "reads": [
+    "Voltage",
+    "Current",
+    "Charge %",
+    "Cells",
+    "Temperatures",
+    "Cycles",
+    "Protections",
+    "MOSFET state",
+    "Name"
+   ],
+   "missing": [
+    "Connector differs per board. Check your board's drawing."
+   ],
+   "steps": [
+    "Press Read."
+   ],
+   "safety": [
+    "Do not connect while the pack feeds a load you cannot switch off.",
+    "Settings and MOSFET commands exist in this protocol. The app does not contain them."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/schroeder-robert/re-jbd-bms/tree/e68db854b4c74de1101b61c6c140520bb795f79a",
+     "commit": "e68db854b4c74de1101b61c6c140520bb795f79a",
+     "licence": "MIT",
+     "used_for": "Real capture"
+    },
+    {
+     "url": "https://github.com/syssi/esphome-jbd-bms/tree/69ff6efa830e0ec1f9acbcb6c8d8e4f2ae31a704",
+     "commit": "69ff6efa830e0ec1f9acbcb6c8d8e4f2ae31a704",
+     "licence": "Apache-2.0",
+     "used_for": "Cross-check"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "The existing Workshop page also reads this BMS and keeps working as before."
+  },
+  {
+   "id": "daly",
+   "category": "Smart BMS",
+   "name": "Daly (UART / RS485)",
+   "models": [
+    "Daly smart BMS, protocol A5"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "daly",
+   "evidence": "synthetic",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 9600,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "uart33",
+    "rs485",
+    "tcp"
+   ],
+   "connector": null,
+   "reads": [
+    "Voltage",
+    "Current",
+    "Charge %",
+    "Cells",
+    "Highest and lowest temperature",
+    "Remaining capacity",
+    "Alarms",
+    "MOSFET state"
+   ],
+   "missing": [
+    "A public raw capture",
+    "Connector differs per board"
+   ],
+   "steps": [
+    "Press Read."
+   ],
+   "safety": [
+    "Do not connect while the pack feeds a load you cannot switch off.",
+    "Settings and MOSFET commands exist in this protocol. The app does not contain them."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/maland16/daly-bms-uart/tree/a6633609dbd191abfead1d40871feb1576036ac9",
+     "commit": "a6633609dbd191abfead1d40871feb1576036ac9",
+     "licence": "MIT",
+     "used_for": "Commands and scaling"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "The existing Workshop page also reads this BMS and keeps working as before."
+  }
+ ]
+}
