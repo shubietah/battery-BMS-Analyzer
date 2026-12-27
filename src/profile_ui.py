@@ -35,19 +35,22 @@ class ProfileUI:
     def _controller_bar(self):
         self.board_busy = False
         self.profile = tk.StringVar(value=p.DEFAULT)
-        top = ttk.Frame(self.root, padding=(6, 0))
+        top = ttk.Frame(self.root, padding=(8, 5, 8, 3))
         top.pack(fill="x")
-        ttk.Label(top, text="Controller").pack(side="left")
-        self.family = ttk.Combobox(top, state="readonly", width=13, values=("All families", *p.GROUPS))
+        ttk.Label(top, text="Controller family").pack(side="left")
+        self.family = ttk.Combobox(top, state="readonly", width=19,
+                                   values=("All families", *p.GROUPS))
         self.family.current(0)
-        self.family.pack(side="left", padx=(5,0))
+        self.family.pack(side="left", padx=(6, 12))
         self.family.bind("<<ComboboxSelected>>", self.filter_controllers)
-        self.controller = ttk.Combobox(top, textvariable=self.profile, state="readonly", width=34, values=p.CHOICES)
-        self.controller.pack(side="left", padx=6)
+        ttk.Label(top, text="Controller model").pack(side="left")
+        self.controller = ttk.Combobox(top, textvariable=self.profile, state="readonly",
+                                       width=43, values=p.CHOICES)
+        self.controller.pack(side="left", padx=(6, 10), fill="x", expand=True)
         self.controller.bind("<<ComboboxSelected>>", lambda _: self.go(self.reset_page)
                              if self.profile.get() in (*p.SPECIAL, *cat.INDEX, p.MAKITA) else None)
-        self.identify_btn = ttk.Button(top, text="Identify SBS device", command=self.identify_profile)
-        self.identify_btn.pack(side="left")
+        self.identify_btn = ttk.Button(top, text="Identify SBS", command=self.identify_profile)
+        self.identify_btn.pack(side="right")
 
     def filter_controllers(self, event=None):
         names = p.GROUPS.get(self.family.get(), p.CHOICES)
