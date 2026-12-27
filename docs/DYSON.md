@@ -106,6 +106,8 @@ The **How to connect** button in each Dyson entry shows the wiring in the app. I
 
 ## Replacement firmware
 
+**Firmware → Upstream releases…** lists V10 v1.2 and V11/V15 v1.0.1 publisher assets and PCB reference links. Download the selected file in your browser, then import it into the local library; the app checks its size and publisher SHA-256 (where available). V10 publisher hashes are unavailable, so those files remain unverified. Verify the actual PCB and MCU separately. This is a file workflow, not a hardware programmer.
+
 **Firmware** lists the matching file for each pack (also in `firmware/dyson/manifest.json`) with steps.
 **Check firmware file…** shows a file's SHA-256 and what it is (PIC firmware, PIC EEPROM image, SAMD20 image) and
 compares it with the manifest. Flashing is one-way and stays outside the app.

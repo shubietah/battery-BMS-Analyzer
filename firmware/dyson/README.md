@@ -30,6 +30,6 @@ then offers, per pack family, the bundled open firmware, the stock files from th
 at the time; choosing a library file copies it to `Documents/Shubietah BMS firmware/Dyson` for the PICkit or
 OpenOCD. Files whose checksum changed are dropped from the list. Nothing in the library is uploaded or shipped.
 
-V10 and V11/V15 open firmware are not here yet: the owner's Drive holds their source code only.
+V10 v1.2 and V11/V15 v1.0.1 release assets are indexed in the manifest. Open **Firmware → Upstream releases…**, select the matching pack and asset, download from the original publisher, then import the downloaded file into the private library. The app checks the release size and verifies publisher SHA-256 when published. The V10 assets have no publisher digest and are explicitly unverified. The V12 toggle image is not offered for V11/V15. No new binaries are redistributed. The same dialog links to PCB reference photographs; board variants must be independently identified.
 
 Flashing is one-way: Dyson's stock firmware is read-protected and cannot be saved or restored.

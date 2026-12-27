@@ -66,12 +66,14 @@ class Library:
         self.folder = folder or default_dir()      # where a chosen file is copied out for the PICkit / OpenOCD
         self.manifest = dyson.manifest() if manifest is None else manifest
 
-    def import_file(self, path, model=None, kind=None, label=""):
+    def import_file(self, path, model=None, kind=None, label="", expected=""):
         """Add a file to the private firmware library. Known files are labelled from the manifest; unknown ones
         need the model and kind the technician chose. Returns the library entry."""
         if os.path.getsize(path) > 1024 * 1024:
             raise ValueError("Too large for a Dyson BMS firmware or EEPROM file")
         digest = _sha(path)
+        if expected and digest != expected:
+            raise ValueError("Source changed; no record imported")
         section, entry = dyson.known(digest, None, self.manifest)
         if section is None:
             try:
@@ -93,7 +95,7 @@ class Library:
             if row["sha256"] == digest and _model_of_row(row) == model:
                 return self._entry(row)
         self.store.add(path, {"model": "Dyson " + model, "chip": CHIP[model], "version": label,
-                              "kind": FL_KIND[kind], "source": SOURCE + (" • recognised" if section else "")})
+                              "kind": FL_KIND[kind], "source": SOURCE + (" • recognised" if section else "")}, observed=digest)
         row = next(r for r in self.store.rows() if r["sha256"] == digest)
         return self._entry(row)
 
@@ -102,6 +104,27 @@ class Library:
                 "kind": _kind_of(row), "sha256": row["sha256"], "record": row["id"],
                 "known": "recognised" in row.get("source", ""), "file": row.get("file", ""),
                 "path": None, "bundled": False}
+
+    def releases(self, model):
+        """Published release assets, not locally installed files."""
+        return [dict(asset, project=entry["project"], release=entry["release"],
+                     source=entry["source"], model=model)
+                for entry in self.manifest.get("firmware", [])
+                if model_of("firmware", entry) == model
+                for asset in entry.get("assets", [])]
+
+    def import_release(self, path, asset):
+        """Import a selected upstream download; reject unexpected length or publisher digest."""
+        if asset not in self.releases(asset.get("model")):
+            raise ValueError("Unknown release asset")
+        if os.path.getsize(path) != asset["size"]:
+            raise ValueError("File length does not match published release metadata")
+        digest = _sha(path)
+        if asset.get("sha256") and digest != asset["sha256"]:
+            raise ValueError("Publisher SHA-256 mismatch; no file imported")
+        label = "%s %s / %s (%s)" % (asset["project"], asset["release"], asset["name"],
+                     "publisher SHA-256 matched" if asset.get("sha256") else "publisher SHA-256 unavailable")
+        return self.import_file(path, asset["model"], "open firmware", label, expected=digest)
 
     def choices(self, model):
         """Everything the picker offers for one pack family: bundled open firmware first, then the private
@@ -130,6 +153,8 @@ class Library:
 
     def ready(self, choice):
         """Copy a library file out to the working folder so the PICkit or OpenOCD can open it."""
+        if "publisher SHA-256 unavailable" in choice.get("label", ""):
+            raise ValueError("Unverified upstream file is for reference only; independently validate it before any programmer use.")
         if choice.get("path"):
             return choice
         os.makedirs(self.folder, exist_ok=True)

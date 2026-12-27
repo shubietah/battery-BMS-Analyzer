@@ -526,7 +526,7 @@ class ProfileUI:
 
         def import_file():
             path = filedialog.askopenfilename(parent=win, title="Your stock Dyson file", filetypes=[
-                ("Firmware or EEPROM", "*.hex *.HEX *.mot *.s19 *.srec *.bin"), ("All files", "*.*")])
+                ("Firmware or EEPROM", "*.hex *.HEX *.mot *.s19 *.srec *.elf *.bin"), ("All files", "*.*")])
             if not path:
                 return
             try:
@@ -567,10 +567,62 @@ class ProfileUI:
                 use({"label": os.path.basename(path) + " (chosen file, not checked against the manifest)",
                      "kind": "other", "path": path, "sha256": digest})
 
+        def upstream():
+            import webbrowser
+            assets = library.releases(model.get())
+            dlg = tk.Toplevel(win)
+            dlg.title("Dyson upstream firmware")
+            dlg.geometry("700x370")
+            ttk.Label(dlg, padding=8, wraplength=660, text=(
+                "Open the upstream release or download a file, then import it locally. "
+                "This does not program the pack. A matching hash identifies a file, not a safe or compatible battery.")).pack(fill="x")
+            listing = tk.Listbox(dlg, height=6)
+            listing.pack(fill="both", expand=True, padx=8)
+            for asset in assets:
+                listing.insert("end", asset["name"] + (" • publisher SHA-256 available" if asset.get("sha256")
+                                                         else " • publisher SHA-256 unavailable"))
+            if not assets:
+                listing.insert("end", "No additional release assets; see the bundled firmware.")
+            def selected():
+                sel = listing.curselection()
+                return assets[sel[0]] if sel and sel[0] < len(assets) else None
+            def open_download():
+                asset = selected()
+                if asset:
+                    webbrowser.open(asset["url"])
+            def import_download():
+                asset = selected()
+                if not asset:
+                    return
+                if not asset.get("sha256") and not messagebox.askyesno("Unverified release",
+                        "The publisher has not supplied a SHA-256. Import for reference only after obtaining "
+                        "the file from the linked release. Do not treat it as verified firmware.", parent=dlg):
+                    return
+                path = filedialog.askopenfilename(parent=dlg, title="Select downloaded " + asset["name"])
+                if not path:
+                    return
+                try:
+                    entry = library.import_release(path, asset)
+                    refresh()
+                    messagebox.showinfo("Imported", entry["label"] + "\nSHA-256: " + entry["sha256"], parent=dlg)
+                except (OSError, ValueError) as exc:
+                    messagebox.showerror("Import", str(exc), parent=dlg)
+            def references():
+                for record in library.manifest.get("firmware", []):
+                    if lib.model_of("firmware", record) == model.get() and record.get("pinout"):
+                        webbrowser.open(record["pinout"])
+                        return
+            actions = ttk.Frame(dlg, padding=8)
+            actions.pack(fill="x")
+            ttk.Button(actions, text="Download selected", command=open_download).pack(side="left", padx=2)
+            ttk.Button(actions, text="Import downloaded file", command=import_download).pack(side="left", padx=2)
+            ttk.Button(actions, text="PCB photos / reference", command=references).pack(side="left", padx=2)
+
         bar = ttk.Frame(win, padding=8)
         bar.pack(fill="x")
         ttk.Button(bar, text="Use selected", style="Accent.TButton", command=use_selected).pack(side="left", padx=2)
-        ttk.Button(bar, text="Import my stock file…", command=import_file).pack(side="left", padx=2)
+        ttk.Button(bar, text="Upstream releases…", command=upstream).pack(side="left", padx=2)
+        ttk.Button(bar, text="Import local…", command=import_file).pack(side="left", padx=2)
         ttk.Button(bar, text="Use another file…", command=other_file).pack(side="left", padx=2)
         ttk.Button(bar, text="Guide", command=lambda: self.profile_output(dyson.FIRMWARE_GUIDE)).pack(side="right", padx=2)
         self.dyson_picker = (win, model, box, items, refresh)
