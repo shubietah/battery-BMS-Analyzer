@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.6.1
+# Shubietah Battery BMS Analyzer 1.7.0
 
 Overview-first workshop update. Physical Windows 7, adapter, Dyson and SWD hardware validation remains pending.
 
@@ -9,12 +9,22 @@ Overview labels cycle count explicitly and separates SBS flags, verified gauge l
 ## Choose one download
 
 * **Windows x86 (also runs on x64 Windows)** — Run `battery-BMS-Analyzer.exe` directly. The portable build includes the Python runtime, desktop UI, serial and HID modules, device data, adapter firmware and flashing utilities. No source tree or Python installation is needed. Windows may still require hardware drivers. TI EV2300/EV2400 requires the separate legacy TI control. See Connection → Adapter & wiring or Settings → Help & about.
-* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.6.1-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
+* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.7.0-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
 * **Linux x86-64** — Extract `battery-BMS-Analyzer-linux-x86_64.tar.gz` and run `./battery-BMS-Analyzer` in a graphical desktop. USB permissions and system libraries apply. Adapter updates on Linux need avrdude or esptool.
 * **SHA256SUMS.txt** — Compare with the SHA-256 of the downloaded file.
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
+## New in 1.7.0
+
+* **Diagnostics → Vacuum & other packs** reads, listens to or replays packs that do not use the laptop SMBus. It has 13 decoders: Xiaomi G11, Xiaomi M365, Ninebot ES, Metabo CAS, Makita XGT, Bosch PowerPack (CAN), JK UART-TTL, ANT (old and new), Seplos V2, PACE 2.5, JBD and Daly.
+* **Reading only.** The page has no reset, unlock or write function, and recovery is disabled for every model on it.
+* **Not yet tested on real packs.** Most decoders were checked with public recordings. Ninebot ES, Metabo CAS and Daly were checked with made-up examples only. Every result shows its test status.
+* Dreame, Roborock and other Xiaomi vacuum models are listed as research only, because no public protocol was found.
+* Existing Makita, Dyson and laptop battery pages are unchanged. No private firmware is included.
+
+[Coverage, sources and recording format](https://github.com/shubietah/battery-BMS-Analyzer/blob/v1.7.0/docs/PACK-LINKS.md)
 
 ## New in 1.6.1
 

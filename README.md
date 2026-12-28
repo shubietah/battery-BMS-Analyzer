@@ -6,7 +6,7 @@
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. MCP2221(A) is an experimental read-only SBS option; EV2400 requires the installed TI runtime on Windows. See [release notes](RELEASE_NOTES.md).
 
-## Unreleased
+## New in 1.7.0
 
 * **Vacuum & other packs** (Diagnostics): read, listen to or replay packs that do not use the laptop SMBus. Decoders for
   Xiaomi G11, Xiaomi M365, Ninebot ES, Metabo CAS, Makita XGT, Bosch PowerPack (CAN), JK UART-TTL, ANT, Seplos V2,
