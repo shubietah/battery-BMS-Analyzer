@@ -152,14 +152,8 @@ def precheck(cells, temps_c, current_ma, ir_mohm=None, safety=None, backup_ok=No
         out.append((None, "Current not read"))
     else:
         out.append((abs(current_ma) <= REST_MAX_MA, f"Current {current_ma} mA (pack at rest: within ±{REST_MAX_MA} mA)"))
-    if ir_mohm:
-        vals = sorted(ir_mohm)
-        mid = vals[len(vals) // 2]
-        worst = max(ir_mohm)
-        out.append((mid > 0 and worst <= IR_WARN_RATIO * mid,
-                    f"Cell resistance {', '.join(f'{v:g}' for v in ir_mohm)} mΩ (highest within {IR_WARN_RATIO:g}x the median)"))
-    else:
-        out.append((None, "Cell resistance not measured (Bench testing > Pack bench tools > Cell resistance)"))
+    out.append(ir_row(ir_mohm) if ir_mohm else
+               (None, "Cell resistance not measured (Bench testing > Pack bench tools > Cell resistance)"))
     if safety is None:
         out.append((None, "SafetyStatus not read"))
     else:
@@ -174,6 +168,13 @@ def precheck(cells, temps_c, current_ma, ir_mohm=None, safety=None, backup_ok=No
         else:
             out.append((None, "Cell replacement not recorded (record it on the Service tools page)"))
     return out
+
+
+def ir_row(ir_mohm):
+    vals = sorted(ir_mohm)
+    mid = vals[len(vals) // 2]
+    return (mid > 0 and max(vals) <= IR_WARN_RATIO * mid,
+            f"Cell resistance {', '.join(f'{v:g}' for v in ir_mohm)} mΩ (highest within {IR_WARN_RATIO:g}x the median)")
 
 
 def passed(checks):

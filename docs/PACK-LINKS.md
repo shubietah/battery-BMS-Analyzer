@@ -28,11 +28,19 @@ Sources were read on 27 December 2026 at the commits linked below.
 |---|---|---|---|---|---|---|
 | Xiaomi G11 | Vacuum cleaner | Decoder tested, not hardware-verified | real capture | listen | 9600 8N1 | [sezgynus/g11-battery-protocol-emulation](https://github.com/sezgynus/g11-battery-protocol-emulation/tree/9576de30b8c4459ff4f387a6ab4f1a49ca02849f) |
 | Xiaomi G9 / G10 / K10 | Vacuum cleaner | Research only | none | - | - | none found |
-| Dreame V11 / T10 / T20 / T30 | Vacuum cleaner | Research only | none | - | - | none found |
-| Roborock H series | Vacuum cleaner | Research only | none | - | - | none found |
-| Shark / Tineco / Samsung | Vacuum cleaner | Research only | none | - | - | none found |
+| iRobot Roomba 500 / 600, Create 2 | Vacuum robot | Decoder tested, not hardware-verified | synthetic | read | 115200 8N1, 5 V TTL | [iRobot Create 2 Open Interface spec](https://cdn.hackaday.io/files/1835247851890816/2021-04-13_iRobot_Roomba_600_Open_Interface_Spec-3.pdf) |
+| Dreame V9 / V10 / V11 / V12 / V16, T10 / T20 / T30 | Vacuum cleaner | Research only | none | - | - | no protocol found; [V9 lock report](https://www.bilibili.com/video/BV193411k7p2/) |
+| Tineco Pure One, Floor One, iFloor | Vacuum / floor washer | Research only | none | - | - | no protocol found; [6S 21700 pack](https://post.smzdm.com/p/a94ek07e/) |
+| Roborock H6 / H7 | Vacuum cleaner | Research only | none | - | - | none found |
+| Roborock robot pack BRR-2P4S-5200S | Vacuum robot | Research only (analog board) | none | - | - | [S-8254A teardown](https://egirland.blogspot.com/2025/03/an-experience-with-xiaomi-mi-robot.html), [2P4S](https://www.mydigit.cn/thread-417301-1-1.html) |
+| Shark ION robot RVBAT850 | Vacuum robot | Research only (two-wire pack) | none | - | - | [part page](https://www.sharkninja.com/shark-ion-robot-replacement-li-ion-battery/RVBAT850.html) |
+| Shark IONFlex / Rocket / Stratos sticks | Vacuum cleaner | Research only | none | - | - | none found |
+| Ecovacs, Eufy, Bissell, Samsung Jet, LG CordZero | Vacuum cleaner | Planned (research only) | none | - | - | none found |
 | Xiaomi M365 | Scooter | Decoder tested, not hardware-verified | real capture | read, listen | 115200 8N1 | [CamiAlfa/M365-BLE-PROTOCOL](https://github.com/CamiAlfa/M365-BLE-PROTOCOL/tree/ade00c311a29bd70342a5f8325c59e67f8457e73), [etransport/ninebot-docs/wiki/M365BMS](https://github.com/etransport/ninebot-docs/wiki/M365BMS), [BotoX/xiaomi-m365-compatible-bms](https://github.com/BotoX/xiaomi-m365-compatible-bms/tree/90cac0a23f2b86faf17975fcdb8ace3a44f31b28) |
 | Ninebot ES1 / ES2 / ES4 | Scooter | Decoder tested, not hardware-verified | synthetic | read, listen | 115200 8N1 | [etransport/ninebot-docs/wiki/ES2BMS](https://github.com/etransport/ninebot-docs/wiki/ES2BMS), [etransport/py9b](https://github.com/etransport/py9b/tree/7e454d761823820063b8333db704a3ded25132d2) |
+| Segway-Ninebot Max G30 / G30P | Scooter | Decoder tested, not hardware-verified | synthetic | read, listen | 115200 8N1 | [T4YR0/voltworx](https://github.com/T4YR0/voltworx/tree/ef67313030b115499fd34be52bf7e7f459580150), [ES2BMS](https://github.com/etransport/ninebot-docs/wiki/ES2BMS) |
+| Xiaomi M365 Pro / 1S / Pro 2 / Mi 3 / Mi 4 | Scooter | Research only (try the M365 model) | none | - | - | no per-model source |
+| Kugoo, Dualtron, Inokim, Vsett, Zero | Scooter | Research only (use Smart BMS or the analog check) | none | - | - | none |
 | Metabo CAS 18 V | Power tool | Decoder tested, not hardware-verified | synthetic | read, listen | 2400 8N1 | [daKrueml/metabo-cas-battery-diagnostic](https://github.com/daKrueml/metabo-cas-battery-diagnostic/tree/e3f35bbfd90cfb3124c789446c834f79e6b919a6beb2a7230a6c7e990756dfde) |
 | Makita XGT 40V max | Power tool | Decoder tested, not hardware-verified | real capture | read, listen | 9600 8E1 | [Malvineous/makita-xgt-serial](https://github.com/Malvineous/makita-xgt-serial/tree/8060bf343193eb2782c6852038d756bb5b4005c7), [Belik1982/esp32-makita-xgt-bms-reader](https://github.com/Belik1982/esp32-makita-xgt-bms-reader/tree/2bc7dfc6fdd92039d6dfd37fbe1384af87cc1f50), [twaymouth/XGT-Tester](https://github.com/twaymouth/XGT-Tester/tree/85557401a2c91526254dff0b3a599dc9ba3f9495) |
 | Milwaukee M18 | Power tool | Research only | none | - | - | [mnh-jansson/m18-protocol](https://github.com/mnh-jansson/m18-protocol/tree/94ee62ed87a6bdde49595a9cc6092c3305b5cc6f) |
@@ -54,8 +62,15 @@ Makita LXT, Dyson, laptop packs, JK PB and generic Modbus packs stay on their ex
   is 11 bytes, although the project's table lists 13. The status byte is 0x43 with the charger and 0x44 without it.
   The constant 0x64 next to the charge value is not labelled, because its meaning is unknown. The protocol has no
   cell voltages, temperature, cycles or error codes.
-- **Xiaomi G9, G10, K10, Dreame, Roborock, Shark, Tineco, Samsung, DeWalt, Hilti, Ryobi, Bosch 18 V:** no public
-  protocol or capture was found. They are listed so that owners can see what is missing.
+- **Xiaomi G9, G10, K10, Dreame, Roborock sticks, Shark sticks, Tineco, Ecovacs, Eufy, Bissell, Samsung, LG, DeWalt,
+  Hilti, Ryobi, Bosch 18 V:** no public protocol or capture was found in English or Chinese sources (December 2026).
+  Record the data line with AI-Logic-Analyzer and open it here (see below).
+- **Roborock robot pack and Shark RVBAT850:** two-wire packs with an analog protection board. There is no data line;
+  use Bench testing → Pack bench tools → Analog board check.
+- **iRobot Roomba:** the robot, not the pack, reports the battery through its documented Open Interface. The app sends
+  only Start (Passive mode), a stream request for packets 21-26 and Pause stream.
+- **Ninebot Max G30:** same register map as the ES boards (cells 0x40-0x49, live block 0x31-0x35, health 0x3B). The
+  wired pin order of the BMS lead is not verified.
 - **Milwaukee M18:** a read project exists without a licence, so only the link is kept.
 - **Makita XGT:** community projects describe a lockout reset. It is not included, because nobody has validated it for
   this app and a lockout usually has a real cause.
@@ -66,6 +81,19 @@ Makita LXT, Dyson, laptop packs, JK PB and generic Modbus packs stay on their ex
 Disabled for every model on this page. A profile can only offer recovery after a test on the exact board revision, with
 readings before and after. The profile loader refuses a file that claims otherwise, and this page contains no reset,
 unlock, MOSFET, calibration or firmware command. Simulation is not proof of recovery.
+
+## Logic analyser captures (AI-Logic-Analyzer)
+
+**Open logic capture…** reads a `.sr` file (sigrok session, saved by AI-Logic-Analyzer / Shubietah Logic Studio,
+PulseView and its Pico 2 bridge) or a `.lac` file (LogicAnalyzer V6). Pick the channel, then:
+
+- **Serial (UART):** speed (or **Guess**), parity and an inverted-line option for packs whose data line idles low.
+  Bytes are grouped where the line goes quiet and fed to the selected model's decoder. Research-only models keep the
+  raw bytes so they can be saved as a recording.
+- **I2C / SMBus:** clock and data channels. Every transfer is listed, and SMBus reads at 0x0B are named with the SBS
+  register list.
+
+Burst `.lac` captures are refused (they have gaps). Nothing is sent to a pack.
 
 ## Recording format
 

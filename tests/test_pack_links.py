@@ -417,7 +417,7 @@ class Page(unittest.TestCase):
     def test_buttons_follow_the_profile(self):
         for p in self.page.profiles:
             self.choose(p["id"])
-            expected = set() if p["status"] == "research-only" else {"example", "open"} | set(p["modes"])
+            expected = {"logic"} | (set() if p["status"] == "research-only" else {"example", "open"} | set(p["modes"]))
             self.assertEqual(self.on(), expected, p["id"])
             self.assertIn(p["name"], self.page.help.get("1.0", "end"))
 
@@ -430,6 +430,25 @@ class Page(unittest.TestCase):
                 self.assertTrue(self.rows())
         self.choose("dreame")
         self.assertEqual((self.rows(), self.page.status.cget("text")), ({}, ""))
+
+    def test_logic_capture_decodes_or_keeps_raw(self):
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_capture_import import NINEBOT_REPLY, uart_wave, i2c_wave
+        import capture_import as ci
+        cap = ci.Capture(1_000_000, ["RX"], [uart_wave(NINEBOT_REPLY, 1_000_000, 115200)], "test.sr")
+        self.choose("ninebot-es")
+        self.assertEqual(self.page.take_logic(cap, 0, "uart", 115200), 1)
+        self.assertEqual(self.rows()["Voltage"], "38.90 V")
+        self.choose("dreame")                           # research only: raw bytes kept for saving, nothing decoded
+        self.page.take_logic(cap, 0, "uart", 115200)
+        self.assertIn("save", self.on())
+        self.assertEqual(self.rows(), {})
+        self.assertIn("no decoder yet", self.page.log.get("1.0", "end"))
+        with self.assertRaises(ValueError):
+            self.page.take_logic(ci.Capture(1_000_000, ["RX"], [b"\x01" * 5000], "idle.sr"), 0, "uart", 9600)
+        scl, sda = i2c_wave([(0x0B, 0, [0x09], False), (0x0B, 1, [0x4E, 0x3E], True)])
+        self.page.take_logic(ci.Capture(100_000, ["SCL", "SDA"], [scl, sda], "i2c.sr"), 0, "i2c", sda=1)
+        self.assertIn("Voltage", self.page.log.get("1.0", "end"))
 
     def test_save_open_and_wrong_model(self):
         self.choose("jbd")
