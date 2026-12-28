@@ -1,0 +1,74 @@
+name: release-check
+# Downloads the published files of the latest release and starts them. It never builds or publishes anything.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/release-check.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FWSTUDIO_BMS_FAKE: "1"
+    steps:
+      - name: Download, compare checksums and start
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern "*.exe" --pattern SHA256SUMS.txt
+          if ($LASTEXITCODE) { throw "Download failed" }
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          $sums = @{}
+          Get-Content SHA256SUMS.txt | ForEach-Object { $hash, $name = $_ -split "\s+\*?", 2; $sums[$name] = $hash }
+          $files = Get-ChildItem *.exe
+          if ($files.Count -ne 2) { throw "Expected two Windows files" }
+          foreach ($file in $files) {
+            if ((Get-FileHash $file).Hash -ne $sums[$file.Name]) { throw "Checksum differs: $($file.Name)" }
+            "$($file.Name): checksum OK"
+            $folder = New-Item -ItemType Directory "start $($file.BaseName)"
+            $exe = Copy-Item $file $folder -PassThru
+            $test = Start-Process $exe -ArgumentList "--self-test" -WorkingDirectory $folder -PassThru
+            if (-not $test.WaitForExit(120000)) { $test.Kill($true); throw "Self-test did not finish: $($file.Name)" }
+            if ($test.ExitCode) { Get-Content "$folder/startup-error.log" -ErrorAction Ignore; throw "Self-test failed: $($file.Name)" }
+            "$($file.Name): self-test OK"
+            $app = Start-Process $exe -WorkingDirectory $folder -PassThru
+            $title = ""
+            for ($i = 0; $i -lt 60 -and -not $title; $i++) {
+              Start-Sleep 1
+              $title = Get-Process -Name $file.BaseName -ErrorAction Ignore | Where-Object MainWindowTitle | Select-Object -First 1 -ExpandProperty MainWindowTitle
+            }
+            Start-Sleep 5
+            $alive = -not $app.HasExited
+            $app.Kill($true)
+            if (-not $title -or -not $alive) { throw "The window did not stay open: $($file.Name)" }
+            "$($file.Name): window open, title '$title'"
+          }
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FWSTUDIO_BMS_FAKE: "1"
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth
+      - name: Download, compare checksums and start
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern "*linux*.tar.gz" --pattern SHA256SUMS.txt
+          sha256sum --ignore-missing -c SHA256SUMS.txt
+          tar xzf battery-BMS-Analyzer-linux-x86_64.tar.gz
+          timeout 120 xvfb-run -a ./battery-BMS-Analyzer --self-test
+          echo "Self-test OK on $(. /etc/os-release; echo "$PRETTY_NAME")"
