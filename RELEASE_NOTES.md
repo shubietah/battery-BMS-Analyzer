@@ -1,6 +1,6 @@
-# Shubietah Battery BMS Analyzer 1.7.1
+# Shubietah Battery BMS Analyzer 1.8.0
 
-Overview-first workshop update. Physical Windows 7, adapter, Dyson and SWD hardware validation remains pending.
+Vacuum, robot and scooter packs, logic-analyser import, service tools and bench tools. No 1.8.0 function has been confirmed on a real pack yet: every model and function shows whether it is implemented, pending physical validation, planned or disabled.
 
 Additional CP2112-compatible bridges with altered USB IDs can be discovered by their CP2112 product string, or by entering an exact VID:PID in Device / port. No USB identity or OTP changes. The adapter must return the CP2112 version and SMBus configuration reports. Overview and Registers use scrollable layouts for smaller displays; invalid cell-register maps are marked unverified, and capacity units follow BatteryMode.
 
@@ -9,12 +9,24 @@ Overview labels cycle count explicitly and separates SBS flags, verified gauge l
 ## Choose one download
 
 * **Windows x86 (also runs on x64 Windows)** — Run `battery-BMS-Analyzer.exe` directly. The portable build includes the Python runtime, desktop UI, serial and HID modules, device data, adapter firmware and flashing utilities. No source tree or Python installation is needed. Windows may still require hardware drivers. TI EV2300/EV2400 requires the separate legacy TI control. See Connection → Adapter & wiring or Settings → Help & about.
-* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.7.1-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
+* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.8.0-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
 * **Linux x86-64** — Extract `battery-BMS-Analyzer-linux-x86_64.tar.gz` and run `./battery-BMS-Analyzer` in a graphical desktop. USB permissions and system libraries apply. Adapter updates on Linux need avrdude or esptool.
 * **SHA256SUMS.txt** — Compare with the SHA-256 of the downloaded file.
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
+## New in 1.8.0
+
+* **iRobot Roomba 500 / 600 and Create 2:** reads the robot's own battery readings (voltage, current, temperature, charge, capacity, charging state) through the documented Open Interface port. Sends only Start (Passive mode), a sensor stream request and Pause stream. Decoder tested with frames built from iRobot's specification; not yet tried on a real robot.
+* **Segway-Ninebot Max G30:** cells, temperatures, health, charge and capacity with the Ninebot BMS register map, confirmed by an open-source G30 tool. Pin order of the wired BMS lead not verified.
+* **More vacuum packs listed honestly:** Roborock robot pack BRR-2P4S-5200S and Shark RVBAT850 (two-wire packs with analog boards, nothing to read), Dreame V/T, Tineco Pure One / Floor One / iFloor, Roborock H6/H7, Shark sticks (no public protocol: research only), Ecovacs, Eufy, Bissell, Samsung, LG (planned). Xiaomi M365 family and Chinese scooter packs (Kugoo, Dualtron, Inokim, Vsett, Zero) point to the matching decoder. Safe cell-replacement steps for each.
+* **Open logic capture…** on Vacuum & other packs: AI-Logic-Analyzer / sigrok `.sr` and LogicAnalyzer `.lac` files, decoded as UART (normal or inverted, speed guess) or I2C / SMBus.
+* **Battery service → Service tools:** record a cell replacement, data-flash backup (read twice and checked), pre-checks, clear service errors (temporary faults only, 0x0041 Device Reset), balancing status. PF clear after cell replacement now needs a backup, a recorded replacement, measured cell resistance and a clear SafetyStatus. Data-flash restore, calibration writes and cell-replacement setup are planned until the TI addresses are confirmed.
+* **Bench testing → Pack bench tools:** analog protection board check from meter readings (ABLIC S-8254A limits), cell resistance, capacity test from a load log, pack history and PDF repair report.
+* Reset stays disabled for every vacuum and scooter pack: none has a documented reset. No protection is bypassed and no private firmware is included.
+
+See [docs/SERVICE-TOOLS.md](https://github.com/shubietah/battery-BMS-Analyzer/blob/v1.8.0/docs/SERVICE-TOOLS.md) and [docs/PACK-LINKS.md](https://github.com/shubietah/battery-BMS-Analyzer/blob/v1.8.0/docs/PACK-LINKS.md).
 
 ## New in 1.7.1
 

@@ -2,9 +2,17 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.5.6
+### Portable desktop 1.8.0
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. MCP2221(A) is an experimental read-only SBS option; EV2400 requires the installed TI runtime on Windows. See [release notes](RELEASE_NOTES.md).
+
+## New in 1.8.0
+
+iRobot Roomba 500/600 and Ninebot Max G30 readers, more vacuum and scooter packs with their honest status, logic-analyser
+import (AI-Logic-Analyzer `.sr`, LogicAnalyzer `.lac`), **Battery service → Service tools** (cell-replacement record,
+data-flash backup, pre-checks, service error clear, stricter PF clear) and **Bench testing → Pack bench tools** (analog
+board check, cell resistance, capacity test, pack history, PDF report). Physical validation pending for all of them.
+[Service and bench tools](docs/SERVICE-TOOLS.md) · [Packs and sources](docs/PACK-LINKS.md)
 
 ## New in 1.7.1
 

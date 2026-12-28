@@ -272,7 +272,17 @@ class ServiceWizard:
                 cur = v - 0x10000 if v & 0x8000 else v
             else:
                 serial = str(v)
-        self.wz.update(checks=precheck_verdict(cells, temp, cur), serial=serial, cells=cells)
+        checks = precheck_verdict(cells, temp, cur)
+        try:
+            safety = gauge.read_mac_block(core.SVC[self.wz["chip"]]["safety"])
+            checks.append((safety == 0, "SafetyStatus 0x%08X (%s)" % (safety, "no active protection" if safety == 0
+                                                                       else "a protection is active now")))
+        except Exception:  # noqa: BLE001
+            checks.append((False, "SafetyStatus not readable: an active fault cannot be ruled out"))
+        tools = getattr(self, "svc_tools", None)
+        if tools is not None:          # 1.8.0: backup, recorded replacement and cell resistance are mandatory
+            checks += tools.wizard_rows(tools.pack_id.get().strip() or serial or "")
+        self.wz.update(checks=checks, serial=serial, cells=cells)
         self._wz_draw_checks()
 
     def _wz_draw_checks(self):

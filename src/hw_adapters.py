@@ -242,6 +242,23 @@ class CP2112Adapter(_Base):
             raise IOError("Data flash count or address echo mismatch")
         return block[3:9]
 
+    def read_df_block(self, address):
+        """32 bytes of data flash at address (0x4000-0x5FFF, TRM DataFlashAccess) through ManufacturerBlockAccess
+        0x44: the same selector write and 35-byte answer as design_block, for any block. Read only."""
+        import time
+        if type(address) is not int or not 0x4000 <= address <= 0x5FFF:
+            raise ValueError("Data flash address outside 0x4000-0x5FFF")
+        start = address.to_bytes(2, "little")
+        msg = [0x14, SBS_WRITE, 4, 0x44, 2, *start]
+        if self.dev.write(msg + [0]*(64-len(msg))) != 64:
+            raise IOError("Incomplete data flash selector")
+        self._status()
+        time.sleep(0.05)
+        block = self._read_fixed(0x44, 35)
+        if len(block) != 35 or block[0] != 34 or block[1:3] != start:
+            raise IOError("Data flash count or address echo mismatch (sealed gauge?)")
+        return bytes(block[3:35])
+
     def _address_read(self, target, pointer, size):
         # AN495 manual flow: request, status, force response, read response.
         # A failed transaction must not poison the next register or Find battery.

@@ -122,9 +122,70 @@ class Flow(unittest.TestCase):
         self.root.after(20, poll)
         self.root.mainloop()
 
+    def prepare_service(self, app, backup=True, replaced=True, ir=True):
+        """1.8.0: a PF clear needs a data-flash backup, a recorded cell replacement and cell resistance."""
+        import bench_tools as bt
+        app.svc_tools.history = app.pack_bench.history = bt.History(Path(self.tmp.name) / "history")
+        app.svc_tools.folder = Path(self.tmp.name) / "backups"
+        app.svc_tools.pack_id.delete(0, "end")
+        app.svc_tools.pack_id.insert(0, "2037")
+        if backup:
+            app.adapter.write_mac_word(0x0414)            # simulator: unseal so data flash can be read
+            app.svc_tools.take_backup(wait=True)
+        if replaced:
+            app.svc_tools.record_replacement("4 cells, simulator")
+        if ir:
+            app.svc_tools.history.add("2037", "cell resistance", {"ir_mohm": [20, 21, 20, 22]})
+
+    def test_pf_clear_refused_without_backup_record_and_resistance(self):
+        app = self.app
+        app.connect()
+        self.prepare_service(app, backup=False, replaced=False, ir=False)
+        app.accepted.set(True)
+        app.open_wizard()
+        app.wz_forward()
+        app._wz_read_checks()
+        failed = [t for ok, t in app.wz["checks"] if ok is False]
+        self.assertEqual(len(failed), 3, failed)
+        self.assertEqual(str(app.wz_next["state"]), "disabled")
+
+    def test_service_tools_and_bench_pages(self):
+        from unittest.mock import patch
+        app = self.app
+        app.connect()
+        self.prepare_service(app)
+        self.assertTrue(app.svc_tools.backups["2037"].is_file())
+        app.svc_tools.run_checks()
+        self.assertTrue(app.svc_tools.checks)
+        app.accepted.set(True)
+        app.adapter._mac[0x0053] = 0                       # no permanent failure: error clear may run
+        with patch("service_tools.time.sleep"):
+            report = app.svc_tools.clear_errors(confirm=True)
+        self.assertTrue(report and report["ok"], report)
+        self.assertNotIn(0x0029, app.adapter.writes)
+        self.assertIsNotNone(app.svc_tools.balance_status())
+        bench = app.pack_bench
+        bench.pack_id.set("2037")
+        bench.cells.insert(0, "2.96 3.09 1.85 3.03")
+        bench.chip.current(0)
+        self.assertIn("bad", [f.level for f in bench.run_analog()])
+        bench.ir_rest.insert(0, "4.0 4.0 4.0 4.0")
+        bench.ir_load.insert(0, "3.96 3.96 3.96 3.90")
+        bench.ir_amps.insert(0, "2")
+        self.assertEqual(bench.run_ir()[-1][2], "bad")
+        log = Path(self.tmp.name) / "load.csv"
+        log.write_text("time,current\n" + "\n".join(f"{t},2" for t in range(0, 3601, 60)))
+        bench.rated.insert(0, "2500")
+        self.assertEqual(bench.open_log(str(log))["mah"], 2000)
+        self.assertTrue(bench.show_history())
+        pdf = Path(self.tmp.name) / "r.pdf"
+        self.assertGreaterEqual(bench.save_report(str(pdf)), 1)
+        self.assertIn(b"Device", pdf.read_bytes())
+
     def test_full_service_on_simulator(self):
         app = self.app
         app.connect()
+        self.prepare_service(app)
         app.accepted.set(True)
         app.open_wizard()
         self.assertEqual(str(app.wz_next["state"]), "normal")          # identify: bq40z50 by default

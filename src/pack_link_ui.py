@@ -7,6 +7,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
+import capture_import
 import pack_catalog
 import pack_decoders
 import pack_transport as link
@@ -72,7 +73,8 @@ class PackLinks(ttk.Frame):
         for key, label, action in (("read", "Read", lambda: self.connect("read")),
                                    ("listen", "Listen only", lambda: self.connect("listen")),
                                    ("stop", "Stop", self.stop.set), ("example", "Example", self.example),
-                                   ("open", "Open recording…", self.open), ("save", "Save recording…", self.save),
+                                   ("open", "Open recording…", self.open),
+                                   ("logic", "Open logic capture…", self.open_logic), ("save", "Save recording…", self.save),
                                    ("report", "Save report…", self.report)):
             button = ttk.Button(row, text=label, command=lambda a=action: self.run(a))
             button.pack(side="left", padx=2)
@@ -157,7 +159,7 @@ class PackLinks(ttk.Frame):
     def refresh(self):
         p, busy = self.profile, self.busy
         ready = {"read": "read" in p["modes"], "listen": "listen" in p["modes"], "example": bool(p["codec"]),
-                 "open": bool(p["codec"]), "save": bool(self.chunks), "report": self.session is not None}
+                 "open": bool(p["codec"]), "logic": True, "save": bool(self.chunks), "report": self.session is not None}
         for key, button in self.buttons.items():
             on = busy if key == "stop" else ready[key] and not busy
             button.configure(state="normal" if on else "disabled")
@@ -272,6 +274,54 @@ class PackLinks(ttk.Frame):
             note = f"{self.origin}. {self.badge.cget('text')}"
             Path(path).write_text(link.report(self.session, self.profile["name"], note), encoding="utf-8")
 
+    # ---- logic analyser captures (AI-Logic-Analyzer .sr, LogicAnalyzer .lac) ----
+    def open_logic(self):
+        path = filedialog.askopenfilename(parent=self, title="Open logic capture",
+                                          filetypes=[("Logic captures", "*.sr *.lac"), ("All", "*")])
+        if path:
+            LogicDialog(self, capture_import.read_capture(path))
+
+    def take_logic(self, cap, channel, mode, baud=None, invert=False, parity="N", sda=None):
+        """Decode one capture channel. UART bytes go to this model's decoder (or the raw log when it has none);
+        I2C transfers and SMBus reads go to the raw log."""
+        if mode == "i2c":
+            transfers = capture_import.decode_i2c(cap.channels[channel], cap.channels[sda], cap.rate)
+            lines = [t.text() for t in transfers]
+            reads = capture_import.smbus_table(capture_import.smbus_reads(transfers))
+            self.clear()
+            self._log_text("\n".join([capture_import.summary(cap), f"I2C: clock {cap.names[channel]}, data {cap.names[sda]}",
+                                      f"{len(transfers)} transfers", ""] + lines + ["", "SMBus reads:"] + (reads or ["none"])))
+            self.status.configure(text=f"{len(transfers)} I2C transfers, {len(reads)} SMBus reads decoded from {cap.source}.")
+            self.tabs.select(2)
+            return len(transfers)
+        decoded = capture_import.decode_uart(cap.channels[channel], cap.rate, baud, invert=invert, parity=parity,
+                                             msb_first=bool((self.profile.get("line") or {}).get("msb_first")))
+        groups, bad = capture_import.uart_chunks(decoded, baud)
+        chunks = [link.Chunk(data, time=t) for t, data in groups]
+        origin = f"Logic capture {cap.source}, {cap.names[channel]}, {baud} bit/s{' inverted' if invert else ''}"
+        if not chunks:
+            raise ValueError(f"No serial bytes found at {baud} bit/s on {cap.names[channel]}. Try another speed, "
+                             "channel or the inverted setting.")
+        if self.profile["codec"]:
+            self.replay(chunks, origin)
+            self.status.configure(text=self.status.cget("text") + f" {bad} damaged serial bytes skipped.")
+        else:
+            self.clear()
+            self.chunks, self.origin = chunks, origin
+            self._log_text("\n".join([origin, "This model has no decoder yet. Save the recording and share it so "
+                                      "its protocol can be studied.", ""] + [link.format_chunk(c) for c in chunks]))
+            self.status.configure(text=f"{sum(len(c.data) for c in chunks)} bytes in {len(chunks)} groups, "
+                                       f"{bad} damaged. Not decoded: no documented protocol for this model.")
+            self.refresh()
+            self.tabs.select(2)
+        return len(chunks)
+
+    def _log_text(self, text):
+        self.log.configure(state="normal")
+        self.log.delete("1.0", "end")
+        self.log.insert("end", text + "\n")
+        self.log.configure(state="disabled")
+
     # ---- live ----
     def connect(self, mode):
         p, key, target = self.profile, self.adapter_key(), self.port.get().strip()
@@ -353,3 +403,67 @@ class PackLinks(ttk.Frame):
             messagebox.showerror(TITLE, error, parent=self)
         elif not self.session.good:
             self.status.configure(text="No valid data received. Check the wiring, signal polarity, adapter and model.")
+
+
+class LogicDialog(tk.Toplevel):
+    """Pick the channel and decoder for a logic capture. Nothing is sent anywhere."""
+
+    def __init__(self, page, cap):
+        super().__init__(page)
+        self.page, self.cap = page, cap
+        self.title("Logic capture")
+        self.transient(page.winfo_toplevel())
+        body = ttk.Frame(self, padding=10)
+        body.pack(fill="both", expand=True)
+        ttk.Label(body, text=capture_import.summary(cap), wraplength=520).grid(row=0, column=0, columnspan=4, sticky="w")
+        self.mode = tk.StringVar(value="uart")
+        ttk.Radiobutton(body, text="Serial (UART)", variable=self.mode, value="uart").grid(row=1, column=0, sticky="w", pady=4)
+        ttk.Radiobutton(body, text="I2C / SMBus", variable=self.mode, value="i2c").grid(row=1, column=1, sticky="w")
+        ttk.Label(body, text="Data (UART) / clock (I2C)").grid(row=2, column=0, sticky="w")
+        self.channel = ttk.Combobox(body, state="readonly", values=cap.names, width=22)
+        self.channel.grid(row=2, column=1, sticky="w")
+        ttk.Label(body, text="I2C data").grid(row=3, column=0, sticky="w")
+        self.sda = ttk.Combobox(body, state="readonly", values=cap.names, width=22)
+        self.sda.grid(row=3, column=1, sticky="w")
+        line = page.profile.get("line") or {}
+        ttk.Label(body, text="Speed (bit/s)").grid(row=4, column=0, sticky="w")
+        self.baud = ttk.Combobox(body, width=10, values=[2400, 9600, 19200, 38400, 57600, 115200, 250000, 500000])
+        self.baud.set(str(line.get("rate") or ""))
+        self.baud.grid(row=4, column=1, sticky="w")
+        ttk.Button(body, text="Guess", command=self.guess).grid(row=4, column=2, sticky="w")
+        ttk.Label(body, text="Parity").grid(row=5, column=0, sticky="w")
+        self.parity = ttk.Combobox(body, state="readonly", values=["N", "E", "O"], width=4)
+        self.parity.set(line.get("parity") or "N")
+        self.parity.grid(row=5, column=1, sticky="w")
+        self.invert = tk.BooleanVar(value=page.profile["adapters"][:1] == ["divider"])
+        ttk.Checkbutton(body, text="Inverted line (idle low)", variable=self.invert).grid(row=6, column=0, columnspan=2, sticky="w")
+        if cap.names:
+            self.channel.current(0)
+            self.sda.current(min(1, len(cap.names) - 1))
+        row = ttk.Frame(body)
+        row.grid(row=7, column=0, columnspan=4, sticky="e", pady=(8, 0))
+        ttk.Button(row, text="Decode", style="Accent.TButton", command=self.decode).pack(side="right", padx=4)
+        ttk.Button(row, text="Cancel", command=self.destroy).pack(side="right")
+
+    def guess(self):
+        baud = capture_import.guess_baud(self.cap.channels[self.channel.current()], self.cap.rate)
+        if baud:
+            self.baud.set(str(baud))
+        else:
+            messagebox.showinfo("Logic capture", "No standard speed found on this channel.", parent=self)
+
+    def decode(self):
+        try:
+            if self.mode.get() == "i2c":
+                if self.channel.current() == self.sda.current():
+                    raise ValueError("Clock and data must be two different channels")
+                self.page.take_logic(self.cap, self.channel.current(), "i2c", sda=self.sda.current())
+            else:
+                if not self.baud.get().strip().isdigit():
+                    raise ValueError("Type the speed in bit/s, or press Guess")
+                self.page.take_logic(self.cap, self.channel.current(), "uart", int(self.baud.get()),
+                                     self.invert.get(), self.parity.get())
+        except ValueError as exc:
+            messagebox.showerror("Logic capture", str(exc), parent=self)
+            return
+        self.destroy()

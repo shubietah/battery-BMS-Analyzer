@@ -162,6 +162,10 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self._profile_tab(info)
         from pack_link_ui import PackLinks, TITLE as pack_links_title
         self.pack_links = PackLinks(info, self)
+        from service_ui import ServiceTools
+        self.svc_tools = ServiceTools(ctl, self)
+        from bench_ui import PackBench
+        self.pack_bench = PackBench(test, self, history=self.svc_tools.history)
         self._tab_monitor(charge)
         self._tab_service(lock)
         self._tab_reset(ctl)
@@ -196,9 +200,9 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         for group, order in ((home, ("Summary", "Home")),
                              (connect, ("Adapter & wiring", "Connectors & pinouts")),
                              (info, ("Diagnosis", "Cells", "Registers", "BMS profiles", pack_links_title)),
-                             (ctl, ("Cell replacement", "Lock & keys", "Reset")),
+                             (ctl, ("Cell replacement", "Service tools", "Lock & keys", "Reset")),
                              (files, ("Firmware library", "Data flash files", "EEPROM & recover", "Custom script", "Protocol Studio")),
-                             (test, ("Charge / discharge", "Calibrate", "Bench")),
+                             (test, ("Charge / discharge", "Calibrate", "Bench", "Pack bench tools")),
                              (ref, ("Chips",)),
                              (settings, ("Hardware firmware", "Help & about"))):
             nav.reorder(group, order)
@@ -2123,7 +2127,7 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if app.main_nb.tabs() != ("Overview", "Connection", "Diagnostics", "Battery service", "Firmware", "Bench testing", "Database", "Settings") or len(app.nav.order) != 23 or not {app.studio, app.fw_library, app.pack_links}.issubset({page for _,page in app.nav.order}):
+        if app.main_nb.tabs() != ("Overview", "Connection", "Diagnostics", "Battery service", "Firmware", "Bench testing", "Database", "Settings") or len(app.nav.order) != 25 or not {app.studio, app.fw_library, app.pack_links, app.svc_tools, app.pack_bench}.issubset({page for _,page in app.nav.order}):
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)
