@@ -6,6 +6,10 @@
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. MCP2221(A) is an experimental read-only SBS option; EV2400 requires the installed TI runtime on Windows. See [release notes](RELEASE_NOTES.md).
 
+## New in 1.7.1
+
+The Linux download starts on Ubuntu 22.04 and later again (glibc 2.35 or later). No other changes to the application.
+
 ## New in 1.7.0
 
 * **Vacuum & other packs** (Diagnostics): read, listen to or replay packs that do not use the laptop SMBus. Decoders for
