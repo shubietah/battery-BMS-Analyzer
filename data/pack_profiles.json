@@ -56,6 +56,13 @@
    "isolation": "Use an isolated CAN adapter.",
    "serial": false,
    "note": "First run: sudo ip link set can0 up type can bitrate 500000 listen-only on"
+  },
+  "uart5": {
+   "name": "USB-UART, 5 V TTL",
+   "levels": "0-5 V TTL logic (iRobot Open Interface)",
+   "isolation": "The robot's ground is battery negative. Use a battery-powered laptop or an isolated adapter.",
+   "serial": true,
+   "note": "Cross TX and RX. Do not take power from the Vpwr pins: they carry the unregulated battery voltage."
   }
  },
  "profiles": [
@@ -174,9 +181,13 @@
   {
    "id": "dreame",
    "category": "Vacuum cleaner",
-   "name": "Dreame V11 / T10 / T20 / T30",
+   "name": "Dreame V and T series stick vacuums",
    "models": [
+    "Dreame V9",
+    "Dreame V10",
     "Dreame V11",
+    "Dreame V12",
+    "Dreame V16",
     "Dreame T10",
     "Dreame T20",
     "Dreame T30"
@@ -193,22 +204,103 @@
    "missing": [
     "PCB number and photos",
     "Connector pinout",
-    "Capture of pack and tool traffic"
+    "Recording of pack and vacuum traffic",
+    "Protection or gauge chip marking"
    ],
-   "steps": [],
-   "safety": [],
+   "steps": [
+    "Discharge the pack to storage level (about 3.6-3.8 V per cell) through its own output before opening it.",
+    "Photograph the board on both sides and note the PCB number and every chip marking before you touch a wire.",
+    "Measure every cell tap against B- with the board still connected. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-).",
+    "Replace cells only like for like: same chemistry, size, capacity class and maker grade, matched within 10 mV.",
+    "Spot-weld nickel strip. Do not solder directly onto cells.",
+    "Keep the board connected to the cells while you work where you can. When it must come off, reconnect it in the order its protection chip datasheet gives; if you cannot identify the chip, reconnect it exactly as it came apart.",
+    "Charge with the original charger and measure every cell again before the pack goes back in service."
+   ],
+   "safety": [
+    "Work on a non-flammable surface with a Class D or sand bucket nearby. A shorted cell can start a fire.",
+    "Insulate tools. Never bridge B+ to B- or a tap to its neighbour.",
+    "The app never bypasses a protection board. Replace cells that sit below the board's over-discharge limit or heat up while charging; do not revive them by bypassing the board."
+   ],
    "photo": null,
-   "sources": [],
+   "sources": [
+    {
+     "commit": null,
+     "url": "https://www.bilibili.com/video/BV193411k7p2/",
+     "licence": "video description (facts only)",
+     "used_for": "Report that the V9 board locks when the cells are disconnected"
+    }
+   ],
    "recovery": {
     "state": "disabled",
-    "reason": "No recovery or reset has been validated on real hardware for this pack."
+    "reason": "No documented reset or fault clear exists for this pack. Analog protection boards release by themselves when the cause is gone; the app never bypasses them."
    },
-   "note": "A web and GitHub search in December 2026 found no public protocol, capture or PCB data with evidence. Parts listings do not count as evidence."
+   "note": "English and Chinese searches in December 2026 found no public protocol, capture or chip list. Record the pack-to-vacuum data line with AI-Logic-Analyzer and open it here. Chinese repair reports say some boards of this family lock and stay off when the cells are disconnected. This is not confirmed here: keep the board connected while you work and tell us if yours locked."
+  },
+  {
+   "id": "tineco",
+   "category": "Vacuum cleaner",
+   "name": "Tineco Pure One, Floor One and iFloor",
+   "models": [
+    "Tineco Pure One S11 / S12 / S15",
+    "Tineco A10 / A11",
+    "Tineco Floor One S3 / S5",
+    "Tineco iFloor 2 / 3",
+    "Tineco 芙万 2.0 LCD (CL2019-6219-02L)"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "Board chip markings",
+    "Data line pinout",
+    "Recording of pack and vacuum traffic"
+   ],
+   "steps": [
+    "Do not charge a single low cell from a USB 5 V supply as some posts show: use a current-limited single-cell lithium charger (4.20 V constant current / constant voltage), with the pack outside the vacuum.",
+    "Discharge the pack to storage level (about 3.6-3.8 V per cell) through its own output before opening it.",
+    "Photograph the board on both sides and note the PCB number and every chip marking before you touch a wire.",
+    "Measure every cell tap against B- with the board still connected. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-).",
+    "Replace cells only like for like: same chemistry, size, capacity class and maker grade, matched within 10 mV.",
+    "Spot-weld nickel strip. Do not solder directly onto cells.",
+    "Keep the board connected to the cells while you work where you can. When it must come off, reconnect it in the order its protection chip datasheet gives; if you cannot identify the chip, reconnect it exactly as it came apart.",
+    "Charge with the original charger and measure every cell again before the pack goes back in service."
+   ],
+   "safety": [
+    "Work on a non-flammable surface with a Class D or sand bucket nearby. A shorted cell can start a fire.",
+    "Insulate tools. Never bridge B+ to B- or a tap to its neighbour.",
+    "The app never bypasses a protection board. Replace cells that sit below the board's over-discharge limit or heat up while charging; do not revive them by bypassing the board."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "commit": null,
+     "url": "https://post.smzdm.com/p/a94ek07e/",
+     "licence": "article (facts only)",
+     "used_for": "6S 21700 Samsung 40T pack, label CL2019-6219-02L, one low cell found"
+    },
+    {
+     "commit": null,
+     "url": "https://www.ifixit.com/Guide/Tineco+FLOOR+ONE+S3+Breeze+Battery+Replacement/171828",
+     "licence": "iFixit guide, CC BY-NC-SA (facts only)",
+     "used_for": "Floor One S3 battery removal steps"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No documented reset or fault clear exists for this pack. Analog protection boards release by themselves when the cause is gone; the app never bypasses them."
+   },
+   "note": "One Floor One (芙万 2.0 LCD) pack is six 21700 cells in series (Samsung 40T, 24 V) with a ribbon cable to the board; the reported fault was one cell at 3.36 V while the others were near 4.05 V. No protocol or chip list is public. Chinese repair reports say some boards of this family lock and stay off when the cells are disconnected. This is not confirmed here: keep the board connected while you work and tell us if yours locked. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-)."
   },
   {
    "id": "roborock",
    "category": "Vacuum cleaner",
-   "name": "Roborock H series",
+   "name": "Roborock H6 / H7 stick vacuums",
    "models": [
     "Roborock H6",
     "Roborock H7"
@@ -225,26 +317,161 @@
    "missing": [
     "PCB number and photos",
     "Connector pinout",
-    "Capture of pack and tool traffic"
+    "Recording of pack and vacuum traffic"
    ],
-   "steps": [],
-   "safety": [],
+   "steps": [
+    "Discharge the pack to storage level (about 3.6-3.8 V per cell) through its own output before opening it.",
+    "Photograph the board on both sides and note the PCB number and every chip marking before you touch a wire.",
+    "Measure every cell tap against B- with the board still connected. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-).",
+    "Replace cells only like for like: same chemistry, size, capacity class and maker grade, matched within 10 mV.",
+    "Spot-weld nickel strip. Do not solder directly onto cells.",
+    "Keep the board connected to the cells while you work where you can. When it must come off, reconnect it in the order its protection chip datasheet gives; if you cannot identify the chip, reconnect it exactly as it came apart.",
+    "Charge with the original charger and measure every cell again before the pack goes back in service."
+   ],
+   "safety": [
+    "Work on a non-flammable surface with a Class D or sand bucket nearby. A shorted cell can start a fire.",
+    "Insulate tools. Never bridge B+ to B- or a tap to its neighbour.",
+    "The app never bypasses a protection board. Replace cells that sit below the board's over-discharge limit or heat up while charging; do not revive them by bypassing the board."
+   ],
    "photo": null,
    "sources": [],
    "recovery": {
     "state": "disabled",
-    "reason": "No recovery or reset has been validated on real hardware for this pack."
+    "reason": "No documented reset or fault clear exists for this pack. Analog protection boards release by themselves when the cause is gone; the app never bypasses them."
    },
-   "note": "A web and GitHub search in December 2026 found no public protocol, capture or PCB data with evidence. Parts listings do not count as evidence."
+   "note": "No public protocol, capture or chip list found. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-)."
   },
   {
-   "id": "other-vacuum",
+   "id": "roborock-robot",
    "category": "Vacuum cleaner",
-   "name": "Shark / Tineco / Samsung",
+   "name": "Roborock robot pack BRR-2P4S-5200S",
    "models": [
-    "Shark",
-    "Tineco",
-    "Samsung Jet"
+    "Roborock S5 / S5 Max",
+    "Roborock S6 / S6 MaxV",
+    "Roborock S7",
+    "Roborock Q5 / Q7",
+    "Roborock E series",
+    "Xiaomi Mi Robot (SDJQR02RR)"
+   ],
+   "revision": "S-8254A (one teardown, revision not confirmed)",
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "Board photos with the exact S-8254A rank marking",
+    "Thermistor wiring, if any"
+   ],
+   "steps": [
+    "Discharge the pack to storage level (about 3.6-3.8 V per cell) through its own output before opening it.",
+    "Photograph the board on both sides and note the PCB number and every chip marking before you touch a wire.",
+    "Measure every cell tap against B- with the board still connected. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-).",
+    "Replace cells only like for like: same chemistry, size, capacity class and maker grade, matched within 10 mV.",
+    "Spot-weld nickel strip. Do not solder directly onto cells.",
+    "Keep the board connected to the cells while you work where you can. When it must come off, reconnect it in the order its protection chip datasheet gives; if you cannot identify the chip, reconnect it exactly as it came apart.",
+    "Charge with the original charger and measure every cell again before the pack goes back in service."
+   ],
+   "safety": [
+    "Work on a non-flammable surface with a Class D or sand bucket nearby. A shorted cell can start a fire.",
+    "Insulate tools. Never bridge B+ to B- or a tap to its neighbour.",
+    "The app never bypasses a protection board. Replace cells that sit below the board's over-discharge limit or heat up while charging; do not revive them by bypassing the board."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "commit": null,
+     "url": "https://egirland.blogspot.com/2025/03/an-experience-with-xiaomi-mi-robot.html",
+     "licence": "blog post (facts only)",
+     "used_for": "S-8254A protector, LG cells, 4S2P, cut-off near 2.7 V"
+    },
+    {
+     "commit": null,
+     "url": "https://www.mydigit.cn/thread-417301-1-1.html",
+     "licence": "forum post (facts only)",
+     "used_for": "Label 14.4 V 5200 mAh 74.88 Wh, 2P4S, red/black output, glued case"
+    },
+    {
+     "commit": null,
+     "url": "https://www.ablic.com/en/semicon/datasheets/power-management-ic/lithium-ion-battery-protection-ic/s-8254a/",
+     "licence": "ABLIC product page (facts only)",
+     "used_for": "Detection voltage ranges used by the analog board check"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No documented reset or fault clear exists for this pack. Analog protection boards release by themselves when the cause is gone; the app never bypasses them."
+   },
+   "note": "14.4 V 5200 mAh, 4 series 2 parallel 18650 cells, two output wires (red +, black -). One teardown names an ABLIC S-8254A analog protection chip: there is no data line, so there is nothing to read. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-)."
+  },
+  {
+   "id": "shark-robot",
+   "category": "Vacuum cleaner",
+   "name": "Shark ION robot pack RVBAT850",
+   "models": [
+    "Shark ION RV700 / RV750 / RV850 / RV870",
+    "Shark RV1001AE",
+    "Shark UR1005AE"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "OEM board photos and chip markings"
+   ],
+   "steps": [
+    "Discharge the pack to storage level (about 3.6-3.8 V per cell) through its own output before opening it.",
+    "Photograph the board on both sides and note the PCB number and every chip marking before you touch a wire.",
+    "Measure every cell tap against B- with the board still connected. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-).",
+    "Replace cells only like for like: same chemistry, size, capacity class and maker grade, matched within 10 mV.",
+    "Spot-weld nickel strip. Do not solder directly onto cells.",
+    "Keep the board connected to the cells while you work where you can. When it must come off, reconnect it in the order its protection chip datasheet gives; if you cannot identify the chip, reconnect it exactly as it came apart.",
+    "Charge with the original charger and measure every cell again before the pack goes back in service."
+   ],
+   "safety": [
+    "Work on a non-flammable surface with a Class D or sand bucket nearby. A shorted cell can start a fire.",
+    "Insulate tools. Never bridge B+ to B- or a tap to its neighbour.",
+    "The app never bypasses a protection board. Replace cells that sit below the board's over-discharge limit or heat up while charging; do not revive them by bypassing the board."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "commit": null,
+     "url": "https://www.sharkninja.com/shark-ion-robot-replacement-li-ion-battery/RVBAT850.html",
+     "licence": "SharkNinja product page (facts only)",
+     "used_for": "Part number and fitting models"
+    },
+    {
+     "commit": null,
+     "url": "https://xain-usa-marketplace.com/products/li-ion-14-4v-2600mah-jst-xh2-54-2pin-battery-pack-compatible-with-shark-rvbat850",
+     "licence": "retailer listing (facts only)",
+     "used_for": "Replacement packs use a JST-XH 2-pin plug"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No documented reset or fault clear exists for this pack. Analog protection boards release by themselves when the cause is gone; the app never bypasses them."
+   },
+   "note": "14.4 V Li-ion pack sold with a two-pin plug, so it has no data line to read. The OEM board chip is not documented. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-)."
+  },
+  {
+   "id": "shark-stick",
+   "category": "Vacuum cleaner",
+   "name": "Shark cordless stick packs",
+   "models": [
+    "Shark IONFlex (XBAT200)",
+    "Shark Rocket",
+    "Shark Stratos (XBATR625)",
+    "Shark WandVac"
    ],
    "revision": null,
    "status": "research-only",
@@ -258,17 +485,155 @@
    "missing": [
     "PCB number and photos",
     "Connector pinout",
-    "Capture of pack and tool traffic"
+    "Recording of pack and vacuum traffic"
    ],
-   "steps": [],
-   "safety": [],
+   "steps": [
+    "Discharge the pack to storage level (about 3.6-3.8 V per cell) through its own output before opening it.",
+    "Photograph the board on both sides and note the PCB number and every chip marking before you touch a wire.",
+    "Measure every cell tap against B- with the board still connected. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-).",
+    "Replace cells only like for like: same chemistry, size, capacity class and maker grade, matched within 10 mV.",
+    "Spot-weld nickel strip. Do not solder directly onto cells.",
+    "Keep the board connected to the cells while you work where you can. When it must come off, reconnect it in the order its protection chip datasheet gives; if you cannot identify the chip, reconnect it exactly as it came apart.",
+    "Charge with the original charger and measure every cell again before the pack goes back in service."
+   ],
+   "safety": [
+    "Work on a non-flammable surface with a Class D or sand bucket nearby. A shorted cell can start a fire.",
+    "Insulate tools. Never bridge B+ to B- or a tap to its neighbour.",
+    "The app never bypasses a protection board. Replace cells that sit below the board's over-discharge limit or heat up while charging; do not revive them by bypassing the board."
+   ],
    "photo": null,
    "sources": [],
    "recovery": {
     "state": "disabled",
-    "reason": "No recovery or reset has been validated on real hardware for this pack."
+    "reason": "No documented reset or fault clear exists for this pack. Analog protection boards release by themselves when the cause is gone; the app never bypasses them."
    },
-   "note": "A web and GitHub search in December 2026 found no public protocol, capture or PCB data with evidence. Parts listings do not count as evidence."
+   "note": "No public protocol, capture or chip list found. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-)."
+  },
+  {
+   "id": "other-vacuum",
+   "category": "Vacuum cleaner",
+   "name": "Ecovacs, Eufy, Bissell, Samsung Jet, LG CordZero",
+   "models": [
+    "Ecovacs Deebot",
+    "Eufy RoboVac",
+    "Bissell cordless",
+    "Samsung Jet",
+    "LG CordZero"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "PCB numbers and photos",
+    "Connector pinouts",
+    "Recordings"
+   ],
+   "steps": [
+    "Discharge the pack to storage level (about 3.6-3.8 V per cell) through its own output before opening it.",
+    "Photograph the board on both sides and note the PCB number and every chip marking before you touch a wire.",
+    "Measure every cell tap against B- with the board still connected. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-).",
+    "Replace cells only like for like: same chemistry, size, capacity class and maker grade, matched within 10 mV.",
+    "Spot-weld nickel strip. Do not solder directly onto cells.",
+    "Keep the board connected to the cells while you work where you can. When it must come off, reconnect it in the order its protection chip datasheet gives; if you cannot identify the chip, reconnect it exactly as it came apart.",
+    "Charge with the original charger and measure every cell again before the pack goes back in service."
+   ],
+   "safety": [
+    "Work on a non-flammable surface with a Class D or sand bucket nearby. A shorted cell can start a fire.",
+    "Insulate tools. Never bridge B+ to B- or a tap to its neighbour.",
+    "The app never bypasses a protection board. Replace cells that sit below the board's over-discharge limit or heat up while charging; do not revive them by bypassing the board."
+   ],
+   "photo": null,
+   "sources": [],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No documented reset or fault clear exists for this pack. Analog protection boards release by themselves when the cause is gone; the app never bypasses them."
+   },
+   "note": "Planned. No public battery protocol or teardown with chip markings found for these brands. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-)."
+  },
+  {
+   "id": "irobot-roomba",
+   "category": "Vacuum cleaner",
+   "name": "iRobot Roomba 500 / 600 (Open Interface)",
+   "models": [
+    "iRobot Roomba 500 series",
+    "iRobot Roomba 600 series",
+    "iRobot Create 2"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "irobot-oi",
+   "evidence": "synthetic",
+   "modes": [
+    "read"
+   ],
+   "line": {
+    "rate": 115200,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "uart5",
+    "tcp"
+   ],
+   "connector": {
+    "pins": [
+     "1 Vpwr",
+     "2 Vpwr",
+     "3 RXD (into robot)",
+     "4 TXD (from robot)",
+     "5 BRC",
+     "6 GND",
+     "7 GND"
+    ],
+    "note": "7-pin Mini-DIN serial port under the robot's top cover. Vpwr is battery voltage behind a 200 mA PTC fuse.",
+    "verified_by": "iRobot Create 2 Open Interface specification (Roomba 600 based)"
+   },
+   "reads": [
+    "Battery voltage",
+    "Current",
+    "Battery temperature",
+    "Charge (mAh)",
+    "Capacity (mAh)",
+    "Charge %",
+    "Charging state",
+    "Charging fault"
+   ],
+   "missing": [
+    "Cell voltages (the robot does not report them)",
+    "Cycle count",
+    "A real recording",
+    "Roomba 700/800/900 port check (the spec covers 500/600)",
+    "Roomba i, j and s series have no Open Interface port"
+   ],
+   "steps": [
+    "Remove the top cover to reach the 7-pin Mini-DIN port.",
+    "Connect adapter RX to pin 4, adapter TX to pin 3 and GND to pin 6 or 7. Leave Vpwr unconnected.",
+    "Press Read. The app sends Start (Passive mode, the robot may beep once), asks for a sensor stream of packets 21-26 and pauses the stream again. It never sends Safe, Full or any motor command."
+   ],
+   "safety": [
+    "Passive mode does not move the robot, but keep it off a table edge anyway.",
+    "The values come from the robot's own measurement of the battery, not from a battery BMS."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://cdn.hackaday.io/files/1835247851890816/2021-04-13_iRobot_Roomba_600_Open_Interface_Spec-3.pdf",
+     "licence": "iRobot public specification (facts only)",
+     "commit": null,
+     "used_for": "Port pinout, 115200 8N1, opcodes 128/148/150, packets 21-26, byte order, sign of current"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "The Open Interface has no battery reset. Reading only."
+   },
+   "note": "Battery packs of these robots have no data line of their own; the robot measures them."
   },
   {
    "id": "xiaomi-m365",
@@ -418,6 +783,154 @@
     "reason": "No recovery or reset has been validated on real hardware for this pack."
    },
    "note": ""
+  },
+  {
+   "id": "ninebot-max-g30",
+   "category": "Scooter",
+   "name": "Segway-Ninebot Max G30",
+   "models": [
+    "Segway-Ninebot Max G30",
+    "Segway-Ninebot Max G30P"
+   ],
+   "revision": null,
+   "status": "simulated",
+   "codec": "ninebot-es",
+   "evidence": "synthetic",
+   "modes": [
+    "read",
+    "listen"
+   ],
+   "line": {
+    "rate": 115200,
+    "parity": "N",
+    "msb_first": false
+   },
+   "adapters": [
+    "uart33",
+    "tcp"
+   ],
+   "connector": null,
+   "reads": [
+    "Voltage",
+    "Current",
+    "Charge %",
+    "10 cells",
+    "Temperatures",
+    "Health",
+    "Remaining capacity",
+    "Cycles",
+    "Serial number",
+    "Fault flags"
+   ],
+   "missing": [
+    "Verified BMS connector pin order",
+    "A real wired recording",
+    "G30P register differences"
+   ],
+   "steps": [
+    "Unplug the BMS data lead from the controller. Two masters must not talk to the BMS at once.",
+    "Identify GND, TX and RX on the BMS lead with a meter before connecting. The pin order is not verified.",
+    "Use a 3.3 V isolated adapter, cross TX and RX, and press Read."
+   ],
+   "safety": [
+    "The pack is 10S (36 V nominal). Never connect the adapter to P+.",
+    "No write, activation, serial-number or firmware command is in this app."
+   ],
+   "photo": null,
+   "sources": [
+    {
+     "url": "https://github.com/T4YR0/voltworx/tree/ef67313030b115499fd34be52bf7e7f459580150",
+     "licence": "GPL-3.0 (facts only)",
+     "commit": "ef67313030b115499fd34be52bf7e7f459580150",
+     "used_for": "G30 BMS reads registers 0x31-0x35, 0x3B and cells 0x40-0x49 with the Ninebot protocol"
+    },
+    {
+     "url": "https://github.com/etransport/ninebot-docs/wiki/ES2BMS",
+     "licence": "GPL-3.0 (facts only)",
+     "commit": null,
+     "used_for": "Register meaning and frame layout shared with the ES boards"
+    }
+   ],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "Same register map and framing as the ES boards; uses the Ninebot ES decoder."
+  },
+  {
+   "id": "xiaomi-m365-family",
+   "category": "Scooter",
+   "name": "Xiaomi M365 Pro / 1S / Pro 2 / Mi 3 / Mi 4",
+   "models": [
+    "Xiaomi M365 Pro",
+    "Xiaomi Mi 1S",
+    "Xiaomi Pro 2",
+    "Xiaomi Mi 3",
+    "Xiaomi Mi 4"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "Recording per model",
+    "Confirmation of cell count (Pro models are 10S)"
+   ],
+   "steps": [],
+   "safety": [],
+   "photo": null,
+   "sources": [],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "Owners use the M365 battery protocol on these scooters, but no public source confirms the register map per model. Select Xiaomi M365 to try a read: the read commands are the same and nothing is written."
+  },
+  {
+   "id": "scooter-generic",
+   "category": "Scooter",
+   "name": "Kugoo, Dualtron, Inokim, Vsett, Zero and other Chinese scooters",
+   "models": [
+    "Kugoo",
+    "Minimotors Dualtron",
+    "Inokim",
+    "Vsett",
+    "Zero"
+   ],
+   "revision": null,
+   "status": "research-only",
+   "codec": null,
+   "evidence": "none",
+   "modes": [],
+   "line": null,
+   "adapters": [],
+   "connector": null,
+   "reads": [],
+   "missing": [
+    "Per-model board lists"
+   ],
+   "steps": [
+    "Open the pack and photograph the board.",
+    "Match the board maker on the label to a Smart BMS model in this list.",
+    "If there is no data lead, use the Analog board check."
+   ],
+   "safety": [
+    "Work on a non-flammable surface with a Class D or sand bucket nearby. A shorted cell can start a fire.",
+    "Insulate tools. Never bridge B+ to B- or a tap to its neighbour.",
+    "The app never bypasses a protection board. Replace cells that sit below the board's over-discharge limit or heat up while charging; do not revive them by bypassing the board."
+   ],
+   "photo": null,
+   "sources": [],
+   "recovery": {
+    "state": "disabled",
+    "reason": "No recovery or reset has been validated on real hardware for this pack."
+   },
+   "note": "These packs usually carry either a generic smart BMS (JBD / Xiaoxiang, Daly, JK, ANT: read them under Smart BMS) or a plain analog protection board with no data port. Look at the board: a Bluetooth or UART lead with 3-4 wires and the board maker's name point to a smart BMS; no data lead means an analog board. Use Bench testing > Pack bench tools > Analog board check with your meter readings (each cell tap, B+ to B-, P+ to P-)."
   },
   {
    "id": "metabo-cas",

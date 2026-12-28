@@ -1,0 +1,15 @@
+# SBMS capture 1
+# codec: irobot-oi
+# origin: synthetic
+# source: https://cdn.hackaday.io/files/1835247851890816/2021-04-13_iRobot_Roomba_600_Open_Interface_Spec-3.pdf
+# licence: none, frames built from the documented stream layout (iRobot Create 2 OI spec)
+# note: No public Roomba OI recording with a clear licence was found. Values are invented.
+> 80
+> 94 06 15 16 17 18 19 1A
+< 13 10 15 00 16 3A 48 17 FB 32 18 1B 19 06 72 1A 0A 88 7C
+< 13 10 15 00 16 3A 48 17 FB 32 18 1B 19 06 72 1A 0A 88 7C
+> 96 00
+> 80
+> 94 06 15 16 17 18 19 1A
+< 13 10 15 02 16 40 1A 17 05 69 18 1F 19 08 A2 1A 0A 88 2B
+> 96 00

@@ -778,9 +778,71 @@ class BoschCan(Codec):
         return Decoded(f"CAN 0x{frame.can_id:03X}", known=False)
 
 
+class RoombaOI(Codec):
+    """iRobot Roomba 500/600 and Create 2 Open Interface, sensor stream (iRobot OI spec, Roomba 600 based).
+
+    The robot, not the battery, answers: the values are the robot's own battery readings. Stream frame:
+    19, byte count, then packet ID + data for each packet, then a checksum that makes the sum of all bytes 0.
+    Two-byte values are sent high byte first. Current is negative while the battery discharges.
+    """
+    starts = (19, 128, 148, 150)            # stream frame, or one of this app's own three requests
+    REQUEST_SIZES = {128: 1, 148: 8, 150: 2}
+    PACKETS = {21: 1, 22: 2, 23: 2, 24: 1, 25: 2, 26: 2}
+    CHARGING = {0: "Not charging", 1: "Reconditioning charging", 2: "Full charging", 3: "Trickle charging",
+                4: "Waiting", 5: "Charging fault condition"}
+
+    def length(self, data):
+        if data[0] in self.REQUEST_SIZES:
+            return self.REQUEST_SIZES[data[0]]
+        if len(data) < 2:
+            return None
+        return data[1] + 3
+
+    def check(self, raw):
+        if raw[0] in self.REQUEST_SIZES:
+            return "" if raw in self.requests() else "Not one of this app's read requests"
+        return "" if sum(raw) & 255 == 0 else "Checksum mismatch"
+
+    def decode(self, frame, context):
+        if frame.raw[0] != 19:
+            if frame.direction == FROM_PACK:
+                raise ValueError("Request bytes seen in the robot's answer")
+            return Decoded("Read request")          # Start (Passive mode), Stream 21-26, Pause stream
+        body, pos, values = frame.raw[2:-1], 0, {}
+        while pos < len(body):
+            packet = body[pos]
+            size = self.PACKETS.get(packet)
+            if size is None or pos + 1 + size > len(body):
+                raise ValueError(f"Packet {packet} is not one this app asked for")
+            data = body[pos + 1:pos + 1 + size]
+            values[packet] = int.from_bytes(data, "big", signed=packet in (23, 24))
+            pos += 1 + size
+        v, faults = {}, None
+        if 21 in values:
+            v["state"] = self.CHARGING.get(values[21], f"Undocumented charging state {values[21]}")
+            faults = ("Charging fault condition",) if values[21] == 5 else ()
+        if 22 in values:
+            v["voltage"] = values[22] / 1000
+        if 23 in values:
+            v["current"] = -values[23] / 1000          # OI: negative = discharge. This app: positive = discharge
+        if 24 in values:
+            v["temperatures"] = (("Battery (robot reading)", float(values[24])),)
+        if 25 in values:
+            v["remaining_ah"] = values[25] / 1000
+        if 26 in values:
+            v["full_ah"] = values[26] / 1000
+        if 25 in values and 26 in values and values[26]:
+            v["soc"] = round(min(100.0, values[25] * 100 / values[26]), 1)
+        return Decoded("Sensor stream", Telemetry(faults=faults, **v), bool(v))
+
+    def requests(self, address=0):
+        # Start (Passive mode, no motors), Stream packets 21-26, Pause the stream again.
+        return (bytes([128]), bytes([148, 6, 21, 22, 23, 24, 25, 26]), bytes([150, 0]))
+
+
 CODECS = {"xiaomi-g11": G11, "xiaomi-m365": M365, "ninebot-es": NinebotES, "jk-ttl": JkTtl, "ant-old": AntOld,
           "ant-new": AntNew, "seplos-v2": Seplos, "pace-v25": Pace, "jbd": Jbd, "daly": Daly, "metabo-cas": Metabo,
-          "makita-xgt": Xgt, "bosch-powerpack": BoschCan}
+          "makita-xgt": Xgt, "bosch-powerpack": BoschCan, "irobot-oi": RoombaOI}
 
 
 def requests(name, address=0):
