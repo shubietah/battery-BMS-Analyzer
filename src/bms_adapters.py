@@ -70,6 +70,14 @@ class SimAdapter:
     def read_cells(self):
         return list(self.CELLS)
 
+    def read_df_block(self, address):
+        """Simulated data flash (0x4000-0x5FFF): readable only when unsealed, like a real gauge."""
+        if not 0x4000 <= address <= 0x5FFF or address % 32:
+            raise ValueError("Data flash address outside 0x4000-0x5FFF")
+        if self._mac[0x0054] & 0x0300 == 0x0300:
+            raise IOError("Data flash count or address echo mismatch (sealed gauge?)")
+        return bytes((address + i * 7) & 0xFF for i in range(32))
+
     def write_mac_word(self, word):
         self.writes.append(word)
         self._last = word
@@ -87,7 +95,7 @@ class SimAdapter:
                 self._challenge = (word, _os.urandom(20))
         elif word == 0xFFFF:
             self._mac[0x0054] = self._full        # full-access default -> FULL ACCESS
-        elif word not in (0x0051, 0x0053, 0x0054, 0x0071):
+        elif word not in (0x0051, 0x0053, 0x0054, 0x0071, 0x0076):
             self._mac[0x0054] = self._unsealed    # a key word -> UNSEALED
 
     # ---- SHA-1/HMAC challenge on ManufacturerInput 0x2F (simulated) ----
