@@ -94,41 +94,27 @@ class Workshop(tk.Frame):
         button(self.menu_bar, "‹  Back", lambda: self.show(max(0, self.index-1))).pack(side="right", padx=4)
         menu = self.pages[0]
         self.tabs = []
-        groups = (
-            ("1  Identify & connect", (1, 2, 22)),
-            ("2  Measure & monitor", (3, 4, 6, 14)),
-            ("3  Diagnose battery health", (5, 8, 11, 19)),
-            ("4  Vehicle systems", (12, 13, 17)),
-            ("5  Repair & verify", (7, 9, 10, 20, 21)),
-            ("6  Electronics & bench", (15, 16, 18)),
-        )
-        self.tabs = [None] * len(MENU)
-        for col in (0, 1):
+        for col in (0,1):
             menu.columnconfigure(col, weight=1, uniform="menu")
-        for group_index, (name, numbers) in enumerate(groups):
-            section = box(menu)
-            section.grid(row=group_index // 2, column=group_index % 2,
-                         sticky="nsew", padx=4, pady=4)
-            label(section, name, MINT, 12).pack(fill="x", padx=8, pady=(5, 3))
-            for number in numbers:
-                i = number - 1
-                title, mode = MENU[i]
-                tile = box(section)
-                tile.pack(fill="x", padx=4, pady=1)
-                action = lambda n=i+1: self.show(n)
-                badge = label(tile, mode, GOLD if mode in ("OEM record","Rules only","Draft only") else MINT, 9)
-                badge.pack(side="right", padx=12)
-                btn = button(tile, f"{i+1:02}     {title}", action)
-                btn.configure(anchor="w", bg=PANEL, pady=2, font=("TkDefaultFont", 10, "bold"),
-                              activebackground=LINE, activeforeground=MINT, highlightthickness=1,
-                              highlightbackground=PANEL, highlightcolor=MINT)
-                btn.pack(side="left", fill="both", expand=True)
-                btn.bind("<Return>", lambda event, fn=action: fn())
-                badge.configure(cursor="hand2")
-                badge.bind("<Button-1>", lambda event, fn=action: fn())
-                btn.bind("<Enter>", lambda event: event.widget.configure(bg=LINE))
-                btn.bind("<Leave>", lambda event: event.widget.configure(bg=PANEL))
-                self.tabs[i] = btn
+        for i, (title, mode) in enumerate(MENU):
+            row, col = i % 11, i // 11
+            menu.rowconfigure(row, weight=1, uniform="entry")
+            tile = box(menu)
+            tile.grid(row=row, column=col, sticky="nsew", padx=4, pady=2)
+            action = lambda n=i+1: self.show(n)
+            badge = label(tile, mode, GOLD if mode in ("OEM record","Rules only","Draft only") else MINT, 9)
+            badge.pack(side="right", padx=12)
+            btn = button(tile, f"{i+1:02}     {title}", action)
+            btn.configure(anchor="w", bg=PANEL, pady=2, font=("TkDefaultFont", 10, "bold"),
+                          activebackground=LINE, activeforeground=MINT, highlightthickness=1,
+                          highlightbackground=PANEL, highlightcolor=MINT)
+            btn.pack(side="left", fill="both", expand=True)
+            btn.bind("<Return>", lambda event, fn=action: fn())
+            badge.configure(cursor="hand2")
+            badge.bind("<Button-1>", lambda event, fn=action: fn())
+            btn.bind("<Enter>", lambda event: event.widget.configure(bg=LINE))
+            btn.bind("<Leave>", lambda event: event.widget.configure(bg=PANEL))
+            self.tabs.append(btn)
         self.identify()
         self.repair()
         self.show(0)
