@@ -98,8 +98,9 @@ class SideNav:
         side.pack_propagate(False)
         toolbar = tk.Frame(side, bg=INK)
         toolbar.pack(fill="x")
-        tk.Label(toolbar, text="WORKSHOP TOOLS", bg=INK, fg=MINT,
-                 font=("TkDefaultFont", 9, "bold"), pady=8).pack(side="left", padx=8)
+        self._toolbar_title = tk.Label(toolbar, text="WORKSHOP TOOLS", bg=INK, fg=MINT,
+                 font=("TkDefaultFont", 9, "bold"), pady=8)
+        self._toolbar_title.pack(side="left", padx=4)
         self.canvas = tk.Canvas(side, bg=INK, highlightthickness=0, width=232)
         scroll = ttk.Scrollbar(side,orient="vertical",command=self.canvas.yview)
         scroll.pack(side="right",fill="y")
@@ -115,6 +116,10 @@ class SideNav:
         self.content = ttk.Frame(body)
         self.content.pack(side="left", fill="both", expand=True, padx=(6, 0))
         self._layout_width = None
+        self._compact = False
+        self._body = body
+        self._toggle = ttk.Button(toolbar, text="‹", width=3, command=self.toggle_sidebar)
+        self._toggle.pack(side="right", padx=3)
         body.bind("<Configure>", self._resize, add="+")
         self.groups, self.labels, self.order = [], {}, []
         self.shown = None
@@ -125,12 +130,22 @@ class SideNav:
         if root.tk.call("tk", "windowingsystem") == "x11":
             root.bind("<Control-ISO_Left_Tab>", lambda _: self.step(-1))
 
+    def toggle_sidebar(self):
+        self._compact = not self._compact
+        self._layout_width = None
+        self._apply_width(self._body.winfo_width())
+
     def _resize(self, event):
+        self._apply_width(event.width)
+
+    def _apply_width(self, available):
         # Reserve more workspace on narrow windows; avoid repeated geometry updates.
-        width = 190 if event.width < 950 else 232
+        width = 112 if self._compact else (190 if available < 950 else 232)
         if width != self._layout_width:
             self._layout_width = width
             self.side.configure(width=width)
+            self._toggle.configure(text="›" if self._compact else "‹")
+            self._toolbar_title.configure(text="TOOLS" if self._compact else "WORKSHOP TOOLS")
             self.canvas.configure(width=width)
             for group in self.groups:
                 if group.header is not None:
