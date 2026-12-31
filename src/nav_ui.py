@@ -1,18 +1,20 @@
-"""Left-side menu that replaces the two rows of tabs.
+"""Left-side menu (1.8.1 layout): one sidebar entry per section, pill tabs for the pages inside a section.
 
 Pages are still built by the existing ``_tab_*`` methods, which call ``nb.add(frame, text=...)``. A ``Group``
-answers the small part of the ttk.Notebook API those methods use (add, select, tabs, tab), so pages move into
-the menu without changing how they are built. ``SideNav`` answers the same calls for the old top-level notebook.
+answers the small part of the ttk.Notebook API those methods use (add, select, tabs, tab), so pages keep their
+builders. ``SideNav`` answers the same calls for the old top-level notebook. Narrow windows collapse the sidebar
+to icons (responsive layout).
 """
 import tkinter as tk
 from tkinter import ttk
 
-INK, TEAL, AMBER, MINT = "#16334a", "#006c67", "#f6b26b", "#68e4ce"
-HOVER = "#23496a"
+import ui_kit as kit
+from theme import P, font
 
-# Old tab text -> menu label (pages themselves are unchanged).
+# Old tab text -> page label (pages themselves are unchanged).
 LABELS = {
-    "Summary": "Battery overview",
+    "Summary": "Detailed readings",
+    "Home": "Start",
     "Hardware drivers": "USB drivers",
     "Custom script": "Scripts (advanced)",
     "Chips": "Supported chips",
@@ -22,7 +24,13 @@ LABELS = {
     "Charge / Discharge": "Charge / discharge",
     "Recover": "Recover reads",
     "Hardware firmware": "Adapter firmware",
+    "Calibrate": "Calibration",
 }
+ICONS = {"Overview": "overview", "Connection": "connection", "Diagnostics": "diagnostics",
+         "Battery service": "service", "Firmware": "firmware", "Bench testing": "bench", "Database": "database",
+         "Settings": "settings"}
+COMPACT_BELOW = 960   # window width (px) under which the sidebar shows icons only
+SIDE_W, SIDE_W_COMPACT = 178, 52
 
 
 class Group(ttk.Frame):
@@ -33,36 +41,50 @@ class Group(ttk.Frame):
         self.nav, self.title, self.kind = nav, title, kind
         self.pages, self.names = [], {}
         self.current = None
-        self.section = tk.Frame(nav.inner, bg=INK)
-        self.section.pack(fill="x")
-        self.header = None
-        if title:
-            color = AMBER if kind == "write" else MINT
-            self.header = tk.Label(self.section, text="  +  " + title, bg=INK, fg=color,
-                                   anchor="w", padx=4, pady=7, cursor="hand2",
-                                   font=("TkDefaultFont", 10, "bold"), takefocus=True)
-            self.header.pack(fill="x")
-            self.header.bind("<Button-1>", self._open)
-            self.header.bind("<Return>", self._open)
-            self.header.bind("<space>", self._open)
-        self.items = tk.Frame(self.section, bg=INK)
-        if not title:
-            self.items.pack(fill="x")
+        self.head = kit.frame(self, bg=P["bg"])
+        self.head.pack(fill="x", pady=(2, 6))
+        top = kit.frame(self.head)
+        top.pack(fill="x")
+        self.heading = kit.label(top, title or "Home", 14, "bold")
+        self.heading.pack(side="left")
+        self.badge = kit.Badge(top, "", "gray")
+        self.badge.pack(side="right")
+        self.badge.pack_forget()
+        self.subtitle = kit.label(self.head, "", 9, color=P["text2"], anchor="w", justify="left")
+        self.extra = kit.frame(self.head)          # section-wide strip (e.g. Battery service identity)
+        self.extra.pack(fill="x")
+        self.pills = kit.PillBar(self.head, on_select=self._pill)
+        self.pills.pack(fill="x", pady=(6, 0))
+        nav._entry(self)
 
-    def _open(self, event=None):
-        if self.current is not None:
-            self.select(self.current)
-        return "break"
-
-    def expanded(self, active):
-        if self.header is None:
-            return
-        self.header.config(text=("  -  " if active else "  +  ") + self.title,
-                           bg=HOVER if active else INK)
-        if active:
-            self.items.pack(fill="x")
+    def set_badge(self, text, tone="gray"):
+        if text:
+            self.badge.set(text, tone)
+            self.badge.pack(side="right")
         else:
-            self.items.pack_forget()
+            self.badge.pack_forget()
+
+    def set_subtitle(self, text):
+        self.subtitle.configure(text=text)
+        if text:
+            self.subtitle.pack(fill="x", before=self.extra)
+        else:
+            self.subtitle.pack_forget()
+
+    def _pill(self, index):
+        if index < len(self.pages):
+            self.select(self.pages[index])
+
+    def _rebuild_pills(self):
+        for w in self.pills.winfo_children():
+            w.destroy()
+        self.pills.items, self.pills.current = [], None
+        for p in self.pages:
+            self.pills.add(LABELS.get(self.names[str(p)], self.names[str(p)]))
+        if len(self.pages) < 2:
+            self.pills.pack_forget()
+        elif not self.pills.winfo_manager():
+            self.pills.pack(fill="x", pady=(6, 0))
 
     # --- the ttk.Notebook calls the page builders use ---
     def add(self, child, text=""):
@@ -70,7 +92,9 @@ class Group(ttk.Frame):
         self.names[str(child)] = text
         if self.current is None:
             self.current = child
-        self.nav._item(self, child, LABELS.get(text, text))
+        self.nav.labels[str(child)] = (self, len(self.pages) - 1)
+        self.nav.order.append((self, child))
+        self._rebuild_pills()
 
     def tabs(self):
         return tuple(str(p) for p in self.pages)
@@ -91,82 +115,111 @@ class SideNav:
     """Sidebar + content area. ``select(group)`` and ``tabs()`` stand in for the old main notebook."""
 
     def __init__(self, parent):
-        body = tk.Frame(parent, bg=parent.cget("background"))
-        body.pack(fill="both", expand=True, padx=6, pady=4)
-        side = tk.Frame(body, bg=INK, width=196)
-        side.pack(side="left", fill="y")
-        side.pack_propagate(False)
-        self.canvas = tk.Canvas(side, bg=INK, highlightthickness=0, width=196)
-        scroll = ttk.Scrollbar(side,orient="vertical",command=self.canvas.yview)
-        scroll.pack(side="right",fill="y")
-        self.canvas.configure(yscrollcommand=scroll.set)
-        self.canvas.pack(side="left",fill="both", expand=True)
-        self.inner = tk.Frame(self.canvas, bg=INK)
-        self._win = self.canvas.create_window(0, 0, window=self.inner, anchor="nw")
-        self.inner.bind("<Configure>", lambda _: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self._win, width=e.width))
-        for w in (self.canvas, self.inner):
-            w.bind("<Enter>", lambda _: self.canvas.bind_all("<MouseWheel>", self._wheel))
-            w.bind("<Leave>", lambda _: self.canvas.unbind_all("<MouseWheel>"))
+        self.root = parent.winfo_toplevel()
+        body = kit.frame(parent, bg=P["bg"])
+        body.pack(fill="both", expand=True, padx=(10, 10), pady=(4, 8))
+        self.side = kit.frame(body, bg=P["bg"])
+        self.side.pack(side="left", fill="y")
+        self.card = kit.Card(self.side, pad=6, radius=12, fill=P["side"], outline=P["side"], width=SIDE_W)
+        self.card.pack(fill="x", anchor="n")
+        self.inner = self.card.body
         self.content = ttk.Frame(body)
-        self.content.pack(side="left", fill="both", expand=True, padx=(6, 0))
+        self.content.pack(side="left", fill="both", expand=True, padx=(12, 0))
         self.groups, self.labels, self.order = [], {}, []
+        self.entries = {}
         self.shown = None
-        root = parent.winfo_toplevel()
-        root.bind("<Control-Tab>", lambda _: self.step(1))
-        root.bind("<Control-Shift-Tab>", lambda _: self.step(-1))
+        self.compact = False
+        self.root.bind("<Control-Tab>", lambda _: self.step(1))
+        self.root.bind("<Control-Shift-Tab>", lambda _: self.step(-1))
         # ISO_Left_Tab is an X11 keysym not available in older Windows Tk.
-        if root.tk.call("tk", "windowingsystem") == "x11":
-            root.bind("<Control-ISO_Left_Tab>", lambda _: self.step(-1))
+        if self.root.tk.call("tk", "windowingsystem") == "x11":
+            self.root.bind("<Control-ISO_Left_Tab>", lambda _: self.step(-1))
+        self.root.bind("<Configure>", self._root_resized, add="+")
 
-    def _wheel(self, event):
-        if self.inner.winfo_height() > self.canvas.winfo_height():
-            self.canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+    def _root_resized(self, event):
+        if event.widget is self.root:
+            self.set_compact(event.width < COMPACT_BELOW)
+
+    def set_compact(self, compact):
+        if compact == self.compact:
+            return
+        self.compact = compact
+        self.card.configure(width=SIDE_W_COMPACT if compact else SIDE_W)
+        for group, (row, ic, text) in self.entries.items():
+            if compact:
+                text.pack_forget()
+            else:
+                text.pack(side="left", padx=(8, 0))
 
     def group(self, title, kind=None):
         g = Group(self, title, kind)
         self.groups.append(g)
         return g
 
-    def _item(self, group, page, label):
-        bold = not group.title
-        lab = tk.Label(group.items, text=("  " if bold else "     ") + label, bg=INK, fg="white", anchor="w",
-                       font=("TkDefaultFont", 10 if bold else 9, "bold" if bold else "normal"), cursor="hand2")
-        lab.pack(fill="x", padx=4)
-        lab.bind("<Button-1>", lambda _: group.select(page))
-        lab.bind("<Enter>", lambda _: lab.configure(bg=HOVER) if self.shown is not page else None)
-        lab.bind("<Leave>", lambda _: lab.configure(bg=TEAL if self.shown is page else INK))
-        self.labels[str(page)] = lab
-        self.order.append((group, page))
+    def _entry(self, group):
+        title = group.title or "Home"
+        row = kit.frame(self.inner, bg=P["side"], cursor="hand2", padx=10, pady=7)
+        row.pack(fill="x", pady=1)
+        ic = kit.icon(row, ICONS.get(title, "overview"), 16, P["side_fg"], bg=P["side"])
+        ic.pack(side="left")
+        text = kit.label(row, title, 10, color=P["side_fg"], bg=P["side"], anchor="w", wraplength=120, justify="left")
+        text.pack(side="left", padx=(8, 0))
+        self.entries[group] = (row, ic, text)
+        for w in (row, ic, text):
+            w.bind("<Button-1>", lambda _e, g=group: self._open(g))
+            w.bind("<Enter>", lambda _e, g=group: self._hover(g, True))
+            w.bind("<Leave>", lambda _e, g=group: self._hover(g, False))
+        row.configure(takefocus=True)
+        row.bind("<Return>", lambda _e, g=group: self._open(g))
+        row.bind("<space>", lambda _e, g=group: self._open(g))
+
+    def _paint(self, group, bg):
+        row, ic, text = self.entries[group]
+        for w in (row, ic, text):
+            w.configure(bg=bg)
+
+    def _hover(self, group, inside):
+        if group is not self.shown_group():
+            self._paint(group, P["side_hover"] if inside else P["side"])
+
+    def _open(self, group):
+        if group.current is not None:
+            group.select(group.current)
+        return "break"
+
+    def shown_group(self):
+        for g in self.groups:
+            if self.shown is not None and self.shown in g.pages:
+                return g
+        return None
 
     def reorder(self, group, texts):
-        """Show a group's menu items in this order (old tab texts); pages not listed keep their place at the end."""
+        """Show a group's pages in this order (old tab texts); pages not listed keep their place at the end."""
         rank = {t: i for i, t in enumerate(texts)}
         pages = sorted(group.pages, key=lambda p: rank.get(group.names[str(p)], len(texts)))
-        for p in pages:
-            self.labels[str(p)].pack_forget()
-        for p in pages:
-            self.labels[str(p)].pack(fill="x", padx=4)
         group.pages[:] = pages
+        for i, p in enumerate(pages):
+            self.labels[str(p)] = (group, i)
+        group._rebuild_pills()
         if pages and self.shown is None:
             group.current = pages[0]
         self.order = [(g, p) for g in self.groups for p in g.pages]
 
     def show(self, group, page):
         for g in self.groups:
-            g.expanded(g is group)
             if g is not group:
                 g.pack_forget()
+                self._paint(g, P["side"])
         for p in group.pages:
             if p is not page:
                 p.pack_forget()
         group.pack(fill="both", expand=True)
         page.pack(fill="both", expand=True)
         group.current = page
-        if self.shown is not None and str(self.shown) in self.labels:
-            self.labels[str(self.shown)].configure(bg=INK)
         self.shown = page
-        self.labels[str(page)].configure(bg=TEAL)
+        self._paint(group, P["side_sel"])
+        if page in group.pages:
+            group.pills.select(group.pages.index(page))
 
     def step(self, delta):
         pairs = [(g, p) for g in self.groups for p in g.pages]
@@ -198,6 +251,3 @@ class SideNav:
 
     def tabs(self):
         return tuple(g.title or "Home" for g in self.groups)
-
-    def current_label(self):
-        return self.labels[str(self.shown)].cget("text").strip() if self.shown is not None else ""

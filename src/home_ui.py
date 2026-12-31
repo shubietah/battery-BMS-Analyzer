@@ -14,21 +14,29 @@ class HomeUI:
     def _pack_chips(self, bar):
         self.chips = {}
         for key, tip, target in (("cells", "Cells: —", "balance_page"),
-                                 ("lock", "Lock: —", "service_page"),
+                                 ("lock", "Security: —", "service_page"),
                                  ("pf", "PF: —", "reset_page")):
-            lab = tk.Label(bar, text=tip, bg=IDLE[1], fg=IDLE[0], padx=8, pady=2, cursor="hand2",
-                           font=("TkDefaultFont", 9, "bold"))
+            import theme
+            lab = tk.Label(bar, text=tip, bg=theme.P["badge_gray"][0], fg=theme.P["badge_gray"][1], padx=8, pady=3,
+                           cursor="hand2", font=theme.font(9, "bold"))
+            lab._theme_skip = True
             lab.pack(side="left", padx=(8 if key == "cells" else 2, 2))
             lab.bind("<Button-1>", lambda _, t=target: self.go(getattr(self, t)) if hasattr(self, t) else None)
             self.chips[key] = lab
 
     def set_chip(self, key, text, state="idle"):
+        ps = getattr(self, "pack_state", None)
+        if key == "pf" and ps is not None and text in ("PF: clear", "PF: active"):
+            ps.set("pf", "CLEAR" if text == "PF: clear" else "ACTIVE", "service read-back (PFStatus)")
+            ps._derive_lock("service read-back")
         mirror = getattr(self, "overview_status", {}).get(key)
         if mirror is not None:
             mirror.config(text=text.replace("—", "unknown"))
         if not getattr(self, "chips", None):
             return
-        fg, bg = {"good": GOOD, "warn": WARN}.get(state, IDLE)
+        import theme
+        pal = theme.P
+        bg, fg = {"good": pal["badge_green"], "warn": pal["badge_orange"]}.get(state, pal["badge_gray"])
         self.chips[key].config(text=text, fg=fg, bg=bg)
 
     def clear_pack_chips(self):
@@ -37,7 +45,7 @@ class HomeUI:
         self.last_serial = None
         self.job_dir = None
         self.set_chip("cells", "Cells: —")
-        self.set_chip("lock", "Lock: —")
+        self.set_chip("lock", "Security: —")
         self.set_chip("pf", "PF: —")
 
     def update_cells_chip(self, result):
@@ -45,7 +53,7 @@ class HomeUI:
         if serial and serial != getattr(self, "last_serial", None):
             if getattr(self, "last_serial", None):
                 self.accepted.set(False)        # a different pack answered: authorise it again
-                self.set_chip("lock", "Lock: —")
+                self.set_chip("lock", "Security: —")
                 self.set_chip("pf", "PF: —")
             self.last_serial = serial
         mv = []
@@ -64,9 +72,13 @@ class HomeUI:
         self.set_chip("cells", "%d cells read · spread %d mV" % (len(mv), spread),
                       "warn" if spread > SPREAD_WARN_MV else "good")
 
-    def update_lock_chip(self, mode):
-        text = {"SEALED": "Sealed (locked)", "UNSEALED": "Unsealed", "FULL ACCESS": "Full access"}.get(mode, mode or "unknown")
-        self.set_chip("lock", "Lock: " + text, "good" if mode == "SEALED" else "warn")
+    def update_lock_chip(self, mode, op=None):
+        """Gauge security mode read-back. Sealed is an access mode, never proof that the battery is locked."""
+        text = {"SEALED": "Sealed", "UNSEALED": "Unsealed", "FULL ACCESS": "Full access"}.get(mode, mode or "unknown")
+        self.set_chip("lock", "Security: " + text, "good" if mode == "SEALED" else "warn")
+        state = getattr(self, "pack_state", None)
+        if state is not None:
+            state.from_security_read(mode, self.chip.get() if hasattr(self, "chip") else "gauge", op)
 
     # ---- Home page ----
     def _tab_home(self, nb):

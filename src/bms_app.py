@@ -33,6 +33,11 @@ from ev_workshop import Workshop
 from home_ui import HomeUI
 from service_wizard import ServiceWizard
 from diagnose_ui import DiagnoseUI
+from dashboard_ui import DashboardUI
+from sections_ui import SectionsUI
+from pack_state import PackState
+import theme
+import ui_kit as kit
 import bms_obi as obi
 import bms_dyson as dyson
 import bms_profiles as profiles
@@ -59,7 +64,7 @@ APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip(
 EV_WORKSHOP = os.environ.get("BMS_EV_WORKSHOP", "1") == "1"
 
 
-class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
+class App(SectionsUI, DashboardUI, ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -87,72 +92,78 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self._build()
 
     def _theme(self):
-        style = ttk.Style(self.root)
-        style.theme_use("clam")
-        bg, ink, teal = "#f1f6f9", "#16334a", "#006c67"
-        self.root.configure(background=bg)
-        self.root.option_add("*Text.background", "white")
-        self.root.option_add("*Text.foreground", ink)
-        self.root.option_add("*Text.relief", "flat")
-        style.configure(".", background=bg, foreground=ink, bordercolor="#cbd9e3",
-                        lightcolor=bg, darkcolor=bg, focuscolor="#14958c")
-        style.configure("Heading.TLabel",foreground=ink,font=("TkDefaultFont",12,"bold"))
-        style.configure("TButton",padding=(6,4),background="white",lightcolor="white",darkcolor="white")
-        style.map("TButton",background=[("pressed","#b8d7df"),("active","#d9eeef")])
-        style.configure("Accent.TButton",background=teal,foreground="white",bordercolor=teal,
-                        lightcolor=teal,darkcolor=teal)
-        style.map("Accent.TButton",background=[("pressed","#06433f"),("active","#085650")],
-                  foreground=[("disabled","#bcd4d3"),("!disabled","white")])
-        style.configure("TNotebook.Tab",padding=(8,5),background="#e2ebf2")
-        style.map("TNotebook.Tab",background=[("selected",teal),("active","#d5e9ea")],
-                  foreground=[("selected","white"),("!selected",ink)])
-        style.configure("Main.TNotebook.Tab",padding=(14,6),font=("TkDefaultFont",10,"bold"))
-        style.map("Main.TNotebook.Tab",background=[("selected",ink),("active","#d5e9ea")],
-                  foreground=[("selected","white"),("!selected",ink)])
-        style.configure("Treeview",background="white",fieldbackground="white",rowheight=25)
-        style.configure("Treeview.Heading",background="#dce8f0",padding=5,foreground=ink)
-        style.map("Treeview",background=[("selected",teal)],foreground=[("selected","white")])
-        style.map("TCombobox",fieldbackground=[("readonly","white")],
-                  selectbackground=[("readonly","white")],selectforeground=[("readonly",ink)])
-        self.header = header = tk.Frame(self.root,bg=ink,padx=12,pady=7)
+        theme.choose()
+        theme.apply(self.root)
+        theme.watch(self.root)
+        c = theme.P
+        self.header = header = kit.frame(self.root, bg=c["bg"], padx=14, pady=8)
         header.pack(fill="x")
+        kit.icon(header, "battery", 18, c["green"]).pack(side="left")
+        kit.label(header, "Shubietah BMS Analyzer", 13, "bold").pack(side="left", padx=(8, 0))
         # Keep one primary application entry. EV/smart-pack tools remain available
         # as an internal workflow from supported Smart BMS controller profiles.
         self.mode_buttons = []
         self.ev = None
-        btn = ttk.Button(header, text="BMS Analyzer", command=lambda: self.switch_mode(0))
-        btn.pack(side="left")
-        self.mode_buttons.append(btn)
-        btn.configure(style="Accent.TButton")
-        self.legacy_tools = tk.Frame(header, bg=ink)
+        btn = ttk.Button(header, text="‹  BMS Analyzer", command=lambda: self.switch_mode(0))
+        self.mode_buttons.append(btn)       # shown only while the EV workshop replaces the main window
+        kit.label(header, "v" + APP.split(" v")[-1], 10, "bold", c["text2"]).pack(side="right", padx=(10, 0))
+        ttk.Button(header, text="Help", style="Accent.TButton", command=self.open_help).pack(side="right", padx=(6, 0))
+        self.legacy_tools = kit.frame(header, bg=c["bg"])
         self.legacy_tools.pack(side="right")
-        tk.Label(header,text=APP.split()[-1],bg=ink,fg="#cde3f1").pack(side="right")
+        kit.frame(self.root, bg=c["line"], height=1).pack(fill="x", padx=14)
+        self.root.bind("<F1>", lambda _e: self.open_help())
+        self.root.bind("<Configure>", self._narrow, add="+")
+
+    def _narrow(self, event):
+        """Responsive header: below 1100 px the header shortcuts and top-bar chips make room (pages keep them)."""
+        if event.widget is not self.root or not hasattr(self, "chips"):
+            return
+        narrow = event.width < 1100
+        if narrow != getattr(self, "_is_narrow", None):
+            self._is_narrow = narrow
+            box = next(iter(self.chips.values())).master
+            if narrow:
+                self.legacy_tools.pack_forget()
+                box.pack_forget()
+            else:
+                self.legacy_tools.pack(side="right")
+                box.pack(side="right", before=self.topbar.winfo_children()[0])
 
     # ---- shared top bar ----
     def _build(self):
-        self._controller_bar()
-        self.build_connection()
-        packbar = ttk.Frame(self.root,padding=(6,0))
-        packbar.pack(fill="x")
-        self._pack_chips(packbar)
+        c = theme.P
+        self.pack_state = PackState()
+        self.manual_series = tk.IntVar(value=int(theme.load_settings().get("series", 0) or 0))
+        self.topbar = kit.frame(self.root, bg=c["bg"], padx=14, pady=6)
+        self.topbar.pack(fill="x")
         nav = self.nav = SideNav(self.root)
         self.main_nb = nav
-        home = nav.group("Overview")
-        connect = nav.group("Connection")
+        home = self.overview_group = nav.group("Overview")
+        connect = self.connection_group = nav.group("Connection")
         info = nav.group("Diagnostics")
-        ctl = nav.group("Battery service", "write")
+        ctl = self.service_group = nav.group("Battery service", "write")
         files = nav.group("Firmware")
         test = nav.group("Bench testing")
         ref = nav.group("Database")
         settings = nav.group("Settings")
+        # Connection setup page holds the controller and device rows; the compact top bar keeps Connect everywhere.
+        setup = self._connection_setup(connect)
+        self._controller_bar(setup.battery_box)
+        self.build_connection(self.topbar, setup.adapter_box)
+        chipbox = kit.frame(self.topbar, bg=c["bg"])
+        chipbox.pack(side="right", before=self.topbar.winfo_children()[0])
+        self._pack_chips(chipbox)
+        self._tab_dashboard(home)
         self._tab_home(home)
         # Pages that belong together share one menu entry, with small tabs inside the page.
         adapter = self._combo(connect, "Adapter & wiring")
         plugs = self.tool_tabs = self._combo(connect, "Connectors & pinouts")
+        self._service_header(ctl)
         self._tab_wizard(ctl)
-        lock = self._combo(ctl, "Lock & keys")
+        lock = self._combo(ctl, "Lock & security")
+        recovery = self._combo(ctl, "Reset & recovery")
+        advanced = self._combo(ctl, "Advanced")
         charge = self._combo(test, "Charge / discharge")
-        eeprom = self._combo(files, "EEPROM & recover")
         notes = self._combo(settings, "Help & about")
         # Pages are built in their original order (some read widgets made by earlier ones), then sorted per group.
         self._tab_diagnosis(info)
@@ -163,48 +174,51 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         from pack_link_ui import PackLinks, TITLE as pack_links_title
         self.pack_links = PackLinks(info, self)
         from service_ui import ServiceTools
-        self.svc_tools = ServiceTools(ctl, self)
+        self.svc_tools = ServiceTools(recovery, self)
         from bench_ui import PackBench
         self.pack_bench = PackBench(test, self, history=self.svc_tools.history)
         self._tab_monitor(charge)
         self._tab_service(lock)
-        self._tab_reset(ctl)
+        self._tab_reset(recovery)
         self._tab_keys(lock)
         self._tab_selftest(adapter)
         self._tab_scpi(charge)
-        self._tab_calibrate(test)
-        self._tab_script(files)
+        self._tab_calibrate(ctl)
+        self._tab_script(advanced)
+        self._firmware_studio(files)
         from protocol_ui import Studio
         self.studio = Studio(files, self)
         from library_ui import LibraryPage
         self.fw_library = LibraryPage(files)
-        self._tab_recover(eeprom)
-        self._tab_eeprom(eeprom)
+        self._tab_recover(advanced)
+        self._tab_eeprom(advanced)
         self._tab_measure(test)
-        self._tab_dflash(files)
-        self._tab_hwfw(settings)
+        self._tab_dflash(advanced)
+        self._tab_hwfw(files)
         self._tab_pinout(plugs)
         self._tab_chips(ref)
         self._tab_drivers(adapter)
         self._laptop_tab(plugs)
+        self._tab_preferences(settings)
         self._tab_help(notes)
         self._tab_about(notes)
         for inner, order in ((adapter, (self.driver_page, self.wire_page, self.selftest_page)),
                              (plugs, (self.laptop_page, self.pinout_page)),
                              (lock, (self.service_page, self.keys_page)),
-                             (charge, (self.scpi_page, self.monitor_page)),
-                             (eeprom, (self.eeprom_page, self.recover_page))):
+                             (recovery, (self.reset_page, self.svc_tools)),
+                             (advanced, (self.dflash_page, self.eeprom_page, self.recover_page, self.script_page)),
+                             (charge, (self.scpi_page, self.monitor_page))):
             for pos, page in enumerate(order):
                 inner.insert(pos, page)
             inner.select(order[0])
-        for group, order in ((home, ("Summary", "Home")),
-                             (connect, ("Adapter & wiring", "Connectors & pinouts")),
+        for group, order in ((home, ("Battery overview", "Summary", "Home")),
+                             (connect, ("Connection setup", "Adapter & wiring", "Connectors & pinouts")),
                              (info, ("Diagnosis", "Cells", "Registers", "BMS profiles", pack_links_title)),
-                             (ctl, ("Cell replacement", "Service tools", "Lock & keys", "Reset")),
-                             (files, ("Firmware library", "Data flash files", "EEPROM & recover", "Custom script", "Protocol Studio")),
-                             (test, ("Charge / discharge", "Calibrate", "Bench", "Pack bench tools")),
+                             (ctl, ("Cell replacement", "Lock & security", "Reset & recovery", "Calibrate", "Advanced")),
+                             (files, ("Firmware Studio", "Firmware library", "Protocol Studio", "Hardware firmware")),
+                             (test, ("Charge / discharge", "Bench", "Pack bench tools")),
                              (ref, ("Chips",)),
-                             (settings, ("Hardware firmware", "Help & about"))):
+                             (settings, ("Preferences", "Help & about"))):
             nav.reorder(group, order)
         for label, page in (("Wiring", self.wire_page), ("USB setup", self.driver_page)):
             ttk.Button(self.legacy_tools, text=label, command=lambda p=page: self.go(p)).pack(side="right",padx=2)
@@ -214,8 +228,18 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         self.profile.trace_add("write", lambda *_: self.profile_changed())
         self.profile_changed()
         self.refresh_recent()
-        home.select(self.summary_page)
+        home.select(self.dashboard_page)
         self.legacy_parts = [(w, w.pack_info()) for w in self.root.pack_slaves() if w is not self.header]
+        self.pack_state.subscribe(lambda _s: self._service_states())
+        self.pack_state.subscribe(self._mirror_chips)
+
+    def _mirror_chips(self, state):
+        """Top-bar chips follow the independent states (security and PF), never a lock guess."""
+        sec, pf = state.get("security"), state.get("pf")
+        if sec not in ("UNKNOWN", "NOT CONNECTED"):
+            self.set_chip("lock", "Security: " + sec.title(), "good" if sec == "SEALED" else "warn")
+        if pf in ("ACTIVE", "CLEAR"):
+            self.set_chip("pf", "PF: " + pf.title(), "good" if pf == "CLEAR" else "warn")
 
     def switch_mode(self, index):
         if index:
@@ -234,8 +258,12 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             for widget, options in self.legacy_parts:
                 widget.pack(**options)
             self.legacy_tools.pack(side="right")
-        for i, btn in enumerate(self.mode_buttons):
-            btn.configure(style="Accent.TButton", text="‹  BMS Analyzer" if index else "BMS Analyzer")
+        for btn in self.mode_buttons:
+            btn.configure(style="Accent.TButton")
+            if index:
+                btn.pack(side="left", padx=(12, 0))
+            else:
+                btn.pack_forget()
 
 
     def go(self, page):
@@ -290,6 +318,8 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
                 minimum=4 if self.profile.get() in profiles.OFFLINE else 3 if self.profile.get() in profiles.DIRECT else 1
                 if not version or version['version']<minimum:
                     raise RuntimeError("Wrong or outdated SMBus bridge firmware. Required v%d+. See Adapter firmware." % minimum)
+            self.adapter_detail = info.get("detail", info.get("adapter", ""))
+            self.pack_state.connected(isinstance(self.adapter, adapters.SimAdapter))
             self.refresh_actions()
             self.session_buttons(True)
             self.status.config(text="simulated pack" if isinstance(self.adapter,adapters.SimAdapter) else "adapter connected", foreground="#15803d")
@@ -335,6 +365,12 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         if self.profile.get() in profiles.SPECIAL or self.profile.get() in profiles.catalog.INDEX:
             self.show_record()
         self.status.config(text="not connected", foreground="#b45309")
+        self.adapter_detail = ""
+        self.pack_state.disconnected()
+
+    def show_sample(self, rows):
+        PackView.show_sample(self, rows)
+        self.dashboard_update(rows)
 
     def _reader_active(self):
         return getattr(self,"reg_busy",False) or self.reg_cont.get()
@@ -1286,9 +1322,9 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         try:
             r = svc.read_security_mode(self.adapter, self.chip.get())
             msg = "%s   (OperationStatus 0x%08X, SEC=%d, %s)" % (r["text"], r["op"], r["sec"], r["mode"])
-            self.update_lock_chip(r["mode"])
+            self.update_lock_chip(r["mode"], op=r["op"])
         except Exception as e:  # noqa: BLE001
-            self.set_chip("lock", "Lock: —")
+            self.set_chip("lock", "Security: —")
             msg = "Could not read lock status: %s" % e
         self.service_txt.delete("1.0", "end")
         self.service_txt.insert("end", msg + "\n\nThe SEC bit layout is the documented TI bq40z50-family one; confirm against your gauge's reference manual.")
@@ -1346,6 +1382,8 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
     def _reader_controls(self,*_):
         active = self.reg_cont.get()
         self.live_btn.config(text="Stop reading" if active else "Find battery")
+        if hasattr(self, "dash_find"):
+            self.dash_find.config(text="Stop reading" if active else "Find battery")
         self.single_btn.config(state="disabled" if active else "normal")
 
     def reset_sample(self):
@@ -1620,7 +1658,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
 
     # ---- Calibrate (learning-cycle assistant; snapshots only) ----
     def _tab_calibrate(self, nb):
-        f = ttk.Frame(nb, padding=8)
+        f = self.calibrate_page = ttk.Frame(nb, padding=8)
         nb.add(f, text="Calibrate")
         ttk.Label(f, text="\n".join(tools.CALIB_STEPS), wraplength=820, justify="left").pack(anchor="w")
         bar = ttk.Frame(f)
@@ -1799,7 +1837,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
         return d
 
     def _tab_script(self, nb):
-        f = ttk.Frame(nb, padding=8)
+        f = self.script_page = ttk.Frame(nb, padding=8)
         nb.add(f, text="Custom script")
         ttk.Label(f, text="Write your own read/log test sequence. The script gets one object, 'pack': pack.read(\"Voltage\"), "
                   "pack.log(...), pack.sleep(s), pack.action(\"unseal\"...) (asks you to confirm each time; MAC 0x00 only). "
@@ -1930,6 +1968,9 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
             self.last_report = diagnostics.report(current, self.last_snapshot)
             self.last_snapshot = current
             self.reset_txt.insert("end", self.last_report)
+            mode = core.decode_sec(current["OperationStatus"], "bq40z50")[1]
+            self.pack_state.from_security_read(mode, "BQ40Z50-R4", current["OperationStatus"])
+            self.pack_state.from_pf_status(current["PFStatus"], "BQ40Z50-R4")
         except Exception as exc:
             self.reset_txt.insert("end", "Status unavailable. No fault conclusion. " + str(exc))
 
@@ -1947,7 +1988,7 @@ class App(ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, 
 
     # ---- Tools > Data flash files (no on-device data-flash access) ----
     def _tab_dflash(self, nb):
-        f = ttk.Frame(nb, padding=8)
+        f = self.dflash_page = ttk.Frame(nb, padding=8)
         nb.add(f, text="Data flash files")
         ttk.Label(f,text="Analyse or compare saved DFI and BIN files. For supported design fields see Tools → Bench. "
                   "Use the OEM tool for full data flash access. Program ROM is never written.",wraplength=750).pack(anchor="w")

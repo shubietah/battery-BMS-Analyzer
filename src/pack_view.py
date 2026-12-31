@@ -118,7 +118,7 @@ class PackView:
         status_bar = ttk.Frame(page)
         status_bar.pack(side="bottom",fill="x",padx=3,pady=(3,0))
         self.overview_status = {}
-        for key, label in (("lock", "Lock: unknown"), ("pf", "PF: unknown")):
+        for key, label in (("lock", "Security: unknown"), ("pf", "PF: unknown")):
             self.overview_status[key] = ttk.Label(status_bar, text=label)
             self.overview_status[key].pack(side="left",padx=(0,12))
 
@@ -255,7 +255,7 @@ class PackView:
         self.draw_bars()
         self.update_cells_chip(result)
         if not result:
-            self.set_chip("lock", "Lock: —")
+            self.set_chip("lock", "Security: —")
             self.set_chip("pf", "PF: —")
         if self.offline_profile():
             msg = "Dedicated reader required • Read all opens BMS profiles"

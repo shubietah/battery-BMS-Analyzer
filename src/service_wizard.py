@@ -22,6 +22,7 @@ import hw_firmware as hw
 from bms_gauges import gauge_for
 
 INK, AMBER, GOOD, BAD, SLATE, TODO = "#16334a", "#b45309", "#15803d", "#b91c1c", "#475569", "#94a3b8"
+import theme as _theme
 STEPS = ("Identify", "Pre-checks", "Keys", "Confirm", "Run", "Verify & report")
 SPREAD_MAX_MV, CELL_MIN_MV, TEMP_RANGE_C, REST_MAX_MA = 50, 3000, (0.0, 45.0), 100
 # Controller profile -> service chip (the Default profile lets the technician pick the exact TI gauge).
@@ -101,8 +102,9 @@ class ServiceWizard:
         bar.pack(fill="x", pady=8)
         self.wz_steps = []
         for i, name in enumerate(STEPS):
-            lab = tk.Label(bar, text="%d  %s" % (i + 1, name), bg=TODO, fg="white", padx=9, pady=4,
+            lab = tk.Label(bar, text="%d  %s" % (i + 1, name), bg=_theme.P["card2"], fg=_theme.P["text2"], padx=11, pady=5,
                            font=("TkDefaultFont", 9, "bold"))
+            lab._theme_skip = True
             lab.pack(side="left", padx=2)
             self.wz_steps.append(lab)
         self.wz_body = ttk.Frame(page)
@@ -138,7 +140,8 @@ class ServiceWizard:
             self._wz_auth_trace = None
         self.wz_at = at
         for i, lab in enumerate(self.wz_steps):
-            lab.config(bg=GOOD if i < at else AMBER if i == at else TODO,
+            lab.config(bg=_theme.P["green_btn"] if i < at else _theme.P["blue_btn"] if i == at else _theme.P["card2"],
+                       fg="white" if i <= at else _theme.P["text2"],
                        text=("✓ " if i < at else "%d  " % (i + 1)) + STEPS[i])
         for child in self.wz_body.winfo_children():
             child.destroy()
