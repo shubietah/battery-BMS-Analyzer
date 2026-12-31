@@ -93,10 +93,15 @@ class SideNav:
     def __init__(self, parent):
         body = tk.Frame(parent, bg=parent.cget("background"))
         body.pack(fill="both", expand=True, padx=6, pady=4)
-        side = tk.Frame(body, bg=INK, width=196)
+        self.side = side = tk.Frame(body, bg=INK, width=232)
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
-        self.canvas = tk.Canvas(side, bg=INK, highlightthickness=0, width=196)
+        toolbar = tk.Frame(side, bg=INK)
+        toolbar.pack(fill="x")
+        self._toolbar_title = tk.Label(toolbar, text="WORKSHOP TOOLS", bg=INK, fg=MINT,
+                 font=("TkDefaultFont", 9, "bold"), pady=8)
+        self._toolbar_title.pack(side="left", padx=4)
+        self.canvas = tk.Canvas(side, bg=INK, highlightthickness=0, width=232)
         scroll = ttk.Scrollbar(side,orient="vertical",command=self.canvas.yview)
         scroll.pack(side="right",fill="y")
         self.canvas.configure(yscrollcommand=scroll.set)
@@ -110,6 +115,12 @@ class SideNav:
             w.bind("<Leave>", lambda _: self.canvas.unbind_all("<MouseWheel>"))
         self.content = ttk.Frame(body)
         self.content.pack(side="left", fill="both", expand=True, padx=(6, 0))
+        self._layout_width = None
+        self._compact = False
+        self._body = body
+        self._toggle = ttk.Button(toolbar, text="‹", width=3, command=self.toggle_sidebar)
+        self._toggle.pack(side="right", padx=3)
+        body.bind("<Configure>", self._resize, add="+")
         self.groups, self.labels, self.order = [], {}, []
         self.shown = None
         root = parent.winfo_toplevel()
@@ -118,6 +129,29 @@ class SideNav:
         # ISO_Left_Tab is an X11 keysym not available in older Windows Tk.
         if root.tk.call("tk", "windowingsystem") == "x11":
             root.bind("<Control-ISO_Left_Tab>", lambda _: self.step(-1))
+
+    def toggle_sidebar(self):
+        self._compact = not self._compact
+        self._layout_width = None
+        self._apply_width(self._body.winfo_width())
+
+    def _resize(self, event):
+        self._apply_width(event.width)
+
+    def _apply_width(self, available):
+        # Reserve more workspace on narrow windows; avoid repeated geometry updates.
+        width = 112 if self._compact else (190 if available < 950 else 232)
+        if width != self._layout_width:
+            self._layout_width = width
+            self.side.configure(width=width)
+            self._toggle.configure(text="›" if self._compact else "‹")
+            self._toolbar_title.configure(text="TOOLS" if self._compact else "WORKSHOP TOOLS")
+            self.canvas.configure(width=width)
+            for group in self.groups:
+                if group.header is not None:
+                    group.header.configure(wraplength=width - 28, justify="left")
+            for label in self.labels.values():
+                label.configure(wraplength=width - 32, justify="left")
 
     def _wheel(self, event):
         if self.inner.winfo_height() > self.canvas.winfo_height():
@@ -131,9 +165,11 @@ class SideNav:
     def _item(self, group, page, label):
         bold = not group.title
         lab = tk.Label(group.items, text=("  " if bold else "     ") + label, bg=INK, fg="white", anchor="w",
-                       font=("TkDefaultFont", 10 if bold else 9, "bold" if bold else "normal"), cursor="hand2")
+                       font=("TkDefaultFont", 10 if bold else 9, "bold" if bold else "normal"), cursor="hand2", takefocus=True, pady=4)
         lab.pack(fill="x", padx=4)
         lab.bind("<Button-1>", lambda _: group.select(page))
+        lab.bind("<Return>", lambda _: group.select(page))
+        lab.bind("<space>", lambda _: group.select(page))
         lab.bind("<Enter>", lambda _: lab.configure(bg=HOVER) if self.shown is not page else None)
         lab.bind("<Leave>", lambda _: lab.configure(bg=TEAL if self.shown is page else INK))
         self.labels[str(page)] = lab
@@ -170,6 +206,8 @@ class SideNav:
 
     def step(self, delta):
         pairs = [(g, p) for g in self.groups for p in g.pages]
+        if not pairs:
+            return "break"
         idx = next((i for i, (_, p) in enumerate(pairs) if p is self.shown), 0)
         g, p = pairs[(idx + delta) % len(pairs)]
         g.select(p)
