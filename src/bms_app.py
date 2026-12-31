@@ -164,7 +164,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         self._service_header(ctl)
         self._tab_wizard(ctl)
         lock = self._combo(ctl, "Lock & security")
-        recovery = self._combo(ctl, "Reset & recovery")
+        recovery = self.recovery_page = self._combo(ctl, "Reset & recovery")
         advanced = self._combo(ctl, "Advanced")
         charge = self._combo(test, "Charge / discharge")
         notes = self._combo(settings, "Help & about")
@@ -2108,6 +2108,9 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         self.root.bind("<F1>", lambda _event: self.go(self.help_page))
 
 
+SELFTEST_PAGES = 27   # menu pages in 1.8.1 (1.8.0 had 25; see docs/PARITY-1.8.1.md)
+
+
 def main():
     if getattr(sys,"frozen",False) and os.name=="nt" and sys.argv[1:2]==["--internal-esptool"]:
         import io
@@ -2185,11 +2188,11 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if app.main_nb.tabs() != ("Overview", "Connection", "Diagnostics", "Battery service", "Firmware", "Bench testing", "Database", "Settings") or len(app.nav.order) != 25 or not {app.studio, app.fw_library, app.pack_links, app.svc_tools, app.pack_bench}.issubset({page for _,page in app.nav.order}):
+        if app.main_nb.tabs() != ("Overview", "Connection", "Diagnostics", "Battery service", "Firmware", "Bench testing", "Database", "Settings") or len(app.nav.order) != SELFTEST_PAGES or not {app.studio, app.fw_library, app.pack_links, app.pack_bench}.issubset({page for _,page in app.nav.order}) or not str(app.svc_tools).startswith(str(app.recovery_page)):
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)
-            if app.nav.shown is not page or not page.winfo_manager() or not group.items.winfo_manager() or any(other.items.winfo_manager() for other in app.nav.groups if other is not group):
+            if app.nav.shown is not page or not page.winfo_manager() or not group.winfo_manager() or any(other.winfo_manager() for other in app.nav.groups if other is not group):
                 raise RuntimeError("Menu page did not open: " + group.names[str(page)])
         app.go(app.help_page)
         app.help_page.query.set("CP2112")
@@ -2202,7 +2205,7 @@ def main():
         app.help_page.clear()
         app.home_charge()
         app.home_service()
-        if not str(app.service_page).startswith(str(app.nav.shown)) or "spread" not in app.chips["cells"].cget("text"):
+        if app.nav.shown is not app.wizard_page or "spread" not in app.chips["cells"].cget("text"):
             raise RuntimeError("Home shortcuts or status chips failed")
         for page in (app.laptop_page, app.pinout_page, app.keys_page, app.monitor_page, app.recover_page,
                      app.wire_page, app.selftest_page, app.eeprom_page):
