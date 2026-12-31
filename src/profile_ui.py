@@ -32,18 +32,21 @@ SERVICE_WARNING = (
 
 
 class ProfileUI:
-    def _controller_bar(self):
+    def _controller_bar(self, parent=None):
         self.board_busy = False
         self.profile = tk.StringVar(value=p.DEFAULT)
-        top = ttk.Frame(self.root, padding=(8, 5, 8, 3))
+        top = ttk.Frame(parent or self.root, padding=(0, 0, 0, 3) if parent else (8, 5, 8, 3))
         top.pack(fill="x")
-        ttk.Label(top, text="Controller family").pack(side="left")
+        ttk.Label(top, text="Controller family", width=16 if parent else 0).pack(side="left")
         self.family = ttk.Combobox(top, state="readonly", width=19,
                                    values=("All families", *p.GROUPS))
         self.family.current(0)
-        self.family.pack(side="left", padx=(6, 12))
+        self.family.pack(side="left", padx=(6, 12), fill="x" if parent else None, expand=bool(parent))
         self.family.bind("<<ComboboxSelected>>", self.filter_controllers)
-        ttk.Label(top, text="Controller model").pack(side="left")
+        if parent:                     # Connection setup card: family and model on their own rows
+            top = ttk.Frame(parent, padding=(0, 3, 0, 3))
+            top.pack(fill="x")
+        ttk.Label(top, text="Controller model", width=16 if parent else 0).pack(side="left")
         self.controller = ttk.Combobox(top, textvariable=self.profile, state="readonly",
                                        width=43, values=p.CHOICES)
         self.controller.pack(side="left", padx=(6, 10), fill="x", expand=True)

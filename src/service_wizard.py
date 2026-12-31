@@ -22,7 +22,9 @@ import hw_firmware as hw
 from bms_gauges import gauge_for
 
 INK, AMBER, GOOD, BAD, SLATE, TODO = "#16334a", "#b45309", "#15803d", "#b91c1c", "#475569", "#94a3b8"
-STEPS = ("Identify", "Pre-checks", "Keys", "Confirm", "Run", "Verify & report")
+import theme as _theme
+STEPS = ("Identify", "Read & save original", "Verify cells & safety", "Review operations", "Authorise", "Execute",
+         "Verify & report")
 SPREAD_MAX_MV, CELL_MIN_MV, TEMP_RANGE_C, REST_MAX_MA = 50, 3000, (0.0, 45.0), 100
 # Controller profile -> service chip (the Default profile lets the technician pick the exact TI gauge).
 PROFILE_CHIP = {"BQ40Z60": "bq40z60", "BQ78Z100": "bq78z100", "BQ4050": "bq4050", "BQ40Z80": "bq40z80", "BQ78350-R1": "bq78350",
@@ -97,14 +99,30 @@ class ServiceWizard:
         self.wz_title.pack(anchor="w")
         ttk.Label(page, text="For a pack you own or are authorised to repair, after the faulty cells are replaced. "
                   "Reads first, writes only after you confirm.", foreground=SLATE, wraplength=820).pack(anchor="w")
-        bar = ttk.Frame(page)
+        bar = tk.Frame(page, bg=_theme.P["bg"], height=30)
+        bar._theme_skip = True
         bar.pack(fill="x", pady=8)
         self.wz_steps = []
         for i, name in enumerate(STEPS):
-            lab = tk.Label(bar, text="%d  %s" % (i + 1, name), bg=TODO, fg="white", padx=9, pady=4,
+            lab = tk.Label(bar, text="%d  %s" % (i + 1, name), bg=_theme.P["card2"], fg=_theme.P["text2"], padx=11, pady=5,
                            font=("TkDefaultFont", 9, "bold"))
-            lab.pack(side="left", padx=2)
+            lab._theme_skip = True
             self.wz_steps.append(lab)
+
+        def wrap_steps(event=None, bar=bar):
+            # Lay the step labels out left to right and start a new row when the page is too narrow for all seven.
+            width = max(bar.winfo_width() if event is None else event.width, 200)
+            x = y = line = 0
+            for lab in self.wz_steps:
+                w, h = lab.winfo_reqwidth(), lab.winfo_reqheight()
+                if x and x + w > width:
+                    x, y = 0, y + line + 4
+                lab.place(x=x, y=y)
+                x, line = x + w + 4, max(line, h)
+            if int(bar.cget("height") or 0) != y + line:
+                bar.configure(height=y + line)
+        bar.bind("<Configure>", wrap_steps, add="+")
+        wrap_steps()
         self.wz_body = ttk.Frame(page)
         self.wz_body.pack(fill="both", expand=True)
         nav = ttk.Frame(page)
@@ -138,22 +156,24 @@ class ServiceWizard:
             self._wz_auth_trace = None
         self.wz_at = at
         for i, lab in enumerate(self.wz_steps):
-            lab.config(bg=GOOD if i < at else AMBER if i == at else TODO,
+            lab.config(bg=_theme.P["green_btn"] if i < at else _theme.P["blue_btn"] if i == at else _theme.P["card2"],
+                       fg="white" if i <= at else _theme.P["text2"],
                        text=("✓ " if i < at else "%d  " % (i + 1)) + STEPS[i])
         for child in self.wz_body.winfo_children():
             child.destroy()
-        self.wz_back.config(state="normal" if 0 < at < 4 else "disabled")
+        self.wz_back.config(state="normal" if 0 < at < 5 else "disabled")
         self.wz_next.config(text="Next ▶", state="disabled")
         self.wz_hint.config(text="")
-        (self._wz_identify, self._wz_checks, self._wz_keys, self._wz_confirm, self._wz_run, self._wz_report)[at]()
+        (self._wz_identify, self._wz_backup, self._wz_checks, self._wz_keys, self._wz_confirm, self._wz_run,
+         self._wz_report)[at]()
 
     def wz_forward(self):
-        if self.wz_at == 5:
+        if self.wz_at == 6:
             self.wz_reset()
             return self.go(self.home_page)
-        if self.wz_at == 3:
+        if self.wz_at == 4:
             return self._wz_start()
-        if self.wz_at == 2 and not self._wz_take_keys():
+        if self.wz_at == 3 and not self._wz_take_keys():
             return
         self.wz_show(self.wz_at + 1)
 
@@ -225,7 +245,91 @@ class ServiceWizard:
         self._wz_line(box, "Procedure source: " + core.SVC[chip]["doc"], SLATE)
         self._wz_ready(True)
 
-    # ---- step 2: pre-checks (read-only) ----
+    # ---- step 2: read and save the original data (read-only) ----
+    def _wz_backup(self):
+        """Save what the pack reports before anything is written: SBS registers, the documented status words and,
+        where the adapter and gauge allow it, a twice-read data-flash image. Nothing is written in this step."""
+        chip = self.wz["chip"]
+        box = self._wz_box("Read and save the original data (read-only, nothing is written)")
+        if chip in ("dyson", "makita"):
+            how = ("Read the PIC EEPROM with the PICkit software and keep that file; the wizard asks for it again in "
+                   "the verify step." if chip == "dyson" else
+                   "The Makita LXT clear step reads the pack itself first and stores that reading in the report.")
+            self._wz_line(box, how)
+            self.wz["original"] = "Original data: " + ("PICkit EEPROM file kept by the technician" if chip == "dyson"
+                                                      else "LXT reading taken by the clear step")
+            return self._wz_ready(True)
+        if not self.adapter:
+            self._wz_line(box, "Connect the adapter (top bar), then press Read and save.", AMBER)
+        out = tk.Frame(box, bg="white")
+        out.pack(fill="x")
+        row = tk.Frame(box, bg="white")
+        row.pack(anchor="w", pady=4)
+        ttk.Button(row, text="Read and save original data", command=lambda: self._wz_save_original(out)).pack(side="left")
+        tools = getattr(self, "svc_tools", None)
+        df_ok = tools is not None and self.adapter is not None and __import__("service_tools").can_backup(self.adapter)
+        df = ttk.Button(row, text="Data-flash backup", state="normal" if df_ok else "disabled",
+                        command=lambda: self._wz_df_backup(out))
+        df.pack(side="left", padx=6)
+        if not df_ok:
+            self._wz_line(box, "Data-flash backup needs a CP2112 (or the simulator) and an unsealed TI gauge; it is "
+                               "also in Reset & recovery → Service tools.", SLATE)
+        for line in self.wz.get("original_lines", []):
+            self._wz_line(out, line, GOOD)
+        self._wz_ready(bool(self.wz.get("original_file")), "" if self.wz.get("original_file") else "Save the original data first")
+
+    def _wz_save_original(self, out):
+        import hashlib
+        import json
+        import bms_sbs as sbs
+        if not self._need_adapter():
+            return
+        target = self._wz_target()[0]
+        rows = sbs.read_all(target)
+        status = {}
+        c = core.SVC.get(self.wz["chip"])
+        if c:
+            g = gauge_for(target, c)
+            for name, sub in (("SafetyStatus", 0x51), ("PFStatus", 0x53), ("OperationStatus", 0x54)):
+                try:
+                    status[name] = "0x%08X" % g.read_mac_block(sub)
+                except Exception as exc:  # noqa: BLE001 - recorded, not fatal
+                    status[name] = "not read (%s)" % exc
+        good = {r["name"]: r["text"] for r in rows if r.get("ok")}
+        serial = good.get("SerialNumber") or "unknown"
+        data = {"kind": "original pack data before service", "chip": self.wz["chip"], "profile": self.profile.get(),
+                "adapter": getattr(target, "name", ""), "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "sbs": {r["name"]: {"ok": r["ok"], "text": r["text"], "unit": r["unit"]} for r in rows},
+                "status": status}
+        blob = json.dumps(data, indent=1, sort_keys=True).encode("utf-8")
+        tools = getattr(self, "svc_tools", None)
+        folder = tools.folder if tools is not None else __import__("pathlib").Path.home()
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / ("original-%s-%s-%s.json" % ("".join(ch for ch in serial if ch.isalnum()) or "pack",
+                                                     self.wz["chip"], time.strftime("%Y%m%d-%H%M%S")))
+        if path.exists():
+            return messagebox.showwarning("Original data", "A file with this name exists; nothing was overwritten.")
+        path.write_bytes(blob)
+        sha = hashlib.sha256(blob).hexdigest()
+        self.wz["original_file"] = str(path)
+        self.wz.setdefault("original_lines", []).append("Saved %d registers and %d status words to %s (SHA-256 %s…)"
+                                                        % (len(good), len(status), path.name, sha[:12]))
+        self.wz["original"] = "Original data: %s, SHA-256 %s" % (path, sha)
+        self._wz_backup()
+
+    def _wz_df_backup(self, out):
+        tools = self.svc_tools
+        try:
+            tools.chip.set(self.wz["chip"])
+        except Exception:  # noqa: BLE001 - the tools page keeps its own default
+            pass
+        result = tools.take_backup(wait=True) or {}
+        if result.get("path"):
+            self.wz.setdefault("original_lines", []).append("Data-flash backup: " + result["path"].name)
+            self.wz["df_backup"] = str(result["path"])
+        self._wz_backup()
+
+    # ---- step 3: verify cells and safety (read-only) ----
     def _wz_checks(self):
         chip = self.wz["chip"]
         box = self._wz_box("Pre-checks (read-only, nothing is written)")
@@ -437,7 +541,7 @@ class ServiceWizard:
             return
         if chip not in ("makita", "dyson") and not self._need_adapter():
             return
-        self.wz_show(4)
+        self.wz_show(5)
 
     # ---- step 5: run ----
     def _wz_run(self):
@@ -493,7 +597,7 @@ class ServiceWizard:
                     if self.wz.get("save_key") and self.wz.get("typed_unseal") and not demo_keys:
                         self.wz["saved_to"] = self._save_key(chip, self.wz["typed_unseal"], self.wz.get("typed_full", ""),
                                                              self.wz.get("serial") or "", note="saved after cell service")
-                self.wz_show(5)
+                self.wz_show(6)
             self._post(finish)
         threading.Thread(target=worker, daemon=True).start()
 
@@ -530,6 +634,8 @@ class ServiceWizard:
         lines = ["Shubietah Battery BMS Analyzer: cell replacement service report",
                  "Gauge: %s   Controller profile: %s" % (name, self.profile.get()),
                  "Serial: %s   Finished: %s" % (self.wz.get("serial") or "not read", self.wz.get("finished", "")),
+                 "", "ORIGINAL DATA", self.wz.get("original", "not saved"),
+                 ("Data-flash backup: " + self.wz["df_backup"]) if self.wz.get("df_backup") else "Data-flash backup: not taken",
                  "", "BEFORE (pre-checks)", self.wz.get("pre", "not run"), "", "SERVICE LOG"] + list(r.get("log", []))
         if chip == "dyson":
             lines += ["", "VERIFY (re-read after the PICkit write)"] + (self.wz.get("dy_verify") or ["not done yet"])
@@ -641,7 +747,7 @@ class ServiceWizard:
         rep = self.wz.setdefault("report", {"log": [], "source": dy.SOURCE})
         rep["done"] = ok
         self.wz["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
-        self.wz_show(5)
+        self.wz_show(6)
 
     def wz_save(self):
         name = "service-%s-%s.txt" % (self.wz.get("serial") or "pack", time.strftime("%Y%m%d-%H%M"))

@@ -144,6 +144,8 @@ class Flow(unittest.TestCase):
         app.accepted.set(True)
         app.open_wizard()
         app.wz_forward()
+        app._wz_save_original(None)                                     # step 2: original data saved
+        app.wz_forward()
         app._wz_read_checks()
         failed = [t for ok, t in app.wz["checks"] if ok is False]
         self.assertEqual(len(failed), 3, failed)
@@ -190,6 +192,11 @@ class Flow(unittest.TestCase):
         app.open_wizard()
         self.assertEqual(str(app.wz_next["state"]), "normal")          # identify: bq40z50 by default
         app.wz_forward()
+        self.assertEqual(str(app.wz_next["state"]), "disabled")        # original data not saved yet
+        app._wz_save_original(None)
+        self.assertEqual(str(app.wz_next["state"]), "normal")
+        self.assertTrue(Path(app.wz["original_file"]).is_file())
+        app.wz_forward()
         app._wz_read_checks()
         self.assertTrue(app.wz["checks"])
         self.assertEqual(str(app.wz_next["state"]), "normal")
@@ -199,12 +206,13 @@ class Flow(unittest.TestCase):
         self.assertEqual(str(app.wz_next["state"]), "disabled")        # serial not typed yet
         app.accepted.set(False)
         app._wz_start()
-        self.assertEqual(app.wz_at, 3)                                   # refused without authorisation
+        self.assertEqual(app.wz_at, 4)                                   # refused without authorisation
         app.accepted.set(True)
         app._wz_start()
-        self.wait(lambda: app.wz_at == 5)
+        self.wait(lambda: app.wz_at == 6)
         self.assertTrue(app.wz["report"]["done"], app.wz_text())
         self.assertIn("BEFORE (pre-checks)", app.wz_text())
+        self.assertIn("ORIGINAL DATA", app.wz_text())
         self.assertIn("Sealed", app.chips["lock"].cget("text"))
         saved = list(Path(self.tmp.name).glob("*/service-*.txt"))
         self.assertEqual(len(saved), 1)
@@ -303,7 +311,7 @@ class Flow(unittest.TestCase):
         before=(app.e_unseal.get(),ui.contents(app.sc_ed),app.profile.get(),app.chip.get())
         studio=app.studio
         app.go(studio)
-        self.assertIs(app.nav.shown,studio)
+        self.assertIs(app.nav.current_page(),studio)
         with patch.object(studio,'confirm_replace',return_value=True):
             studio.demo()
             self.assertIn('+0.200',ui.contents(studio.result))
@@ -329,7 +337,7 @@ class Flow(unittest.TestCase):
             with self.subTest(model=name):
                 self.assertTrue(app.select_record(name))
                 self.assertEqual(app.controller.get(), name)
-                self.assertIs(app.nav.shown,app.reset_page)
+                self.assertIs(app.nav.current_page(),app.reset_page)
                 self.assertIn('RESET EVIDENCE',app.reset_txt.get('1.0','end'))
                 if name in profiles.SPECIAL:
                     self.assertTrue(app.offline_profile())
@@ -373,7 +381,7 @@ class Flow(unittest.TestCase):
         self.root.update_idletasks()
         next(w for w in widgets(dialog) if w.winfo_class()=='TButton' and w['text']=='Open Reset').invoke()
         self.assertEqual(app.profile.get(),'Milwaukee M18')
-        self.assertIs(app.nav.shown,app.reset_page)
+        self.assertIs(app.nav.current_page(),app.reset_page)
 
     def test_smart_setup_does_not_connect(self):
         import ev_links, pack_status

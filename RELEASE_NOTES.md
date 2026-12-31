@@ -1,20 +1,28 @@
-# Shubietah Battery BMS Analyzer 1.8.0
+# Shubietah Battery BMS Analyzer 1.8.1
 
-Vacuum, robot and scooter packs, logic-analyser import, service tools and bench tools. No 1.8.0 function has been confirmed on a real pack yet: every model and function shows whether it is implemented, pending physical validation, planned or disabled.
-
-Additional CP2112-compatible bridges with altered USB IDs can be discovered by their CP2112 product string, or by entering an exact VID:PID in Device / port. No USB identity or OTP changes. The adapter must return the CP2112 version and SMBus configuration reports. Overview and Registers use scrollable layouts for smaller displays; invalid cell-register maps are marked unverified, and capacity units follow BatteryMode.
-
-Overview labels cycle count explicitly and separates SBS flags, verified gauge lock state and permanent-failure status. The SANYO pack (SBS) profile supports standard battery information without assuming a controller or providing undocumented service operations.
+New dark workshop design with the approved sections (Overview, Connection, Diagnostics, Battery service, Firmware, Bench testing, Database, Settings), a colourful Overview dashboard, independent battery lock / security / permanent-failure status, read-only controller identification, a dynamic 1S-32S cell monitor, a 7-step cell replacement and firmware library updates that do not need a new app release. Every 1.8.0 page, adapter, controller profile and firmware file is kept (see docs/PARITY-1.8.1.md). No 1.8.1 function has been tried on a real pack, a real adapter or a Windows 7 PC yet.
 
 ## Choose one download
 
 * **Windows x86 (also runs on x64 Windows)** — Run `battery-BMS-Analyzer.exe` directly. The portable build includes the Python runtime, desktop UI, serial and HID modules, device data, adapter firmware and flashing utilities. No source tree or Python installation is needed. Windows may still require hardware drivers. TI EV2300/EV2400 requires the separate legacy TI control. See Connection → Adapter & wiring or Settings → Help & about.
-* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.8.0-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
+* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.8.1-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
 * **Linux x86-64** — Extract `battery-BMS-Analyzer-linux-x86_64.tar.gz` and run `./battery-BMS-Analyzer` in a graphical desktop. USB permissions and system libraries apply. Adapter updates on Linux need avrdude or esptool.
 * **SHA256SUMS.txt** — Compare with the SHA-256 of the downloaded file.
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
 
 * **bridge_esp32c3.bin** — Optional standalone merged SMBus image for ESP32-C3 with native USB and 4 MB flash. Already included in both portable packages.
+
+## New in 1.8.1
+
+* **Design:** dark workshop theme from the approved mockups (light theme in Settings › Preferences), one sidebar entry per section with tabs inside, icon-only sidebar in narrow windows, Help always in the header (F1).
+* **Overview:** Find battery and Read all, adapter and bus speed when the adapter reports it, large pack voltage, cycle count, charge and health cards, current, temperature, capacity, battery identity, security & status and controller identification.
+* **Independent status:** battery lock, gauge security mode, permanent failure, charge/discharge path and communication are shown separately with the register that set them. Sealed never means locked; permanent failure is "clear" only after a register that reports it read zero; anything not read stays Unknown.
+* **Controller identification:** read-only evidence (SBS strings and words, an explicitly confirmed TI ID read), confidence, candidate models and raw-ID export. The pack maker is never taken as the chip maker. A profile is chosen automatically only for a documented ID mapping; none is shipped yet (`data/chip_ids.json`), so selection stays manual.
+* **Cell monitor:** 1S to 32S, two or three columns, outlier and imbalance colours per chemistry, missing cells shown as unknown. The series count comes from the controller or the manual setting in Connection, never from pack voltage.
+* **Connection:** Connection setup page (adapter, battery, Find battery / Connect, detection results), every adapter grouped by bus with its real support level, standard and non-standard CP2112, saved setups.
+* **Battery service:** controller, adapter, lock, security, PF and cycle strip with the documented service for the selected controller; five tabs: Cell replacement, Lock & security, Reset & recovery, Calibration, Advanced. Cell replacement adds step 2 "Read & save original data" (SBS registers, status words and an optional data-flash backup).
+* **Firmware:** Firmware Studio page and **Library updates**: check, preview, install, roll back, download pinned files, export and import (docs/LIBRARY-UPDATES.md).
+* Not implemented and shown as such: J2534 adapters, SEGGER J-Link, Atmel-ICE.
 
 ## New in 1.8.0
 

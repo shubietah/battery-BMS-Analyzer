@@ -11,12 +11,13 @@ import bms_adapters as adapters
 import hw_firmware as hw
 
 class ConnectionUI:
-    def build_connection(self):
+    def build_connection(self, top_parent=None, line_parent=None, status_parent=None):
+        """Top bar (adapter, Connect, Disconnect, Test, status) and the device/port row (Connection setup page)."""
         self.obi_verified = None
-        top=ttk.Frame(self.root,padding=(8,4,8,3))
-        top.pack(fill='x')
+        top=ttk.Frame(top_parent or self.root,padding=(0,0,0,0))
+        top.pack(side='left',fill='x',expand=True)
         ttk.Label(top,text='Adapter').pack(side='left')
-        self._adapter_cb=ttk.Combobox(top,textvariable=self.adapter_kind,width=46,state='readonly')
+        self._adapter_cb=ttk.Combobox(top,textvariable=self.adapter_kind,width=34,state='readonly')
         self._adapter_cb.pack(side='left',padx=4)
         self._adapter_cb.bind('<<ComboboxSelected>>',lambda _:self.adapter_changed())
         self.connect_btn=ttk.Button(top,text='Connect',style='Accent.TButton',command=self.connect)
@@ -25,10 +26,11 @@ class ConnectionUI:
         self.disconnect_btn.pack(side='left',padx=2)
         self.test_btn=ttk.Button(top,text='Test',command=self.test_connection)
         self.test_btn.pack(side='left',padx=2)
-        self.status=ttk.Label(top,text='not connected',foreground='#b45309',width=29,anchor='w')
-        self.status.pack(side='left',padx=7)
-        ttk.Checkbutton(top,variable=self.accepted,text='Authorised for this pack').pack(side='right')
-        line=ttk.Frame(self.root,padding=(8,0,8,5))
+        where=status_parent or top
+        self.status=ttk.Label(where,text='not connected',foreground='#b45309',width=24,anchor='w')
+        self.status.pack(side='left',padx=(0 if status_parent else 7,7))
+        ttk.Checkbutton(where,variable=self.accepted,text='Authorised').pack(side='left',padx=(6,0))
+        line=ttk.Frame(line_parent or self.root,padding=(0,4,0,0))
         line.pack(fill='x')
         ttk.Label(line,text='Device / port').pack(side='left')
         self.connection_port=ttk.Combobox(line,width=30)
@@ -36,8 +38,8 @@ class ConnectionUI:
         ttk.Button(line,text='Refresh',command=self.refresh_connection_devices).pack(side='left',padx=2)
         ttk.Button(line,text='Detect USB',command=self.detect_usb_adapter).pack(side='left',padx=2)
         ttk.Button(line,text='Wiring / guide',command=self.connection_guide).pack(side='left',padx=2)
-        self.connection_note=ttk.Label(line,foreground='#006c67',wraplength=680,justify='left')
-        self.connection_note.pack(side='left',fill='x',expand=True,padx=4)
+        self.connection_note=ttk.Label(line_parent or line,foreground='#006c67',wraplength=680,justify='left')
+        self.connection_note.pack(side='top' if line_parent else 'left',fill='x',expand=True,padx=4,pady=(6,0) if line_parent else 0)
 
     def update_connection_options(self):
         rows=cc.options(self.profile.get())

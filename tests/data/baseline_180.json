@@ -1,0 +1,808 @@
+{
+ "adapters": [
+  "sim",
+  "cp2112",
+  "mcp2221",
+  "diy",
+  "usbiss",
+  "ev2400"
+ ],
+ "catalog": [
+  "6443cde866b8f198dca73c67e7ed41ddcecb3671d656d4dd9dc7f1268c225200",
+  "15b6f11ebf31b99b334670330e3d46384bbf20e5f032130e5a6c07e2e650ee88",
+  "25c74151b9ad3292f4dd3db38b42fb8aa2047670c7ad839f0072444471039b3f",
+  "cc64aa0546d0f2980f8aee82c42d3aa62b7c4c53073149fc8941bef2f9864ded",
+  "https://github.com/davidmpye/V10_Dyson_BMS/releases/tag/v1.2",
+  "2ea67b301f478ac2d260a309f4eb235919183b2fa7b7e8805882cfb67d487bdb",
+  "63e86e4c013630e2edbdb671718e7aa4136323c17c94a89ba1c8ed536882f270",
+  "75b00dbce760fa6c7fc42f2fb48ed939ad8d85f50dccabfa1591d336796dbaf2",
+  "8560a5b12688e93dd49b1258ed334ddf118c97d83010b03212f6d735b33280e3",
+  "https://www.ti.com/tool/download/BQ40Z50-DEVICE-FW",
+  "https://www.ti.com/tool/download/SLUC594",
+  "https://www.ti.com/tool/download/BQ78350-DEVICE-FW",
+  "https://www.ti.com/tool/download/SLUC601",
+  "https://www.ti.com/tool/download/BQ28Z610-DEVICE-FW",
+  "https://www.ti.com/tool/download/BQ34Z100-DEVICE-FW",
+  "https://www.ti.com/tool/download/BQ27Z746-DEVICE-FW",
+  "https://www.ti.com/tool/download/BQ28Z620-DEVICE-FW",
+  "https://www.ti.com/tool/download/BQ28Z610-DEVICE-FW/R1",
+  "https://support.lenovo.com/us/en/downloads/ds550872",
+  "https://support.lenovo.com/us/en/downloads/ds001322"
+ ],
+ "commit": "0e5eccee7a138d603be3010bbc179cb41e01c3ad",
+ "firmware_files": {
+  "firmware/build_firmware.sh": "82491da7d7eff9afdd119d6337614cdcbe01bdbbb3b2a29959c91663f83f8c34",
+  "firmware/common/bridge_proto.c": "ebe32f053637d012998ac3846235a1c62015f64750b40c36ebe9a71935e88d15",
+  "firmware/common/bridge_proto.h": "22ebec62e4c01b8c19cf97bd405cca52d96be5e1c1761942676201fe64773f6d",
+  "firmware/common/power_proto.c": "702c3a0adbaa483e286f08e8c6576d6e10e397bef4d45bbb7f4cad8a8c83756a",
+  "firmware/common/power_proto.h": "0df600af59e30b2fdd47299d511e11f07f85392d205c938625244d0a5b247c5a",
+  "firmware/dist/OBI-LICENSE.txt": "57680ee801cf30742667e6b83a0d2bff0113708fb9d2b4e9dfd58f3fec9252dc",
+  "firmware/dist/bridge_uno.hex": "7a39d3dfe40eb42500539c1fc8417498a1481a61c513d034b7b963d4a10612a0",
+  "firmware/dist/obi_esp32.bin": "8b5c313031ee0152dc6558259919e0999aac059c9c9e0505d057837043b03760",
+  "firmware/dist/obi_uno.hex": "dd0d8c52d731ba99c6307c61b99a1b375083c106485a846644519a95a311f720",
+  "firmware/dyson/README.md": "abcdfc0caff4041aaae6b2bd03dc68761cf34cb5ef00f387802ed7f1ba55b8e8",
+  "firmware/dyson/manifest.json": "1d5e46c9d706dd465a260a72f7a2dedc63f704ef908dae12d699036340af0e36",
+  "firmware/dyson/tinfever-FU-Dyson-BMS/COPYING": "8a2b35c35784fa04d48c52e91bfd9ec47681365ece1300c4e8ef6e4acd9eff48",
+  "firmware/dyson/tinfever-FU-Dyson-BMS/FW-Dyson-BMS_V1.hex": "8560a5b12688e93dd49b1258ed334ddf118c97d83010b03212f6d735b33280e3",
+  "firmware/esp32c3/esp32c3_bridge/esp32c3_bridge.ino": "d1a9cd9f04d564f66fd6dca633c5a025162134611f50ff683cc19ba7b790768f",
+  "firmware/esp32c3/esp32c3_power/esp32c3_power.ino": "a907ee122ae09f5b16b434fdb5015f7bf984de8c3d035b9451efcd2160a4a942",
+  "firmware/make_manifest.py": "0b92ccf90aabeb9f92815d2e7b92ee3bdb983144fd23955a7e7fa3318170d32d",
+  "firmware/manifest.json": "eb2deef895c5bf36ebf1369c1bafe2a0b1c2cc2c5f4d4562bf3fc8d9b025b6ea",
+  "firmware/swd/manifest.json": "380454554207f71bd06d8ec47c758bd3872a347dcac88cb9625fac3bd24d1bf1",
+  "firmware/tests/host_test.c": "e658d33cb611d733e1a8b51dd36c3312a152496f966ceb7cf8d44508758a53c2",
+  "firmware/tests/power_host_test.c": "3b5759d6a31346e4d113549eba8e90aa718d4fbb5958d2bc3255e4c847ee45b0",
+  "firmware/tests/power_sim.c": "9ecac8786cb5e156f08d5f63a0f380c9d04bfcfd0fe8585ffd215d0e81a3b393",
+  "firmware/uno/Makefile": "acd82ab5a2c54576ee1cdfd7dd2839a8fd5afb854123c6aecd368037d32763eb",
+  "firmware/uno/main.c": "24f1e82405dfbb0ff647a0c099568ae593fa78003751ec4d1278d022537e2ccd"
+ },
+ "pages": [
+  {
+   "attr": "summary_page",
+   "path": [
+    "Overview",
+    "Summary"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "home_page",
+   "path": [
+    "Overview",
+    "Home"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "driver_page",
+   "path": [
+    "Connection",
+    "Adapter & wiring",
+    "Hardware drivers"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "wire_page",
+   "path": [
+    "Connection",
+    "Adapter & wiring",
+    "Wiring"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "selftest_page",
+   "path": [
+    "Connection",
+    "Adapter & wiring",
+    "Bus self-test"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "laptop_page",
+   "path": [
+    "Connection",
+    "Connectors & pinouts",
+    "Laptop connectors"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "pinout_page",
+   "path": [
+    "Connection",
+    "Connectors & pinouts",
+    "Pinout"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "diagnosis_page",
+   "path": [
+    "Diagnostics",
+    "Diagnosis"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "balance_page",
+   "path": [
+    "Diagnostics",
+    "Cells"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "register_page",
+   "path": [
+    "Diagnostics",
+    "Registers"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "profile_frame",
+   "path": [
+    "Diagnostics",
+    "BMS profiles"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "pack_links",
+   "path": [
+    "Diagnostics",
+    "Vacuum & other packs"
+   ],
+   "widget": "PackLinks"
+  },
+  {
+   "attr": "wizard_page",
+   "path": [
+    "Battery service",
+    "Cell replacement"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "svc_tools",
+   "path": [
+    "Battery service",
+    "Service tools"
+   ],
+   "widget": "ServiceTools"
+  },
+  {
+   "attr": "service_page",
+   "path": [
+    "Battery service",
+    "Lock & keys",
+    "Service"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "keys_page",
+   "path": [
+    "Battery service",
+    "Lock & keys",
+    "Keys"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "reset_page",
+   "path": [
+    "Battery service",
+    "Reset"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "fw_library",
+   "path": [
+    "Firmware",
+    "Firmware library"
+   ],
+   "widget": "LibraryPage"
+  },
+  {
+   "attr": "eeprom_page",
+   "path": [
+    "Firmware",
+    "EEPROM & recover",
+    "EEPROM"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "recover_page",
+   "path": [
+    "Firmware",
+    "EEPROM & recover",
+    "Recover"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "studio",
+   "path": [
+    "Firmware",
+    "Protocol Studio"
+   ],
+   "widget": "Studio"
+  },
+  {
+   "attr": "scpi_page",
+   "path": [
+    "Bench testing",
+    "Charge / discharge",
+    "Charge / Discharge"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "monitor_page",
+   "path": [
+    "Bench testing",
+    "Charge / discharge",
+    "Monitor / Log"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "pack_bench",
+   "path": [
+    "Bench testing",
+    "Pack bench tools"
+   ],
+   "widget": "PackBench"
+  },
+  {
+   "attr": "hwfw_page",
+   "path": [
+    "Settings",
+    "Hardware firmware"
+   ],
+   "widget": "Frame"
+  },
+  {
+   "attr": "help_page",
+   "path": [
+    "Settings",
+    "Help & about",
+    "Workshop guide"
+   ],
+   "widget": "WorkshopHelp"
+  }
+ ],
+ "profiles": [
+  "BQ40Z50 family (R4 diagnostics)",
+  "BQ40Z80",
+  "BQ4050",
+  "BQ78350-R1",
+  "BQ20Z45",
+  "BQ20Z65-R1",
+  "BQ20Z75",
+  "BQ20Z90-V110",
+  "BQ28Z610",
+  "BQ78Z100",
+  "BQ30Z554-R1",
+  "BQ40Z60",
+  "BQ3060",
+  "BQ20Z70",
+  "BQ20Z80-V110",
+  "BQ20Z95",
+  "BQ20Z40",
+  "BQ20Z60-R1",
+  "BQ41Z50",
+  "BQ40Z55",
+  "BQ2083",
+  "BQ2084",
+  "BQ2085",
+  "BQ80201",
+  "BQ208X",
+  "BQ20869",
+  "BQ30Z55",
+  "BQ78350",
+  "BQ20Z65",
+  "BQ20Z90",
+  "BQ28Z620-R1",
+  "BQ28Z610-R1",
+  "BQ76942",
+  "BQ76952",
+  "Internal laptop battery",
+  "M37512",
+  "MAX1781",
+  "R2J240",
+  "SN8030",
+  "BQ8030",
+  "BQ8055",
+  "BQ9000",
+  "RAJ240090",
+  "RAJ240100",
+  "RAJ240 series",
+  "PIC-based BMS",
+  "SANYO pack (SBS)",
+  "Other SBS",
+  "Makita LXT \u2022 OBI",
+  "Milwaukee M18",
+  "Milwaukee M12",
+  "DeWalt 18V XR",
+  "DeWalt 20V MAX",
+  "DeWalt FLEXVOLT",
+  "Bosch Professional",
+  "Ryobi ONE+",
+  "Makita XGT",
+  "Hilti Nuron",
+  "Metabo LiHD",
+  "Einhell Power X-Change",
+  "Dyson V6 / V7 / V8 \u2022 PICkit",
+  "Dyson V11 / V15 \u2022 data line",
+  "Dyson V10",
+  "Dyson V11 click-in",
+  "Dyson V11 screw-in",
+  "Dyson V12 Detect Slim",
+  "Dyson V15 Detect",
+  "JBD / Xiaoxiang",
+  "Daly",
+  "JK PB",
+  "ANT",
+  "Seplos",
+  "PACE",
+  "Generic BMS",
+  "Custom 4S\u201323S \u2022 CSV"
+ ],
+ "release": "v1.8.0",
+ "routes": {
+  "ANT": [
+   "csv"
+  ],
+  "BQ2083": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ2084": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ2085": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20869": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ208X": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z40": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z45": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z60-R1": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z65": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z65-R1": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z70": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z75": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z80-V110": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z90": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z90-V110": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ20Z95": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ28Z610": [
+   "cp2112",
+   "diy",
+   "sim"
+  ],
+  "BQ28Z610-R1": [
+   "reference"
+  ],
+  "BQ28Z620-R1": [
+   "reference"
+  ],
+  "BQ3060": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ30Z55": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ30Z554-R1": [
+   "diy",
+   "ev2400",
+   "sim"
+  ],
+  "BQ4050": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ40Z50 family (R4 diagnostics)": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ40Z55": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ40Z60": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ40Z80": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ41Z50": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ76942": [
+   "reference"
+  ],
+  "BQ76952": [
+   "reference"
+  ],
+  "BQ78350": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ78350-R1": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ78Z100": [
+   "cp2112",
+   "diy",
+   "sim"
+  ],
+  "BQ80201": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ8030": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ8055": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "BQ9000": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "Bosch Professional": [
+   "reference"
+  ],
+  "Custom 4S\u201323S \u2022 CSV": [
+   "csv"
+  ],
+  "Daly": [
+   "csv",
+   "rs485",
+   "uart"
+  ],
+  "DeWalt 18V XR": [
+   "reference"
+  ],
+  "DeWalt 20V MAX": [
+   "reference"
+  ],
+  "DeWalt FLEXVOLT": [
+   "reference"
+  ],
+  "Dyson V10": [
+   "reference"
+  ],
+  "Dyson V11 / V15 \u2022 data line": [
+   "dyson"
+  ],
+  "Dyson V11 click-in": [
+   "reference"
+  ],
+  "Dyson V11 screw-in": [
+   "reference"
+  ],
+  "Dyson V12 Detect Slim": [
+   "reference"
+  ],
+  "Dyson V15 Detect": [
+   "reference"
+  ],
+  "Dyson V6 / V7 / V8 \u2022 PICkit": [
+   "pickit"
+  ],
+  "Einhell Power X-Change": [
+   "reference"
+  ],
+  "Generic BMS": [
+   "csv",
+   "rs485"
+  ],
+  "Hilti Nuron": [
+   "reference"
+  ],
+  "Internal laptop battery": [
+   "os"
+  ],
+  "JBD / Xiaoxiang": [
+   "csv",
+   "rs485",
+   "uart"
+  ],
+  "JK PB": [
+   "csv",
+   "rs485"
+  ],
+  "M37512": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "MAX1781": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "Makita LXT \u2022 OBI": [
+   "obi"
+  ],
+  "Makita XGT": [
+   "xgt"
+  ],
+  "Metabo LiHD": [
+   "reference"
+  ],
+  "Milwaukee M12": [
+   "reference"
+  ],
+  "Milwaukee M18": [
+   "m18"
+  ],
+  "Other SBS": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "PACE": [
+   "csv"
+  ],
+  "PIC-based BMS": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "R2J240": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "RAJ240 series": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "RAJ240090": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "RAJ240100": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "Ryobi ONE+": [
+   "reference"
+  ],
+  "SANYO pack (SBS)": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "SN8030": [
+   "cp2112",
+   "diy",
+   "ev2400",
+   "mcp2221",
+   "sim",
+   "usbiss"
+  ],
+  "Seplos": [
+   "csv"
+  ]
+ },
+ "service_chips": [
+  "bq28z610",
+  "bq30z554",
+  "bq4050",
+  "bq40z50",
+  "bq40z60",
+  "bq40z80",
+  "bq78350",
+  "bq78z100",
+  "tibqcustom"
+ ]
+}
