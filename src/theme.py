@@ -205,6 +205,26 @@ def watch(root):
         root.bind_class(cls, "<Map>", mapped, add="+")
 
 
+def autowrap(root):
+    """Labels with a fixed wraplength wrap to the space they actually get, so narrow windows don't clip text."""
+    def resized(event):
+        w = event.widget
+        try:
+            current = int(w.winfo_fpixels(str(w.cget("wraplength")) or "0"))
+        except (tk.TclError, ValueError, AttributeError):
+            return
+        first = getattr(w, "_wrap0", None)
+        if first is None:
+            if current <= 0:
+                return
+            w._wrap0 = first = current
+        new = max(160, min(first, event.width))
+        if abs(new - current) > 3:
+            w.configure(wraplength=new)
+    for cls in ("Label", "TLabel"):
+        root.bind_class(cls, "<Configure>", resized, add="+")
+
+
 def apply(root):
     """ttk styles for the active palette, plus defaults for classic Tk widgets."""
     c = P

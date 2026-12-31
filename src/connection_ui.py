@@ -11,7 +11,7 @@ import bms_adapters as adapters
 import hw_firmware as hw
 
 class ConnectionUI:
-    def build_connection(self, top_parent=None, line_parent=None):
+    def build_connection(self, top_parent=None, line_parent=None, status_parent=None):
         """Top bar (adapter, Connect, Disconnect, Test, status) and the device/port row (Connection setup page)."""
         self.obi_verified = None
         top=ttk.Frame(top_parent or self.root,padding=(0,0,0,0))
@@ -26,9 +26,10 @@ class ConnectionUI:
         self.disconnect_btn.pack(side='left',padx=2)
         self.test_btn=ttk.Button(top,text='Test',command=self.test_connection)
         self.test_btn.pack(side='left',padx=2)
-        self.status=ttk.Label(top,text='not connected',foreground='#b45309',width=24,anchor='w')
-        self.status.pack(side='left',padx=7)
-        ttk.Checkbutton(top,variable=self.accepted,text='Authorised').pack(side='left',padx=(6,0))
+        where=status_parent or top
+        self.status=ttk.Label(where,text='not connected',foreground='#b45309',width=24,anchor='w')
+        self.status.pack(side='left',padx=(0 if status_parent else 7,7))
+        ttk.Checkbutton(where,variable=self.accepted,text='Authorised').pack(side='left',padx=(6,0))
         line=ttk.Frame(line_parent or self.root,padding=(0,4,0,0))
         line.pack(fill='x')
         ttk.Label(line,text='Device / port').pack(side='left')

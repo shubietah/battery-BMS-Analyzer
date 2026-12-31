@@ -95,6 +95,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         theme.choose()
         theme.apply(self.root)
         theme.watch(self.root)
+        theme.autowrap(self.root)
         c = theme.P
         self.header = header = kit.frame(self.root, bg=c["bg"], padx=14, pady=8)
         header.pack(fill="x")
@@ -121,13 +122,10 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         narrow = event.width < 1100
         if narrow != getattr(self, "_is_narrow", None):
             self._is_narrow = narrow
-            box = next(iter(self.chips.values())).master
             if narrow:
                 self.legacy_tools.pack_forget()
-                box.pack_forget()
             else:
                 self.legacy_tools.pack(side="right")
-                box.pack(side="right", before=self.topbar.winfo_children()[0])
 
     # ---- shared top bar ----
     def _build(self):
@@ -149,10 +147,15 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         # Connection setup page holds the controller and device rows; the compact top bar keeps Connect everywhere.
         setup = self._connection_setup(connect)
         self._controller_bar(setup.battery_box)
-        self.build_connection(self.topbar, setup.adapter_box)
-        chipbox = kit.frame(self.topbar, bg=c["bg"])
-        chipbox.pack(side="right", before=self.topbar.winfo_children()[0])
-        self._pack_chips(chipbox)
+        # Second row: connection status and Authorised on the left, status chips on the right, so nothing is squeezed.
+        chipbox = self.chipbar = kit.frame(self.root, bg=c["bg"], padx=14)
+        chipbox.pack(fill="x", after=self.topbar)
+        inner = kit.frame(chipbox, bg=c["bg"])
+        inner.pack(side="right")
+        self._pack_chips(inner)
+        left = kit.frame(chipbox, bg=c["bg"])
+        left.pack(side="left")
+        self.build_connection(self.topbar, setup.adapter_box, left)
         self._tab_dashboard(home)
         self._tab_home(home)
         # Pages that belong together share one menu entry, with small tabs inside the page.

@@ -99,15 +99,30 @@ class ServiceWizard:
         self.wz_title.pack(anchor="w")
         ttk.Label(page, text="For a pack you own or are authorised to repair, after the faulty cells are replaced. "
                   "Reads first, writes only after you confirm.", foreground=SLATE, wraplength=820).pack(anchor="w")
-        bar = ttk.Frame(page)
+        bar = tk.Frame(page, bg=_theme.P["bg"], height=30)
+        bar._theme_skip = True
         bar.pack(fill="x", pady=8)
         self.wz_steps = []
         for i, name in enumerate(STEPS):
             lab = tk.Label(bar, text="%d  %s" % (i + 1, name), bg=_theme.P["card2"], fg=_theme.P["text2"], padx=11, pady=5,
                            font=("TkDefaultFont", 9, "bold"))
             lab._theme_skip = True
-            lab.pack(side="left", padx=2)
             self.wz_steps.append(lab)
+
+        def wrap_steps(event=None, bar=bar):
+            # Lay the step labels out left to right and start a new row when the page is too narrow for all seven.
+            width = max(bar.winfo_width() if event is None else event.width, 200)
+            x = y = line = 0
+            for lab in self.wz_steps:
+                w, h = lab.winfo_reqwidth(), lab.winfo_reqheight()
+                if x and x + w > width:
+                    x, y = 0, y + line + 4
+                lab.place(x=x, y=y)
+                x, line = x + w + 4, max(line, h)
+            if int(bar.cget("height") or 0) != y + line:
+                bar.configure(height=y + line)
+        bar.bind("<Configure>", wrap_steps, add="+")
+        wrap_steps()
         self.wz_body = ttk.Frame(page)
         self.wz_body.pack(fill="both", expand=True)
         nav = ttk.Frame(page)
