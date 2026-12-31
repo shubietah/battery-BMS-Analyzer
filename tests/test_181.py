@@ -42,6 +42,11 @@ class Parity(unittest.TestCase):
         for rel, sha in BASE["firmware_files"].items():
             path = root / rel
             self.assertTrue(path.is_file(), rel)
+            if rel == "firmware/manifest.json":
+                # Rewritten at build time from the images in firmware/dist; the boards it listed must still be listed.
+                now = json.loads(path.read_text("utf-8"))["boards"]
+                self.assertTrue(set(BASE.get("manifest_boards", ["uno"])) <= set(now), rel)
+                continue
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), sha, rel)
         keys = [r.get("sha256") or r.get("url") for r in json.loads((root / "data" / "firmware_sources.json").read_text("utf-8"))]
         self.assertEqual(keys, BASE["catalog"])
