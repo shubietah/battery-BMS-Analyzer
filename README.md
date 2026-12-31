@@ -2,9 +2,16 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.8.0
+### Portable desktop 1.8.1
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. MCP2221(A) is an experimental read-only SBS option; EV2400 requires the installed TI runtime on Windows. See [release notes](RELEASE_NOTES.md).
+
+## New in 1.8.1
+
+Dark workshop design with the approved sections, an Overview dashboard, independent lock / security / permanent-failure status,
+read-only controller identification, a dynamic 1S-32S cell monitor, a 7-step cell replacement and firmware library
+updates. Every 1.8.0 function is kept: [parity matrix](docs/PARITY-1.8.1.md) · [library updates](docs/LIBRARY-UPDATES.md).
+Physical validation pending.
 
 ## New in 1.8.0
 

@@ -49,13 +49,14 @@ settle(1.0)
 if os.environ.get("SHOT_FAULTS", "1") == "1":
     app.read_faults()          # Battery service > Reset & recovery > Read faults (simulator answers TI status reads)
 settle(1.0)
-for name, page in (("02-overview-simulated", app.dashboard_page),
-                   ("03-connection-setup", app.connection_page),
-                   ("04-battery-service", app.wizard_page if hasattr(app, "wizard_page") else app.service_group.pages[0]),
-                   ("05-firmware-studio", app.studio_page),
-                   ("06-diagnostics", app.diag_page if hasattr(app, "diag_page") else app.register_page),
-                   ("07-help", app.help_page)):
-    app.go(page)
+PAGES = (("02-overview-simulated", "dashboard_page"), ("03-connection-setup", "connection_page"),
+         ("04-service-cell-replacement", "wizard_page"), ("05-service-lock-security", "service_page"),
+         ("06-service-reset-recovery", "reset_page"), ("07-service-calibration", "calibrate_page"),
+         ("08-service-advanced", "dflash_page"), ("09-firmware-studio", "studio_page"),
+         ("10-firmware-library-updates", "updates_page"), ("11-firmware-library", "fw_library"),
+         ("12-help", "help_page"), ("13-diagnostics-registers", "register_page"))
+for name, attr in PAGES:
+    app.go(getattr(app, attr))
     shot(name)
 for extra in sys.argv[3:]:
     app.go(getattr(app, extra))
