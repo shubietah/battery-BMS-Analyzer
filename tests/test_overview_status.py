@@ -68,9 +68,10 @@ class OverviewStatus(unittest.TestCase):
         view.overview_status = {"lock": Mock(), "pf": Mock()}
         view.accepted = Mock()
         view.update_lock_chip("SEALED")
-        view.overview_status["lock"].config.assert_called_with(text="Lock: Sealed (locked)")
+        # 1.8.1: sealed is reported as a security mode, never as "locked" (issue #71)
+        view.overview_status["lock"].config.assert_called_with(text="Security: Sealed")
         view.clear_pack_chips()
-        view.overview_status["lock"].config.assert_called_with(text="Lock: unknown")
+        view.overview_status["lock"].config.assert_called_with(text="Security: unknown")
         view.overview_status["pf"].config.assert_called_with(text="PF: unknown")
 
 

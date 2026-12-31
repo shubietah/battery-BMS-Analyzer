@@ -104,6 +104,14 @@ class SectionsUI:
         kit.label(series, "Series cells (manual, 0 = from controller only)", 9, color=P["text2"]).pack(side="left")
         ttk.Spinbox(series, from_=0, to=32, width=4, textvariable=self.manual_series,
                     command=self._series_changed).pack(side="left", padx=6)
+        saved = kit.frame(b.body)
+        saved.pack(fill="x", pady=(8, 0))
+        kit.label(saved, "Saved setups", 9, color=P["text2"]).pack(side="left")
+        self.saved_pick = ttk.Combobox(saved, state="readonly", width=24)
+        self.saved_pick.pack(side="left", padx=6)
+        ttk.Button(saved, text="Load", command=self.load_connection_profile).pack(side="left")
+        ttk.Button(saved, text="Save current…", command=self.save_connection_profile).pack(side="left", padx=4)
+        self._refresh_saved()
         btns = kit.frame(root)
         btns.pack(fill="x", pady=(10, 10))
         btns.columnconfigure(0, weight=1, uniform="b")
@@ -130,6 +138,43 @@ class SectionsUI:
         self._conn_flow = kit.Flow(cols, (a, b), min_width=440, max_cols=2, padx=10, pady=0)
         self.pack_state.subscribe(lambda _s: self._detection_update())
         return page
+
+    def _refresh_saved(self):
+        names = sorted((theme.load_settings().get("connection_profiles") or {}))
+        self.saved_pick.configure(values=names)
+        if names and not self.saved_pick.get():
+            self.saved_pick.set(names[0])
+
+    def save_connection_profile(self, name=None):
+        from tkinter import simpledialog
+        name = name or simpledialog.askstring("Saved setup", "Name for this adapter and controller setup:")
+        if not name:
+            return None
+        data = theme.load_settings().get("connection_profiles") or {}
+        data[name.strip()[:40]] = {"adapter": self._kind(), "port": self.selected_port(), "profile": self.profile.get(),
+                                   "series": int(self.manual_series.get() or 0)}
+        theme.save_settings({"connection_profiles": data})
+        self._refresh_saved()
+        return data[name.strip()[:40]]
+
+    def load_connection_profile(self, name=None):
+        name = name or self.saved_pick.get()
+        prof = (theme.load_settings().get("connection_profiles") or {}).get(name)
+        if not prof:
+            return None
+        if self.adapter is not None or self.controller_busy():
+            messagebox.showinfo("Saved setup", "Disconnect and stop running tasks before loading a setup.")
+            return None
+        if prof.get("profile") in profiles.CHOICES:
+            self.profile.set(prof["profile"])
+        rows = {r[0]: r for r in cc.options(self.profile.get())}
+        if prof.get("adapter") in rows:
+            self._adapter_cb.set(cc.label(rows[prof["adapter"]]))
+            self.adapter_changed()
+        if prof.get("port"):
+            self.connection_port.set(prof["port"])
+        self.manual_series.set(int(prof.get("series") or 0))
+        return prof
 
     def _series_changed(self):
         try:
@@ -219,7 +264,9 @@ class SectionsUI:
         self.svc_title = kit.label(card.body, "Controller not identified", 13, "bold", anchor="w")
         self.svc_title.pack(fill="x")
         self.svc_sub = kit.label(card.body, "Connect and read the battery first", 10, color=P["text2"], anchor="w")
-        self.svc_sub.pack(fill="x", pady=(2, 6))
+        self.svc_sub.pack(fill="x", pady=(2, 2))
+        self.svc_caps = kit.label(card.body, "", 9, color=P["muted"], anchor="w", justify="left", wraplength=900)
+        self.svc_caps.pack(fill="x", pady=(0, 6))
         kit.separator(card.body).pack(fill="x", pady=(0, 6))
         grid = kit.frame(card.body)
         grid.pack(fill="x")
@@ -267,6 +314,26 @@ class SectionsUI:
         self.svc_sub.configure(text=" · ".join(p for p in parts if p))
         sim = isinstance(self.adapter, adapters.SimAdapter)
         self.service_group.set_badge("Simulation" if sim else "", "blue")
+        self.svc_caps.configure(text=self.service_capabilities())
+
+    def service_capabilities(self):
+        """What this controller and adapter can do here, so unavailable functions are explained, not hidden."""
+        import bms_core as core
+        import service_wizard as wz
+        model = self.profile.get()
+        chip = wz.PROFILE_CHIP.get(model) or ("bq40z50" if model == profiles.DEFAULT else None)
+        kind = self._kind()
+        parts = []
+        if model == profiles.MAKITA:
+            parts.append("Makita LXT: OBI read and documented clear-errors workflow")
+        elif chip in core.SVC:
+            parts.append("Documented service: %s (%s)" % (core.SVC[chip]["name"], core.SVC[chip]["doc"].split(":")[0]))
+        elif model in profiles.SPECIAL:
+            parts.append("Reference / dedicated workflow only: no write service for this profile")
+        else:
+            parts.append("No documented write service for this controller: diagnostics are read-only")
+        parts.append("Adapter: " + cc.capabilities(model, kind))
+        return " · ".join(parts)
 
     # ---- Firmware Studio landing page ----
     def _firmware_studio(self, nb):
@@ -351,7 +418,8 @@ class SectionsUI:
             kit.label(body, "No folder matches '%s'." % q, 10, color=P["muted"]).pack(anchor="w")
 
     def fw_check_updates(self):
-        self.go(self.fw_library)
+        self.go(self.updates_page)
+        self.upd_check()
 
     def fw_import(self):
         self.go(self.fw_library)
@@ -361,7 +429,8 @@ class SectionsUI:
             pass
 
     def fw_download(self):
-        self.go(self.fw_library)
+        self.go(self.updates_page)
+        self.upd_download()
 
     # ---- Preferences ----
     def _tab_preferences(self, nb):
@@ -409,3 +478,148 @@ class SectionsUI:
         page = getattr(self, "help_page", None)
         if page is not None:
             self.go(page)
+
+
+class LibraryUpdatesMixin:
+    """Firmware › Library updates page: check, preview, install, rollback, export and import of the catalogue."""
+
+    def _tab_library_updates(self, nb):
+        import fw_updates as fu
+        self.fw_updates = getattr(self, "fw_updates", None) or fu.Updates()
+        page = self.updates_page = ttk.Frame(nb)
+        nb.add(page, text="Library updates")
+        card = kit.Card(page, pad=14)
+        card.pack(fill="x")
+        head = kit.frame(card.body)
+        head.pack(fill="x")
+        kit.icon(head, "refresh", 16, P["blue"]).pack(side="left")
+        kit.label(head, "Firmware library updates", 12, "bold").pack(side="left", padx=8)
+        self.upd_badge = kit.Badge(head, "Not checked", "gray")
+        self.upd_badge.pack(side="right")
+        self.upd_info = kit.label(card.body, "", 10, color=P["text2"], anchor="w", justify="left", wraplength=900)
+        self.upd_info.pack(fill="x", pady=(6, 6))
+        row = kit.frame(card.body)
+        row.pack(fill="x")
+        ttk.Button(row, text="Check for library updates", style="Blue.TButton", command=self.upd_check).pack(side="left")
+        self.upd_install_btn = ttk.Button(row, text="Install update", style="Green.TButton", state="disabled",
+                                          command=self.upd_install)
+        self.upd_install_btn.pack(side="left", padx=6)
+        ttk.Button(row, text="Roll back", command=self.upd_rollback).pack(side="left")
+        ttk.Button(row, text="Download files", command=self.upd_download).pack(side="left", padx=6)
+        ttk.Button(row, text="Export library", command=self.upd_export).pack(side="right")
+        ttk.Button(row, text="Import bundle", command=self.upd_import).pack(side="right", padx=6)
+        self.upd_text = tk.Text(page, height=16, wrap="word", padx=10, pady=8)
+        self.upd_text.pack(fill="both", expand=True, pady=(10, 0))
+        self.upd_pending = None
+        self.upd_refresh()
+        return page
+
+    def upd_say(self, text):
+        self.upd_text.configure(state="normal")
+        self.upd_text.delete("1.0", "end")
+        self.upd_text.insert("end", text)
+        self.upd_text.configure(state="disabled")
+
+    def upd_refresh(self):
+        u = self.fw_updates
+        st = u.state()
+        hist = st.get("history", [])
+        self.upd_info.configure(text="Active catalogue: %s · %d source records (%d bundled with the app, never removed). "
+                                     "Private imports and original backups are separate and never published or "
+                                     "overwritten. Nothing is ever flashed from here." %
+                                     (u.version(), len(u.catalog()), len(u.bundled)))
+        lines = ["Installed versions:"] + ["  %s  %s  %s (%s)" % (h["version"], h["installed"], h["trust"], h["detail"])
+                                            for h in hist] if hist else ["No catalogue update installed yet."]
+        self.upd_say("\n".join(lines))
+
+    def upd_check(self):
+        import fw_updates as fu
+        try:
+            blob = fu.fetch()
+            manifest = fu.parse(blob)
+            trust, why = fu.verify_signature(manifest)
+        except fu.UpdateError as exc:
+            self.upd_badge.set("Check failed", "orange")
+            return self.upd_say(str(exc))
+        pv = self.fw_updates.preview(manifest)
+        self.upd_pending = (blob, trust, why)
+        new = bool(pv["added"] or pv["changed"]) and not pv["same_version"]
+        self.upd_badge.set("Update %s" % pv["version"] if new else "Up to date", "blue" if new else "green")
+        self.upd_install_btn.configure(state="normal" if new else "disabled")
+        lines = ["Library %s from %s" % (pv["version"], fu.DEFAULT_URL),
+                 "Signature: %s (%s)" % (trust, why), "",
+                 "New source records: %d" % len(pv["added"])] + ["  + %s %s" % (r.get("chip"), r.get("model", "")) for r in pv["added"]]
+        lines += ["Revised records: %d" % len(pv["changed"])] + ["  ~ %s %s" % (r.get("chip"), r.get("model", "")) for r in pv["changed"]]
+        lines += ["Kept unchanged: %d" % len(pv["kept"])]
+        self.upd_say("\n".join(lines))
+
+    def upd_install(self):
+        import fw_updates as fu
+        if not self.upd_pending:
+            return
+        blob, trust, why = self.upd_pending
+        if trust != "signed" and not messagebox.askyesno("Library update", "This manifest is unsigned (%s).\nEach "
+                                                         "file still has its pinned SHA-256. Install it?" % why, default="no"):
+            return
+        try:
+            manifest, trust, why = self.fw_updates.install(blob, allow_unsigned=True)
+        except fu.UpdateError as exc:
+            return messagebox.showerror("Library update", str(exc))
+        self._merge_catalog()
+        self.upd_badge.set("Installed " + manifest["library"], "green")
+        self.upd_install_btn.configure(state="disabled")
+        self.upd_refresh()
+
+    def upd_rollback(self):
+        import fw_updates as fu
+        try:
+            prev = self.fw_updates.rollback()
+        except fu.UpdateError as exc:
+            return messagebox.showinfo("Library update", str(exc))
+        messagebox.showinfo("Library update", "Active catalogue: " + (prev or "bundled with the app") +
+                            "\nRecords added by the newer version stay hidden until you install it again.")
+        self.upd_refresh()
+
+    def upd_download(self):
+        import fw_updates as fu
+        rows = [r for r in self.fw_updates.catalog() if r.get("download_url")]
+        if not messagebox.askyesno("Library files", "Download %d public files with pinned hashes into the local "
+                                   "cache? Nothing is flashed." % len(rows)):
+            return
+        try:
+            done = self.fw_updates.download_assets(rows)
+        except (fu.UpdateError, ValueError, OSError) as exc:
+            return messagebox.showerror("Library files", "Stopped: %s\nFiles already verified stay in the cache." % exc)
+        messagebox.showinfo("Library files", "%d files verified in %s" % (len(done), self.fw_updates.folder / "files"))
+
+    def upd_export(self):
+        from tkinter import filedialog
+        path = filedialog.asksaveasfilename(defaultextension=".zip", initialfile="bms-firmware-library.zip")
+        if path:
+            self.fw_updates.export(path)
+            messagebox.showinfo("Library", "Exported the active catalogue and cached files to\n" + path)
+
+    def upd_import(self):
+        import fw_updates as fu
+        from tkinter import filedialog
+        path = filedialog.askopenfilename(filetypes=[("Library bundle", "*.zip")])
+        if not path:
+            return
+        try:
+            self.fw_updates.import_bundle(path, allow_unsigned=messagebox.askyesno(
+                "Library", "Import an unsigned bundle if it has no trusted signature? Hashes are still checked.",
+                default="no"))
+        except (fu.UpdateError, OSError, ValueError) as exc:
+            return messagebox.showerror("Library", str(exc))
+        self._merge_catalog()
+        self.upd_refresh()
+
+    def _merge_catalog(self):
+        """Make installed update rows visible to the Firmware library page (bundled rows stay as they are)."""
+        import fw_updates as fu
+        have = {fu.row_key(r) for r in fwlib.CATALOG}
+        for r in self.fw_updates.catalog():
+            if fu.row_key(r) not in have and r.get("origin", "").startswith("update"):
+                fwlib.CATALOG.append({k: v for k, v in r.items() if k != "origin"})
+        if hasattr(self, "fw_folder_box"):
+            self._fw_folders()

@@ -20,6 +20,17 @@ CONF_VERIFIED, CONF_LIKELY, CONF_HINT, CONF_NONE = "verified", "likely", "hint",
 CONF_RANK = {CONF_VERIFIED: 3, CONF_LIKELY: 2, CONF_HINT: 1, CONF_NONE: 0}
 
 
+def load_reported(path=ID_FILE):
+    """Publicly reported IDs (not maker documentation): candidates only, never an automatic profile."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return {f: {k.lower(): v for k, v in rows.items() if isinstance(v, dict) and v.get("model")}
+            for f, rows in (data.get("reported") or {}).items()}
+
+
 def load_id_map(path=ID_FILE):
     """Documented raw-ID mappings: {"ti_device_type": {"0x4500": {"model": ..., "profile": ..., "source": ...}}}.
     Rows without a source are ignored, so an unverified guess cannot select a profile."""
@@ -39,11 +50,12 @@ def _good(rows):
 
 
 def identify(rows=None, ti_ids=None, adapter_name="", address=0x0B, selected_profile=None, id_map=None,
-             chip_db_hint=None):
+             chip_db_hint=None, reported=None):
     """Combine evidence into one identification record (a dict, safe to export as JSON)."""
     good = _good(rows)
     text = lambda n: str(good.get(n, {}).get("value") or "").strip()  # noqa: E731
     id_map = load_id_map() if id_map is None else id_map
+    reported = load_reported() if reported is None else reported
     device, maker, chem = text("DeviceName"), text("ManufacturerName"), text("DeviceChemistry")
     spec = good.get("SpecificationInfo", {}).get("raw")
     evidence, candidates = [], []
@@ -78,8 +90,14 @@ def identify(rows=None, ti_ids=None, adapter_name="", address=0x0B, selected_pro
             evidence.append("documented mapping: " + hit["source"])
         else:
             rec["chip_manufacturer"] = "Texas Instruments (answered TI subcommand)"
-            rec["confidence"] = CONF_HINT
-            evidence.append("raw DeviceType not in the verified mapping table")
+            seen = reported.get("ti_device_type", {}).get(raw.lower())
+            if seen:
+                rec["confidence"] = CONF_LIKELY
+                candidates.append(seen["model"])
+                evidence.append("reported, not documented: " + seen.get("source", ""))
+            else:
+                rec["confidence"] = CONF_HINT
+                evidence.append("raw DeviceType not in the verified mapping table")
     # 2) DeviceName patterns and local chip database: hints only
     if device:
         name = profiles.suggest(device)
@@ -90,7 +108,7 @@ def identify(rows=None, ti_ids=None, adapter_name="", address=0x0B, selected_pro
             evidence.append("local chip database row for '%s' (user data)" % device)
         if candidates and CONF_RANK[rec["confidence"]] < CONF_RANK[CONF_HINT]:
             rec["confidence"] = CONF_HINT
-    if rec["model"] == "Unknown" and len(candidates) == 1 and rec["confidence"] == CONF_HINT:
+    if rec["model"] == "Unknown" and len(candidates) == 1 and rec["confidence"] in (CONF_HINT, CONF_LIKELY):
         rec["model"] = candidates[0] + " (candidate)"
     if selected_profile and selected_profile not in (profiles.DEFAULT,):
         evidence.append("manual selection: " + selected_profile)

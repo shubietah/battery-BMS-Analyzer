@@ -34,7 +34,7 @@ from home_ui import HomeUI
 from service_wizard import ServiceWizard
 from diagnose_ui import DiagnoseUI
 from dashboard_ui import DashboardUI
-from sections_ui import SectionsUI
+from sections_ui import SectionsUI, LibraryUpdatesMixin
 from pack_state import PackState
 import theme
 import ui_kit as kit
@@ -64,7 +64,7 @@ APP = "battery-BMS-Analyzer v" + VERSION_FILE.read_text(encoding="ascii").strip(
 EV_WORKSHOP = os.environ.get("BMS_EV_WORKSHOP", "1") == "1"
 
 
-class App(SectionsUI, DashboardUI, ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
+class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, ServiceWizard, DiagnoseUI, PackView, ProfileUI, EEPROMUI, Workbench):
     SAVE_INI = "keys.ini (editable text file)"
     SAVE_STORE = "encrypted key store"
 
@@ -185,11 +185,15 @@ class App(SectionsUI, DashboardUI, ConnectionUI, HomeUI, ServiceWizard, Diagnose
         self._tab_scpi(charge)
         self._tab_calibrate(ctl)
         self._tab_script(advanced)
+        import fw_updates
+        self.fw_updates = fw_updates.Updates()
+        self._merge_catalog()
         self._firmware_studio(files)
         from protocol_ui import Studio
         self.studio = Studio(files, self)
         from library_ui import LibraryPage
         self.fw_library = LibraryPage(files)
+        self._tab_library_updates(files)
         self._tab_recover(advanced)
         self._tab_eeprom(advanced)
         self._tab_measure(test)
@@ -215,7 +219,7 @@ class App(SectionsUI, DashboardUI, ConnectionUI, HomeUI, ServiceWizard, Diagnose
                              (connect, ("Connection setup", "Adapter & wiring", "Connectors & pinouts")),
                              (info, ("Diagnosis", "Cells", "Registers", "BMS profiles", pack_links_title)),
                              (ctl, ("Cell replacement", "Lock & security", "Reset & recovery", "Calibrate", "Advanced")),
-                             (files, ("Firmware Studio", "Firmware library", "Protocol Studio", "Hardware firmware")),
+                             (files, ("Firmware Studio", "Firmware library", "Library updates", "Protocol Studio", "Hardware firmware")),
                              (test, ("Charge / discharge", "Bench", "Pack bench tools")),
                              (ref, ("Chips",)),
                              (settings, ("Preferences", "Help & about"))):
@@ -273,6 +277,7 @@ class App(SectionsUI, DashboardUI, ConnectionUI, HomeUI, ServiceWizard, Diagnose
     def _combo(self, group, title):
         """One menu entry holding several pages as small tabs; returns the inner notebook the builders add to."""
         page = ttk.Frame(group, padding=(0, 4, 0, 0))
+        page.combo = True
         group.add(page, text=title)
         inner = ttk.Notebook(page)
         inner.pack(fill="both", expand=True)
@@ -2088,6 +2093,15 @@ class App(SectionsUI, DashboardUI, ConnectionUI, HomeUI, ServiceWizard, Diagnose
                               dyson.SERVICE_NOTES, self.fw_man)
         self.help_page = WorkshopHelp(nb, self, topics)
         nb.add(self.help_page, text="Workshop guide")
+        # Illustrated help: PCB photographs, annotated pinouts and wiring diagrams sit one click away.
+        pics = ttk.Frame(self.help_page)
+        pics.pack(fill="x", pady=(0, 6), before=self.help_page.winfo_children()[0])
+        ttk.Button(pics, text="Pictures, pinouts & chip guide", style="Accent.TButton",
+                   command=self.chip_guide).pack(side="left")
+        ttk.Button(pics, text="Wiring diagrams", command=lambda: self.go(self.wire_page)).pack(side="left", padx=6)
+        ttk.Button(pics, text="Pinout finder",
+                   command=lambda: __import__("pinout_finder_ui").open_finder(self)).pack(side="left")
+        ttk.Button(pics, text="Laptop connectors", command=lambda: self.go(self.laptop_page)).pack(side="left", padx=6)
         self.root.bind("<F1>", lambda _event: self.go(self.help_page))
 
 

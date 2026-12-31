@@ -276,6 +276,13 @@ class DashboardUI:
         rec = cid.identify(rows, ti_ids=ti, adapter_name=self._kind() if hasattr(self, "_adapter_cb") else "",
                            selected_profile=self.profile.get(), chip_db_hint=ident.get("chip") or None)
         self.identification = rec
+        # A profile is chosen automatically only for a verified (documented) raw-ID match, once per pack.
+        if (rec.get("auto_select") and rec.get("profile") and rec["profile"] != self.profile.get()
+                and getattr(self, "_auto_profile_for", None) != rec.get("device_type")
+                and not self.controller_busy()):
+            self._auto_profile_for = rec.get("device_type")
+            self.profile.set(rec["profile"])
+            rec["evidence"].append("profile selected automatically: " + rec["profile"])
         tone = {"verified": "green", "likely": "blue", "hint": "orange"}.get(rec["confidence"], "gray")
         self.dash_conf.set({"verified": "Verified ID", "hint": "Hint only", "likely": "Likely"}.get(rec["confidence"],
                            "Not read" if not rows else "Unknown"), tone)

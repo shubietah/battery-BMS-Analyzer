@@ -167,6 +167,8 @@ class Flow(unittest.TestCase):
         self.assertEqual(str(app.wz_next["state"]), "normal")
         self.assertIn("NOT read through the app's adapters", " ".join(wz.DYSON_HOWTO))
         self.assertIsNone(app.adapter)                                 # no adapter needed for Dyson
+        app.wz_forward()                                               # original data: PICkit file kept
+        self.assertEqual(str(app.wz_next["state"]), "normal")
         app.wz_forward()                                               # pre-checks
         self.assertEqual(str(app.wz_next["state"]), "disabled")
         cells, serial = self.entries(app.wz_body)[:2]
@@ -184,7 +186,7 @@ class Flow(unittest.TestCase):
             self.entries(app.wz_body)[0].insert(0, "SN42")
             self.entries(app.wz_body)[0].event_generate("<KeyRelease>")
             app._wz_start()
-            self.wait(lambda: app.wz_at == 5)
+            self.wait(lambda: app.wz_at == 6)
             files = app.wz["report"]["files"]
             self.assertFalse(app.wz["report"]["done"])
             self.assertEqual(dy.load_eeprom(files[1]), dy.patch(stock()))

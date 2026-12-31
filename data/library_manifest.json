@@ -1,0 +1,217 @@
+{
+ "catalog": [
+  {
+   "chip": "VESC BMS",
+   "download_url": "https://raw.githubusercontent.com/vedderb/vesc_bms_fw/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/12s7p/vesc_default.bin",
+   "file": "VESC_12s7p.bin",
+   "kind": "Community image",
+   "model": "VESC 12s7p",
+   "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility.",
+   "sha256": "6443cde866b8f198dca73c67e7ed41ddcecb3671d656d4dd9dc7f1268c225200",
+   "size": 84560,
+   "url": "https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/12s7p/vesc_default.bin",
+   "version": "591d57dadb"
+  },
+  {
+   "chip": "VESC BMS",
+   "download_url": "https://raw.githubusercontent.com/vedderb/vesc_bms_fw/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light/vesc_default.bin",
+   "file": "VESC_18s_light.bin",
+   "kind": "Community image",
+   "model": "VESC 18s_light",
+   "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility.",
+   "sha256": "15b6f11ebf31b99b334670330e3d46384bbf20e5f032130e5a6c07e2e650ee88",
+   "size": 83856,
+   "url": "https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light/vesc_default.bin",
+   "version": "591d57dadb"
+  },
+  {
+   "chip": "VESC BMS",
+   "download_url": "https://raw.githubusercontent.com/vedderb/vesc_bms_fw/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_lmp/vesc_default.bin",
+   "file": "VESC_18s_light_lmp.bin",
+   "kind": "Community image",
+   "model": "VESC 18s_light_lmp",
+   "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility.",
+   "sha256": "25c74151b9ad3292f4dd3db38b42fb8aa2047670c7ad839f0072444471039b3f",
+   "size": 83888,
+   "url": "https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_lmp/vesc_default.bin",
+   "version": "591d57dadb"
+  },
+  {
+   "chip": "VESC BMS",
+   "download_url": "https://raw.githubusercontent.com/vedderb/vesc_bms_fw/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_mk2/vesc_default.bin",
+   "file": "VESC_18s_light_mk2.bin",
+   "kind": "Community image",
+   "model": "VESC 18s_light_mk2",
+   "note": "Exact build target only. Included in the separate starter archive, GPLv3. No OEM laptop compatibility.",
+   "sha256": "cc64aa0546d0f2980f8aee82c42d3aa62b7c4c53073149fc8941bef2f9864ded",
+   "size": 83888,
+   "url": "https://github.com/vedderb/vesc_bms_fw/blob/591d57dadb14d4392d4cf859a5187264a8aafed8/build_all/18s_light_mk2/vesc_default.bin",
+   "version": "591d57dadb"
+  },
+  {
+   "chip": "Confirm board",
+   "download_url": "https://github.com/davidmpye/V10_Dyson_BMS/releases/download/v1.2/V10_BMS_1.2.bin",
+   "file": "V10_BMS_1.2.bin",
+   "kind": "Community image",
+   "model": "Dyson V10",
+   "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations.",
+   "sha256": "",
+   "size": 29816,
+   "url": "https://github.com/davidmpye/V10_Dyson_BMS/releases/tag/v1.2",
+   "version": "v1.2"
+  },
+  {
+   "chip": "ATSAMD20E15 family",
+   "download_url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/download/v1.0.1/Dyson_V12_BMS_v1.0.1_toggle.hex",
+   "file": "Dyson_V12_BMS_v1.0.1_toggle.hex",
+   "kind": "Community image",
+   "model": "Dyson V12 toggle",
+   "note": "GPL-3.0-or-later experimental toggle-trigger replacement. Exact ATSAMD20E15, BQ7693003 at 0x08 and 7S only; not V10, LPC804, motor controllers or V11/V15 momentary mode. Publisher SHA-256 matches the reviewed file; hardware validation pending.",
+   "sha256": "2ea67b301f478ac2d260a309f4eb235919183b2fa7b7e8805882cfb67d487bdb",
+   "size": 75748,
+   "url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1",
+   "version": "v1.0.1"
+  },
+  {
+   "chip": "ATSAMD20E15 family",
+   "download_url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/download/v1.0.1/samd20_firmware.hex",
+   "file": "samd20_firmware.hex",
+   "kind": "Community image",
+   "model": "Dyson V11 / V15",
+   "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations.",
+   "sha256": "63e86e4c013630e2edbdb671718e7aa4136323c17c94a89ba1c8ed536882f270",
+   "size": 75978,
+   "url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.1",
+   "version": "v1.0.1"
+  },
+  {
+   "chip": "ATSAMD20E15 family",
+   "download_url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/download/v1.0.0/samd20_firmware.hex",
+   "file": "samd20_firmware.hex",
+   "kind": "Community image",
+   "model": "Dyson V11 / V15",
+   "note": "Experimental replacement, not stock recovery. Check MCU, AFE, board revision and project limitations.",
+   "sha256": "75b00dbce760fa6c7fc42f2fb48ed939ad8d85f50dccabfa1591d336796dbaf2",
+   "size": 75978,
+   "url": "https://github.com/vladislav1983/V11_Dyson_BMS/releases/tag/v1.0.0",
+   "version": "v1.0.0"
+  },
+  {
+   "chip": "PIC16LF1847",
+   "download_url": "https://github.com/tinfever/FW-Dyson-BMS/releases/download/release-v1/FW-Dyson-BMS_V1.hex",
+   "file": "FW-Dyson-BMS_V1.hex",
+   "kind": "Community image",
+   "model": "Dyson V6 / V7 / V8",
+   "note": "Experimental open replacement (FU-Dyson-BMS, GPL-3 with hardware addendum), not stock recovery. Check PCB revision against the project list.",
+   "sha256": "8560a5b12688e93dd49b1258ed334ddf118c97d83010b03212f6d735b33280e3",
+   "size": 41436,
+   "url": "https://github.com/tinfever/FW-Dyson-BMS/releases/tag/release-v1",
+   "version": "release-v1"
+  },
+  {
+   "chip": "BQ40Z50",
+   "kind": "TI firmware",
+   "model": "BQ40Z50-DEVICE-FW",
+   "note": "Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history.",
+   "url": "https://www.ti.com/tool/download/BQ40Z50-DEVICE-FW",
+   "version": "R5-V5.05"
+  },
+  {
+   "chip": "BQ78350-R1",
+   "kind": "TI firmware",
+   "model": "SLUC594",
+   "note": "Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history.",
+   "url": "https://www.ti.com/tool/download/SLUC594",
+   "version": "01.00.00.0A"
+  },
+  {
+   "chip": "BQ78350",
+   "kind": "TI firmware",
+   "model": "BQ78350-DEVICE-FW",
+   "note": "Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history.",
+   "url": "https://www.ti.com/tool/download/BQ78350-DEVICE-FW",
+   "version": "R3-V3.00"
+  },
+  {
+   "chip": "BQ78Z100",
+   "kind": "TI firmware",
+   "model": "SLUC601",
+   "note": "Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history.",
+   "url": "https://www.ti.com/tool/download/SLUC601",
+   "version": "0.05"
+  },
+  {
+   "chip": "BQ78Z100",
+   "kind": "TI firmware",
+   "model": "BQ28Z610-DEVICE-FW",
+   "note": "TI lists this R1B package for BQ78Z100 hardware. Incompatible with original BQ28Z610. TI approval may be required. Follow the source for release history.",
+   "url": "https://www.ti.com/tool/download/BQ28Z610-DEVICE-FW",
+   "version": "R1B"
+  },
+  {
+   "chip": "BQ34Z100",
+   "kind": "TI firmware",
+   "model": "BQ34Z100-DEVICE-FW",
+   "note": "Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history.",
+   "url": "https://www.ti.com/tool/download/BQ34Z100-DEVICE-FW",
+   "version": "2.02.31"
+  },
+  {
+   "chip": "BQ27Z746",
+   "kind": "TI firmware",
+   "model": "BQ27Z746-DEVICE-FW",
+   "note": "Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history.",
+   "url": "https://www.ti.com/tool/download/BQ27Z746-DEVICE-FW",
+   "version": "R1-V1.05"
+  },
+  {
+   "chip": "BQ28Z620",
+   "kind": "TI firmware",
+   "model": "BQ28Z620-DEVICE-FW",
+   "note": "Confirm exact hardware and data flash compatibility. TI approval may be required. Follow the source for release history.",
+   "url": "https://www.ti.com/tool/download/BQ28Z620-DEVICE-FW",
+   "version": "R1-V1.01"
+  },
+  {
+   "chip": "BQ28Z610-R1",
+   "kind": "TI firmware",
+   "model": "BQ28Z610-DEVICE-FW R1",
+   "note": "TI package SLUC653 (June 2023) for BQ28Z610-R1 and newer hardware. TI states it is not compatible with original bq28z610 hardware. Export approval required.",
+   "url": "https://www.ti.com/tool/download/BQ28Z610-DEVICE-FW/R1",
+   "version": "R1"
+  },
+  {
+   "chip": "Check FRU",
+   "frus": [
+    "5B10W51829",
+    "SB10W51928",
+    "5B10W51830",
+    "SB10W51929",
+    "5B10W13961",
+    "SB10T83204",
+    "5B10W13974",
+    "SB10T83217",
+    "5B10W13884",
+    "SB10T83127",
+    "5B10W13964",
+    "SB10T83207"
+   ],
+   "kind": "OEM utility",
+   "model": "Lenovo ThinkPad DS550872",
+   "note": "Selected ThinkPads only. Match machine type and battery FRU against the vendor list. Updater, not a raw image.",
+   "url": "https://support.lenovo.com/us/en/downloads/ds550872",
+   "version": "Windows 10/11"
+  },
+  {
+   "chip": "Check FRU",
+   "kind": "OEM utility",
+   "model": "Lenovo ThinkPad DS001322",
+   "note": "Selected ThinkPads only. Match machine type and battery FRU against the vendor list. Updater, not a raw image.",
+   "url": "https://support.lenovo.com/us/en/downloads/ds001322",
+   "version": "Legacy Windows"
+  }
+ ],
+ "library": "2026.12.31",
+ "note": "Public source records only. Private firmware is never listed or published.",
+ "schema": 1
+}

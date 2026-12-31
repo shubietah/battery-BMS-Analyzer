@@ -1,0 +1,12 @@
+{
+ "note": "Raw controller ID -> model. 'mappings' rows need a documented source and may select a profile automatically. 'reported' rows come from public reports that are not the maker's documentation: they are shown as a likely candidate only and never select a profile. Add verified rows with their source; never add guesses.",
+ "mappings": {
+  "ti_device_type": {}
+ },
+ "reported": {
+  "ti_device_type": {
+   "0x4500": {"model": "BQ40Z50 family", "profile": "BQ40Z50 family (R4 diagnostics)",
+              "source": "TI E2E forum thread 441952 (DeviceType read 01 00 00 45, answer 4500); not TI documentation"}
+  }
+ }
+}

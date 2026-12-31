@@ -239,6 +239,18 @@ class SideNav:
                 parent.select(w)
             w = parent
 
+    def current_page(self):
+        """The innermost page on screen: the section page, or the selected tab of a combined page."""
+        page = self.shown
+        while page is not None:
+            if not getattr(page, "combo", False):
+                return page
+            inner = [c for c in page.winfo_children() if isinstance(c, ttk.Notebook)]
+            if not inner or not inner[0].select():
+                return page
+            page = inner[0].nametowidget(inner[0].select())
+        return page
+
     # --- the old main-notebook calls ---
     def select(self, target=None):
         if target is None:
