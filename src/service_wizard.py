@@ -272,7 +272,7 @@ class ServiceWizard:
                         command=lambda: self._wz_df_backup(out))
         df.pack(side="left", padx=6)
         if not df_ok:
-            self._wz_line(box, "Data-flash backup needs a CP2112 (or the simulator) and an unsealed TI gauge; it is "
+            self._wz_line(box, "Data-flash backup needs a CP2112 and an unsealed TI gauge; it is "
                                "also in Reset & recovery → Service tools.", SLATE)
         for line in self.wz.get("original_lines", []):
             self._wz_line(out, line, GOOD)

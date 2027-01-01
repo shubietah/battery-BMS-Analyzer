@@ -3,9 +3,9 @@
 
 A local Windows/desktop tool for servicing battery packs you own or are authorised to service, modelled on
 the layout of tools like NLBA but with NO scraped key database. It reuses the Firmware Studio command logic
-(bms_core / bms_service) and adapter drivers. Run with no hardware using the built-in simulated pack.
+(bms_core / bms_service) and adapter drivers.
 
-    python3 bms_app.py            # opens on the simulated pack
+    python3 bms_app.py
 
 Safety rules (enforced in bms_core / bms_service): writes only to ManufacturerAccess (SMBus 0x00); documented
 command values only; the key store starts empty and is the user's own; charge/discharge is monitor+log only.
@@ -74,7 +74,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         self.last_report = None
         self.pack_identity = {}
         self.adapter = None
-        self.adapter_kind = tk.StringVar(value="sim")
+        self.adapter_kind = tk.StringVar(value="sim" if os.environ.get("FWSTUDIO_BMS_FAKE") else "cp2112")
         self.chip = tk.StringVar(value="bq40z50")
         self.accepted = tk.BooleanVar(value=False)
         self.autosave = tk.BooleanVar(value=False)
@@ -196,6 +196,8 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         self.studio = Studio(files, self)
         from library_ui import LibraryPage
         self.fw_library = LibraryPage(files)
+        from contrib_ui import Contributions
+        self.contrib = self.fw_library.contrib = Contributions(self)
         self._tab_library_updates(files)
         self._tab_recover(advanced)
         self._tab_eeprom(advanced)
@@ -206,6 +208,8 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         self._tab_chips(ref)
         self._tab_drivers(adapter)
         self._laptop_tab(plugs)
+        from cp2112_recovery_ui import Cp2112RecoveryPage
+        self.adapter_recovery = Cp2112RecoveryPage(connect, self)
         self._tab_preferences(settings)
         self._tab_help(notes)
         self._tab_about(notes)
@@ -219,7 +223,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
                 inner.insert(pos, page)
             inner.select(order[0])
         for group, order in ((home, ("Battery overview", "Summary", "Home")),
-                             (connect, ("Connection setup", "Adapter & wiring", "Connectors & pinouts")),
+                             (connect, ("Connection setup", "Adapter & wiring", "Connectors & pinouts", "Adapter recovery")),
                              (info, ("Diagnosis", "Cells", "Registers", "BMS profiles", pack_links_title)),
                              (ctl, ("Cell replacement", "Lock & security", "Reset & recovery", "Calibrate", "Advanced")),
                              (files, ("Firmware Studio", "Firmware library", "Library updates", "Protocol Studio", "Hardware firmware")),
@@ -390,7 +394,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
             messagebox.showinfo(APP,"Stop the battery reader before starting another operation.")
             return False
         if not self.adapter:
-            messagebox.showwarning(APP, "Connect an adapter first. To practise without hardware, turn on the simulated pack in Settings › Preferences.")
+            messagebox.showwarning(APP, "Connect a physical adapter first.")
             return False
         return True
 
@@ -2108,7 +2112,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         self.root.bind("<F1>", lambda _event: self.go(self.help_page))
 
 
-SELFTEST_PAGES = 27   # menu pages in 1.8.1 (1.8.0 had 25; see docs/PARITY-1.8.1.md)
+SELFTEST_PAGES = 28   # menu pages in 1.9.0: 1.8.1's 27 plus Connection > Adapter recovery
 
 
 def main():
@@ -2140,6 +2144,16 @@ def main():
             app.render_wire()
             if not app.canvas_wire.find_all():
                 raise RuntimeError("Missing wiring diagram")
+        # 1.9: contribution policy, Ed25519 verifier and CP2112 recovery rules are bundled and behave.
+        import fw_contrib, ed25519_verify, cp2112_recovery
+        if not fw_contrib.load_policy()["grants"] or not fw_contrib.migrate_candidates():
+            raise RuntimeError("Missing firmware contribution policy or bundled open firmware")
+        if not ed25519_verify._pure_verify(bytes.fromhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"), b"",
+                bytes.fromhex("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b")):
+            raise RuntimeError("Ed25519 verifier failed")
+        if fw_contrib.assess(b"\x00" * 64, {"library_kind": "Data flash / EEPROM"})["eligible"] or \
+                not cp2112_recovery.NEVER_SEND.issuperset({0x20, 0x21, 0x22, 0x23, 0x24}):
+            raise RuntimeError("Sharing or recovery safety rules missing")
         root.withdraw()
         root.update()
         if not pinout.load_pinouts() or not app.fw_man:
@@ -2188,7 +2202,7 @@ def main():
         app.do_read()
         if app.fields["Voltage"].cget("text") != "15.950 V" or app.adapter.writes:
             raise RuntimeError("SBS dashboard failed")
-        if app.main_nb.tabs() != ("Overview", "Connection", "Diagnostics", "Battery service", "Firmware", "Bench testing", "Database", "Settings") or len(app.nav.order) != SELFTEST_PAGES or not {app.studio, app.fw_library, app.pack_links, app.pack_bench}.issubset({page for _,page in app.nav.order}) or not str(app.svc_tools).startswith(str(app.recovery_page)):
+        if app.main_nb.tabs() != ("Overview", "Connection", "Diagnostics", "Battery service", "Firmware", "Bench testing", "Database", "Settings") or len(app.nav.order) != SELFTEST_PAGES or not {app.studio, app.fw_library, app.pack_links, app.pack_bench, app.adapter_recovery}.issubset({page for _,page in app.nav.order}) or not str(app.svc_tools).startswith(str(app.recovery_page)):
             raise RuntimeError("Unexpected navigation")
         for group, page in list(app.nav.order):
             group.select(page)

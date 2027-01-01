@@ -96,7 +96,7 @@ class ServiceTools(ttk.Frame):
     def _adapter(self):
         a = getattr(self.app, "adapter", None)
         if a is None:
-            raise ValueError("Connect the adapter (top bar) first. To practise without hardware, turn on the simulated pack in Settings › Preferences.")
+            raise ValueError("Connect the adapter (top bar) first.")
         return a
 
     def run(self, action):
@@ -127,7 +127,7 @@ class ServiceTools(ttk.Frame):
         def go():
             pack, adapter, chip = self._pack(), self._adapter(), self.chip.get()
             if not st.can_backup(adapter):
-                raise st.Refused("This adapter cannot read data flash blocks. Use a CP2112 or the simulator.")
+                raise st.Refused("This adapter cannot read data flash blocks. Use a CP2112.")
             self.busy = True
             self.progress.configure(text="Reading data flash twice…")
             result = {}

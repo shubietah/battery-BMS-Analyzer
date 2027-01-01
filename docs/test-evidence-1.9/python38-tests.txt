@@ -1,0 +1,8 @@
+tests/test_cp2112_recovery.py | Ran 22 tests in 0.014s OK (skipped=1) 
+tests/test_fw_contrib.py | Ran 28 tests in 0.299s OK (skipped=1) 
+tests/test_firmware_detection.py | Ran 6 tests in 0.001s OK 
+tests/test_laptop_extraction_19.py | Ran 4 tests in 0.016s OK 
+tests/test_web_library.py | Ran 7 tests in 0.017s OK 
+tests/test_firmware_library.py | Ran 10 tests in 0.051s OK 
+tests/test_win7.py | Ran 7 tests in 0.901s OK 
+tests/test_bms.py | ALL 305 BMS DESKTOP CHECKS PASSED 

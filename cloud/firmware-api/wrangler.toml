@@ -1,0 +1,20 @@
+name = "bms-firmware-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Contributions stay off until the owner has reviewed the security tests and set the secrets:
+#   wrangler secret put CLIENT_TOKEN_SECRET     (random, at least 32 characters)
+#   wrangler secret put CATALOG_SIGNING_JWK     (Ed25519 private key as JWK JSON, see README.md)
+[vars]
+UPLOADS_ENABLED = "false"
+CATALOG_KEY_ID = "catalog-2027-01"   # must equal key_id from tools/make_catalog_key.mjs
+MAX_UPLOAD_BYTES = "4194304"
+
+[[r2_buckets]]
+binding = "FIRMWARE_BUCKET"
+bucket_name = "bms-firmware-library"
+
+[[d1_databases]]
+binding = "FIRMWARE_DB"
+database_name = "bms-firmware-index"
+database_id = "d8362a0c-4feb-41ce-968a-251e899f8a76"

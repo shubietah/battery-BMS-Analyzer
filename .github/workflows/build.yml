@@ -39,6 +39,18 @@ jobs:
           python -I tests/test_pack_links.py
           python -I tests/test_capture_import.py
           python -I tests/test_bench_service_180.py
+          python -I tests/test_cp2112_recovery.py
+          python -I tests/test_cp2112_otp_lock.py
+          python -I tests/test_fw_contrib.py
+          python -I tests/test_firmware_detection.py
+          python -I tests/test_laptop_extraction_19.py
+          python -I tests/test_web_library.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Firmware API tests (local D1 and R2 stand-ins)
+        working-directory: cloud/firmware-api
+        run: node --test test/api.test.mjs
       - run: sudo apt-get update && sudo apt-get install -y gcc-avr avr-libc
       - uses: arduino/setup-arduino-cli@v2
         with:

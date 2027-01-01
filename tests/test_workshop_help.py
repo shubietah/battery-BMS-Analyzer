@@ -3,6 +3,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import os as _os
+_os.environ.setdefault("FWSTUDIO_BMS_FAKE", "1")  # tests use the internal simulated pack; the UI never offers it
 from workshop_help import ALL, GUIDE, WIRING, build_topics, filter_topics
 import bms_profiles as p
 

@@ -1,0 +1,19 @@
+BMS Analyzer 1.9.0 test packages, built 1 Jan 2027 outside GitHub Actions (account locked by a billing issue).
+Source: feature/v1.9-desktop-recovery at ac88f07 (git archive), plus bridge_esp32c3.bin and
+power_esp32c3.bin taken from the 1.8.2 Windows package (firmware sources unchanged since 1.8.2; SHA-256 match the 1.8.2 manifest).
+
+50bfaa3b286507358dca24a00c81f4af4cf4a061aed530cb87d22086a71fc957  battery-BMS-Analyzer.exe
+bf98b7ca7ef4f384aae695f2d91e6ae30fadc4fcdea805c6141e77b3fbaafbbe  battery-BMS-Analyzer-v1.9.0-win7-x86.exe
+7db71f06cd705f0c74364f42290609dbbefc3275b8ba4ea8a9942e3e44adbf4f  battery-BMS-Analyzer-linux-x86_64.tar.gz
+7a39d3dfe40eb42500539c1fc8417498a1481a61c513d034b7b963d4a10612a0  bridge_uno.hex
+2695c317f3950b721395d429aae80ac3b114a837482e7c75831df1205ee91cd0  bridge_esp32c3.bin
+
+Linux x86-64: Docker ubuntu:22.04, Python 3.10.12, PyInstaller 6.22.3. unittest discover (Xvfb) OK, test_bms 304 checks,
+  single-file --self-test passed in an empty folder, highest glibc symbol GLIBC_2.14.
+Windows 10/11 (x86): Docker ubuntu:24.04 + Wine 9.0, Python 3.12.10 x86 (nuget) with Tk 8.6 from the 1.8.2 package,
+  PyInstaller 6.22.3, pywin32, hidapi 0.14.0.post2, Pillow 10.4.0, esptool 4.8.1. Single file --self-test under Wine: rc 0.
+Windows 7 (x86): same container, Python 3.8.10 x86, pinned build/requirements-win7.txt (PyInstaller 5.13.2).
+  Single file --self-test under Wine: rc 0.
+The self-test now also checks the 28 menu pages (incl. Adapter recovery), the bundled contribution policy, the
+Ed25519 verifier and the recovery safety rules.
+Not tested: real Windows 7/10/11 PCs, real adapters (CP2112, EV2400, bridges) and packs.

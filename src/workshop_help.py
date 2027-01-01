@@ -23,11 +23,10 @@ def build_topics(service_chips, connector_help="", service_help="", dyson_notes=
         topics.append(Topic(section, title, body.strip(), target))
 
     add("Getting started", "First battery reading", """
-1. To learn the interface without hardware, turn on the simulated pack in Settings › Preferences. Simulator results are not physical measurements.
-2. Identify the battery model, controller, board revision and communication protocol from the label, PCB markings or service manual. DeviceName and battery manufacturer are hints, not proof.
-3. Choose the controller and adapter supported by that profile. Review Connection → Adapter & wiring and Connectors & pinouts. Confirm levels and connector orientation with the exact pack documentation.
-4. Connect the verified interface; use Overview → Find battery or Read all. Dedicated workflows are shown in Diagnostics → BMS profiles. Do not scan unknown pins or connect pack power to the adapter.
-5. Record voltage, current, temperature, capacity, cycles, SOC, SOH, cell readings and actual communication status. Unknown values stay unknown.
+1. Identify the battery model, controller, board revision and communication protocol from the label, PCB markings or service manual. DeviceName and battery manufacturer are hints, not proof.
+2. Choose the controller and adapter supported by that profile. Review Connection → Adapter & wiring and Connectors & pinouts. Confirm levels and connector orientation with the exact pack documentation.
+3. Connect the verified interface; use Overview → Find battery or Read all. Dedicated workflows are shown in Diagnostics → BMS profiles. Do not scan unknown pins or connect pack power to the adapter.
+4. Record voltage, current, temperature, capacity, cycles, SOC, SOH, cell readings and actual communication status. Unknown values stay unknown.
 6. Inspect flags and save a diagnostic report before any authorized service. Disconnect before moving leads or changing the interface.
 """, "summary_page")
     add("Getting started", "Reading the Overview", """
@@ -90,8 +89,8 @@ Adapter enumeration is not a hardware validation. Check the connection with a kn
          "Use a probe which explicitly supports the exact SWD target and voltage reference. Generic clone firmware cannot be inferred from its enclosure or USB descriptor. Retain its working factory image; do not substitute arbitrary firmware. Consult the matching probe documentation."),
         ("Raspberry Pi Pico / Pico 2 — Debug Probe",
          "RP2040 and RP2350 have different board firmware images. Use the official Raspberry Pi Debug Probe project and the correct board variant. Use Settings → Hardware firmware → SWD programmers for the pinned Pico / Pico 2 Debug Probe downloads and image verification. Confirm target compatibility and use the board-specific documentation before connecting."),
-        ("Simulator, CSV and internal laptop reader",
-         "The simulator needs no hardware. CSV is an offline measurement workflow; it is not proof of live protocol support. The internal laptop battery reader uses OS information; it does not provide direct chip firmware or security access.")
+        ("CSV and internal laptop reader",
+         "CSV is an offline measurement workflow; it is not proof of live protocol support. The internal laptop battery reader uses OS information; it does not provide direct chip firmware or security access.")
     ):
         add("Adapters & drivers", title, body, "profile_frame")
     for name, (device, pack, signals, level, note) in WIRING.items():
@@ -138,7 +137,7 @@ Never suppress protections, falsify history or return a pack to use solely becau
     add("Service & safety", "Existing controller service notes", service_help or "Consult the documented controller profile and OEM manual.", "service_page")
     add("Bench & reports", "Charge, discharge, logging and calibration", """
 Use Bench testing only with a suitable rated, isolated fixture, current limiting and independent protection. Confirm pack chemistry, nominal cell count, manufacturer's limits and temperature monitoring before connecting powered equipment. Do not charge a suspect or damaged pack or override its charge protection.
-The monitor can record battery telemetry; a power supply or electronic load needs the verified adapter, configuration and interlocks. Calibration is not a substitute for protection or cell replacement. Start with a simulator and follow the equipment manual.
+The monitor can record battery telemetry; a power supply or electronic load needs the verified adapter, configuration and interlocks. Calibration is not a substitute for protection or cell replacement. Follow the equipment manual.
 Save before/after reports, raw measurements and the actual configuration. Mark missing fields as unknown. A report is not a safety certification.
 """, "monitor_page")
     return topics

@@ -18,18 +18,19 @@ class LibraryPage(ttk.Frame):
         super().__init__(nb,padding=7)
         nb.add(self,text="Firmware library")
         self.store=None
+        self.contrib=None   # set by the app: global-library contribution controller
         self.target={}
         self.query=tk.StringVar(self)
         self.scope=tk.StringVar(self,value='All')
         self.summary=tk.StringVar(self)
         ttk.Label(self,text='Firmware Library & Recovery',font=('TkDefaultFont',14,'bold')).pack(anchor='w')
-        ttk.Label(self,text='Local archive and recovery review • no firmware is executed or written to hardware.',foreground='#006c67').pack(anchor='w')
+        ttk.Label(self,text='Local archive + global catalogue • no firmware is written to hardware.',foreground='#006c67').pack(anchor='w')
         line=ttk.Frame(self)
         line.pack(fill='x',pady=6)
         ttk.Label(line,text='Search').pack(side='left')
         ttk.Entry(line,textvariable=self.query).pack(side='left',fill='x',expand=True,padx=5)
         ttk.Combobox(line,textvariable=self.scope,state='readonly',width=15,values=('All','Local files','Sources','Original backup','Donor','Community image','OEM package','Controller image','Data flash / EEPROM')).pack(side='left')
-        self.actions(line,[('Visual Help & Pinouts',self.visual_help),('Target…',self.choose_target),('Clear',self.clear)])
+        self.actions(line,[('Global library',self.global_library),('Sharing & uploads',self.sharing),('Visual Help & Pinouts',self.visual_help),('Target…',self.choose_target),('Clear',self.clear)])
         ttk.Label(self,textvariable=self.summary,wraplength=780).pack(anchor='w')
         pane=ttk.Panedwindow(self,orient='vertical')
         pane.pack(fill='both',expand=True,pady=4)
@@ -57,6 +58,15 @@ class LibraryPage(ttk.Frame):
         self.bind('<Map>',lambda e:self.run(self.open_store) if self.store is None else None)
         self.bind('<Destroy>',self.close_db)
         self.refresh()
+
+    def global_library(self):
+        from contrib_ui import CatalogWindow
+        CatalogWindow(self.winfo_toplevel(), self.query.get(), library=self)
+
+    def sharing(self):
+        if self.contrib is None:
+            raise RuntimeError('Firmware sharing is not available in this window.')
+        self.contrib.open_status()
 
     def visual_help(self):
         show_chip_guide(self.winfo_toplevel())

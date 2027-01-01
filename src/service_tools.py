@@ -26,7 +26,7 @@ SPREAD_MAX_MV, CELL_MIN_MV, CELL_MAX_MV, TEMP_RANGE_C, REST_MAX_MA = 50, 3000, 4
 
 # What each function is allowed to do per chip family, shown in the app.
 STATUS = [
-    ("Data-flash backup", "TI bq40z50, bq4050, bq40z80, bq78350-R1, bq40z60 on CP2112 / simulator",
+    ("Data-flash backup", "TI bq40z50, bq4050, bq40z80, bq78350-R1, bq40z60 on CP2112",
      "Implemented; physical validation pending", "TRM: DataFlashAccess 0x4000-0x5FFF via ManufacturerBlockAccess 0x44"),
     ("Data-flash restore", "TI bq40z50 family", "Planned",
      "Needs the block-write procedure from the TI reference manual; not readable in this build environment"),
@@ -54,6 +54,9 @@ class Refused(ValueError):
 
 # ---- backup ----
 
+EXTRACTION_LISTENERS = []   # callbacks(data, meta) after a backup is saved locally
+
+
 def can_backup(adapter):
     return hasattr(adapter, "read_df_block")
 
@@ -61,7 +64,7 @@ def can_backup(adapter):
 def read_data_flash(adapter, progress=None):
     """Read 0x4000-0x5FFF twice and compare. Returns bytes. Raises when the gauge refuses or the reads differ."""
     if not can_backup(adapter):
-        raise Refused("This adapter cannot read data flash blocks. Use a CP2112 (or the simulator).")
+        raise Refused("This adapter cannot read data flash blocks. Use a CP2112.")
     count = (DF_LAST + 1 - DF_FIRST) // DF_BLOCK
     passes = []
     for attempt in range(2):
@@ -93,6 +96,11 @@ def backup(adapter, chip, folder, pack_id, progress=None):
             "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "time": time.time(),
             "device": _device(adapter), "source": core.SVC[chip]["doc"]}
     base.with_suffix(".json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    for listener in list(EXTRACTION_LISTENERS):
+        try:     # recorded for the sharing status only: data flash is never uploaded (keys, serials)
+            listener(data, {"kind": "data_flash", "controller": chip, "label": base.name + ".bin"})
+        except Exception:
+            pass
     return base.with_suffix(".json")
 
 

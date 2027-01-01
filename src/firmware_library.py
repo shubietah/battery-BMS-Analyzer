@@ -34,6 +34,7 @@ def known_files(manifest=ROOT/'firmware'/'dyson'/'manifest.json'):
 
 
 KNOWN = known_files()
+LISTENERS = []   # callbacks(data, info) after a file is added (global-library contribution queue)
 CAP = 32 * 1024 * 1024
 FIELDS = ('model','chip','board','chemistry','series','version')
 LABELS = ('Battery part / model','Controller','PCB revision','Chemistry','Series count','Firmware version')
@@ -267,7 +268,13 @@ class Library:
         self.db.execute('INSERT OR IGNORE INTO images VALUES (?,?)',(sha,data))
         if self.fetch(sha)!=data:
             raise ValueError('Stored data differs.')
-        return self.db.execute('INSERT INTO records(sha,info) VALUES (?,?)',(sha,json.dumps(info))).lastrowid
+        rowid=self.db.execute('INSERT INTO records(sha,info) VALUES (?,?)',(sha,json.dumps(info))).lastrowid
+        for listener in list(LISTENERS):
+            try:
+                listener(data,dict(info))   # never lets a cloud problem undo a local save
+            except Exception:
+                pass
+        return rowid
 
     def add_data(self,name,data,meta,twice=False):
         """Save bytes captured by the app (EEPROM read, recovery vote) without a temporary file."""
