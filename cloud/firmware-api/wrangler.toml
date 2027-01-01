@@ -1,0 +1,12 @@
+name = "bms-firmware-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[r2_buckets]]
+binding = "FIRMWARE_BUCKET"
+bucket_name = "bms-firmware-library"
+
+[[d1_databases]]
+binding = "FIRMWARE_DB"
+database_name = "bms-firmware-index"
+database_id = "d8362a0c-4feb-41ce-968a-251e899f8a76"
