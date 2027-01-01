@@ -13,6 +13,71 @@ import ev_data
 
 HISTORY = Path.home() / 'Documents' / 'Shubietah BMS jobs' / 'Workshop'
 
+# Bundled board pictures (docs/visual-help, see its README for sources and licences), by workshop family.
+V11_HEADER = ('docs/visual-help/dyson-v11-swd-header-pinout.png',
+              'SWD programming header of the V11/V15 board used by the V11_Dyson_BMS project. Matches only boards with the '
+              'same MCU and BMS chip: check the board and the square pad before connecting.')
+PHOTOS = {
+    'Dyson V11 click-in': [V11_HEADER],
+    'Dyson V11 screw-in': [V11_HEADER],
+    'Dyson V15 Detect': [V11_HEADER],
+    'Dyson V6 / V7 / V8': [
+        ('docs/visual-help/dyson-v8-sv25-pcb.jpg', 'Dyson V8 SV25 board, PCB 233725. V6 and V7 boards may differ.'),
+        ('docs/visual-help/dyson-pickit-wiring.jpg', 'PICkit wiring for the PIC16LF1847 board project. Check the board revision first.')],
+}
+
+
+def enlarge(parent, path, caption, refs):
+    from PIL import Image, ImageTk
+    top = tk.Toplevel(parent)
+    top.title(Path(path).name)
+    with Image.open(path) as source:
+        source = source.convert('RGB')
+        source.thumbnail((min(1100, top.winfo_screenwidth()-80), min(760, top.winfo_screenheight()-160)))
+        photo = ImageTk.PhotoImage(source.copy())
+    refs.append(photo)
+    tk.Label(top, image=photo, bd=0).pack()
+    ttk.Label(top, text=caption, wraplength=900, justify='left', padding=8).pack(anchor='w')
+
+
+def photo_panel(parent, family, refs):
+    """Show the bundled pictures for a family, or say that none is bundled yet."""
+    for w in parent.winfo_children():
+        w.destroy()
+    refs.clear()
+    assets = PHOTOS.get(family, [])
+    if not assets:
+        ttk.Label(parent, text='No board photo is bundled for this pack yet.', foreground='#64748b').pack(anchor='w', pady=(4, 2))
+        return 0
+    import sys
+    try:
+        from PIL import Image, ImageTk
+    except ImportError:
+        ttk.Label(parent, text='Board photos need the optional Pillow package.').pack(anchor='w')
+        return 0
+    root = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1]))
+    row = ttk.Frame(parent)
+    row.pack(fill='x', pady=(4, 2))
+    shown = 0
+    for rel, caption in assets:
+        path = root / rel
+        if not path.is_file():
+            continue
+        with Image.open(path) as source:
+            source = source.convert('RGB')
+            source.thumbnail((300, 170))
+            photo = ImageTk.PhotoImage(source.copy())
+        refs.append(photo)
+        cell = ttk.Frame(row)
+        cell.pack(side='left', anchor='n', padx=(0, 14))
+        pic = tk.Label(cell, image=photo, bd=0, cursor='hand2')
+        pic.pack(side='left', anchor='n')
+        pic.bind('<Button-1>', lambda _e, p=path, c=caption: enlarge(parent, p, c, refs))
+        ttk.Label(cell, text=caption + '\nClick the picture to enlarge.', wraplength=260 if len(assets) > 1 else 420,
+                  justify='left').pack(side='left', anchor='n', padx=(8, 0))
+        shown += 1
+    return shown
+
 
 def trend(before, after, hours):
     if not 0 < hours <= 87600:
@@ -87,6 +152,10 @@ def browser(parent, items, selected=None, choose=None):
     actions.pack(side='bottom',fill='x',pady=3)
     links = ttk.Frame(right)
     links.pack(side='bottom',fill='x')
+    photos = ttk.Frame(right)
+    photos.pack(side='bottom',fill='x')
+    photo_refs = []
+    parent.photo_panel = photos
     info = ScrolledText(right,wrap='word',width=54,height=14,padx=14,pady=12,bd=0,
                         font=('TkDefaultFont',11),fg='#18354a')
     info.pack(fill='both',expand=True)
@@ -101,11 +170,13 @@ def browser(parent, items, selected=None, choose=None):
         for w in links.winfo_children()+actions.winfo_children():
             w.destroy()
         if not listing.curselection():
+            photo_panel(photos, '', photo_refs)
             return display(info,'No matching record')
         item = visible[listing.curselection()[0]]
         display(info, item['family']+'    /    '+item['model']+'\n\nADAPTER\n'+adapter(controller_name(item))+'\n\nINTERFACE\n'+item['connection']+
                 '\n\nDIAGNOSIS\n'+item['diagnosis']+'\n\nRESET EVIDENCE   •   REFERENCE ONLY\n'+item['reset']+
                 '\n\nNo verified terminal map or service write is supplied by this record. Stop if damaged or overheating.')
+        photo_panel(photos, item['family'], photo_refs)
         for title,key in [('Source','sources'),('Community','research')]:
             for i,url in enumerate(item[key],1):
                 ttk.Button(links,text=f'{title} {i}',command=lambda u=url:webbrowser.open(u)).pack(side='left')
@@ -153,7 +224,7 @@ def save_log(parent,text):
 def open_workshop(root, selected=None, choose=None):
     win = tk.Toplevel(root)
     win.title('Battery workshop')
-    win.geometry(f'{min(980,win.winfo_screenwidth()-50)}x{min(600,win.winfo_screenheight()-90)}')
+    win.geometry(f'{min(980,win.winfo_screenwidth()-50)}x{min(740,win.winfo_screenheight()-90)}')
     header=tk.Label(win,text='  BATTERY WORKSHOP     /     Identification and bench records',anchor='w',
                     bg='#173449',fg='#7be2d4',pady=12,font=('TkDefaultFont',12,'bold'))
     header.pack(fill='x')

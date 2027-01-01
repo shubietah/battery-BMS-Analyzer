@@ -86,7 +86,7 @@ class HomeUI:
         nb.add(page, text="Home")
         ttk.Label(page, text="What do you want to do with this pack?", style="Heading.TLabel",
                   font=("TkDefaultFont", 15, "bold")).pack(anchor="w")
-        ttk.Label(page, text="Pick the adapter above and press Connect (the simulated pack needs no hardware). "
+        ttk.Label(page, text="Pick the adapter above and press Connect (to practise without hardware, turn on the simulated pack in Settings › Preferences). "
                   "Every screen is also in the menu on the left.", foreground=SLATE,
                   wraplength=820).pack(anchor="w", pady=(2, 12))
         row = ttk.Frame(page)

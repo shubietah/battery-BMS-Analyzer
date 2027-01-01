@@ -43,6 +43,9 @@ class ConnectionUI:
 
     def update_connection_options(self):
         rows=cc.options(self.profile.get())
+        import theme
+        if not theme.show_simulator():
+            rows=[r for r in rows if r[0]!='sim'] or rows
         self._adapter_cb.configure(values=[cc.label(r) for r in rows])
         selected=next((row for row in rows if row[0]==self._kind()),rows[0] if rows else None)
         self._adapter_cb.set(cc.label(selected) if selected else '')

@@ -195,6 +195,8 @@ class SectionsUI:
         for title, rows in REGISTRY:
             kit.label(body, title, 10, "bold", P["text2"], anchor="w").pack(fill="x", pady=(8, 3))
             for kind, name, state, note in rows:
+                if kind == "sim" and not theme.show_simulator():
+                    continue
                 row = kit.frame(body, bg=P["card2"], padx=10, pady=6, cursor="hand2" if state != "proposed" else "")
                 row.pack(fill="x", pady=2)
                 dot = kit.icon(row, "shield_ok" if state != "proposed" else "question", 14,
@@ -446,6 +448,10 @@ class SectionsUI:
             ttk.Radiobutton(row, text=text, value=value, variable=self.theme_choice,
                             command=self._theme_changed).pack(side="left", padx=(0, 16))
         kit.label(card.body, "The theme applies the next time the app starts.", 9, color=P["muted"], anchor="w").pack(fill="x")
+        kit.label(card.body, "Training", 12, "bold", anchor="w").pack(fill="x", pady=(12, 0))
+        self.sim_choice = tk.BooleanVar(value=bool(theme.load_settings().get("show_simulator")))
+        ttk.Checkbutton(card.body, text="Show the simulated pack in the adapter list (no hardware, not real measurements)",
+                        variable=self.sim_choice, command=self._sim_changed).pack(anchor="w", pady=(6, 0))
         demo = kit.Card(page, pad=14)
         demo.pack(fill="x", pady=(10, 0))
         head = kit.frame(demo.body)
@@ -467,6 +473,13 @@ class SectionsUI:
         self.cell_preview.pack(fill="x")
         pills.select(5, notify=True)
         return page
+
+    def _sim_changed(self):
+        try:
+            theme.save_settings({"show_simulator": bool(self.sim_choice.get())})
+        except OSError as exc:
+            messagebox.showerror("Preferences", str(exc))
+        self.update_connection_options()
 
     def _theme_changed(self):
         try:

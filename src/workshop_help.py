@@ -23,7 +23,7 @@ def build_topics(service_chips, connector_help="", service_help="", dyson_notes=
         topics.append(Topic(section, title, body.strip(), target))
 
     add("Getting started", "First battery reading", """
-1. Start with the Simulated pack to learn the interface without hardware. Simulator results are not physical measurements.
+1. To learn the interface without hardware, turn on the simulated pack in Settings › Preferences. Simulator results are not physical measurements.
 2. Identify the battery model, controller, board revision and communication protocol from the label, PCB markings or service manual. DeviceName and battery manufacturer are hints, not proof.
 3. Choose the controller and adapter supported by that profile. Review Connection → Adapter & wiring and Connectors & pinouts. Confirm levels and connector orientation with the exact pack documentation.
 4. Connect the verified interface; use Overview → Find battery or Read all. Dedicated workflows are shown in Diagnostics → BMS profiles. Do not scan unknown pins or connect pack power to the adapter.

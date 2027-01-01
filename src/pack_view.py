@@ -213,7 +213,13 @@ class PackView:
             self.reg_once()
 
     def draw_bars(self):
+        import theme as _t
+        dark = _t.P["name"] == "dark"
+        track = _t.P["track"] if dark else "#e3ecf2"
+        ink, slate = (_t.P["text"], _t.P["text2"]) if dark else (INK, SLATE)
         for key,bar in self.bars.items():
+            if dark and bar.cget("bg") != _t.P["card"]:
+                bar.configure(bg=_t.P["card"])
             bar.delete("all")
             text = self.fields[key].cget("text")
             pct = min(100,float(text.split()[0])) if text.endswith("%") else 0
@@ -223,11 +229,13 @@ class PackView:
             color = TEAL if key!="health" else BLUE
             for i in range(20):
                 y = 4+(19-i)*step
-                bar.create_rectangle(mid-w,y,mid+w,y+step-1,fill="#e3ecf2",outline="")
+                bar.create_rectangle(mid-w,y,mid+w,y+step-1,fill=track,outline="")
                 fill = min(1,max(0,pct/5-i))
                 if fill:
                     bar.create_rectangle(mid-w,y+(step-1)*(1-fill),mid+w,y+step-1,fill=color,outline="")
         chart = self.cells_chart
+        if dark and chart.cget("bg") != _t.P["card"]:
+            chart.configure(bg=_t.P["card"])
         chart.delete("all")
         w,h = chart.winfo_width(),chart.winfo_height()
         chart.create_text(9,15,text="Cell voltage  /  mV",anchor="w",fill=TEAL,font=("TkDefaultFont",10,"bold"))
@@ -236,10 +244,10 @@ class PackView:
         scale = max(4500,*levels)
         for i,mv in enumerate(levels):
             y = 28+(h-28)*(i+.5)/4
-            chart.create_text(9,y,text=f"C{i+1}",anchor="w",fill=SLATE)
-            chart.create_text(w-8,y,text=str(mv) if mv else EMPTY,anchor="e",fill=INK)
+            chart.create_text(9,y,text=f"C{i+1}",anchor="w",fill=slate)
+            chart.create_text(w-8,y,text=str(mv) if mv else EMPTY,anchor="e",fill=ink)
             right = max(35,w-64)
-            chart.create_rectangle(35,y-4,right,y+4,fill="#e3ecf2",outline="")
+            chart.create_rectangle(35,y-4,right,y+4,fill=track,outline="")
             if mv:
                 chart.create_rectangle(35,y-4,35+(right-35)*mv/scale,y+4,fill="#3685ab",outline="")
 
