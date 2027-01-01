@@ -1,26 +1,111 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Global BMS Firmware Library</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://bms-firmware-api.shubietah.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Global BMS Firmware Library</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#16334a;font:16px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}header{border-bottom:3px solid #006c67;padding-bottom:12px}form{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}input{flex:1;min-width:180px;padding:12px;border:1px solid #94a3b8;border-radius:6px;font:inherit}button{background:#006c67;color:white;border:0;border-radius:6px;padding:12px 20px;font:inherit}article{background:white;border:1px solid #dbe3ea;border-radius:8px;padding:16px;overflow-wrap:anywhere}#results{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}small{color:#475569}
-</style></head><body><main><header><h1>Global BMS Firmware Library</h1><p>Verified firmware catalogue · shared with Battery BMS Analyzer</p></header>
-<form id="search"><label for="q">Search manufacturer, model or controller</label><input id="q" maxlength="128" type="search"><button>Search</button></form>
-<p id="status" role="status">Loading catalogue…</p><section id="results" aria-label="Firmware records"></section><p><small>Metadata only. A catalogue match does not authorize firmware programming.</small></p></main>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#16334a;font:16px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}
+header{border-bottom:3px solid #006c67;padding-bottom:12px}h1{margin:0 0 4px}
+form.search{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}label.sr{flex-basis:100%}input,select{padding:11px;border:1px solid #94a3b8;border-radius:6px;font:inherit;min-width:0}
+input[type=search]{flex:1;min-width:180px}button{background:#006c67;color:white;border:0;border-radius:6px;padding:11px 18px;font:inherit;cursor:pointer}
+button:disabled{background:#94a3b8;cursor:not-allowed}button.secondary{background:#e2e8f0;color:#16334a}
+article{background:white;border:1px solid #dbe3ea;border-radius:8px;padding:16px;overflow-wrap:anywhere}article h3{margin:0 0 6px;font-size:1.05rem}
+article p{margin:3px 0;font-size:.92rem}#results{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+small,.muted{color:#475569}.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.8rem;background:#e6f4f1;color:#00564f}
+details{background:white;border:1px solid #dbe3ea;border-radius:8px;padding:14px 16px;margin-top:18px}
+summary{font-weight:600;cursor:pointer}.notice{white-space:pre-line;font-size:.92rem;line-height:1.45}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:10px 0}
+.state{font-weight:600}@media (max-width:560px){main{padding:14px}button{width:100%}}
+</style></head><body><main>
+<header><h1>Global BMS Firmware Library</h1><p class="muted">Reviewed firmware records shared with Battery BMS Analyzer · metadata and open-licence files only</p></header>
+<form class="search" id="search"><label class="sr" for="q">Search manufacturer, model, controller or category</label><input id="q" maxlength="128" type="search" autocomplete="off"><button>Search</button></form>
+<p id="status" role="status">Loading catalogue…</p>
+<section id="results" aria-label="Firmware records"></section>
+<p><small>Only reviewed entries (verified or bench tested) are listed. A match never authorizes programming: confirm the exact controller, board revision and programming path, make a backup and verify the readback yourself.</small></p>
+
+<details id="share"><summary>Share an open-licence firmware file</summary>
+<p class="notice" id="notice"></p>
+<label><input type="checkbox" id="agree"> I have read this and want to share eligible files I choose here.</label>
+<form id="contribute" class="grid" hidden>
+ <select id="kind" aria-label="Category"><option value="community_image">Open replacement firmware</option><option value="adapter_firmware">Adapter firmware</option><option value="controller_profile">Controller profile (no keys)</option></select>
+ <input id="manufacturer" maxlength="128" placeholder="Manufacturer (e.g. Dyson)" aria-label="Manufacturer" required>
+ <input id="battery_model" maxlength="128" placeholder="Battery model / PCB" aria-label="Battery model" required>
+ <input id="controller" maxlength="128" placeholder="Controller" aria-label="Controller">
+ <input id="hardware_revision" maxlength="128" placeholder="Board revision" aria-label="Board revision">
+ <input id="firmware_version" maxlength="128" placeholder="Firmware version" aria-label="Firmware version">
+ <input id="licence" maxlength="80" placeholder="Licence (SPDX, e.g. GPL-3.0-only)" aria-label="Licence" required>
+ <input id="source_url" maxlength="300" type="url" placeholder="https:// address of the published source" aria-label="Source address" required>
+ <input id="file" type="file" aria-label="Firmware file" required>
+ <button id="send">Share file</button>
+</form>
+<p id="cstatus" class="state" role="status"></p>
+<p><button class="secondary" id="withdraw" type="button" hidden>Stop sharing from this browser</button></p>
+</details>
+</main>
 <script>
-const form=document.getElementById('search'), results=document.getElementById('results'), status=document.getElementById('status');
+const API='https://bms-firmware-api.shubietah.workers.dev';
+const NOTICE=`Files you choose here are uploaded to a shared global library so other technicians can diagnose, recover and repair compatible batteries.
+• Only files published under an open licence that allows redistribution, with the address of their source, are accepted. Maker firmware, data flash, EEPROM reads, original backups and laptop ACPI tables are refused.
+• Nothing personal is sent: no name, account, e-mail or pack serial. A random code kept in this browser limits abuse.
+• Files are stored indefinitely and identified by SHA-256; the same file is stored once. Accepted files cannot be deleted later. New files stay unlisted until reviewed.
+• Saving files on your own computer is separate from sharing.
+• You can stop sharing at any time; files already accepted stay in the library.
+• Agreeing does not create rights a licence does not give, does not prove a file is free of secrets, and never authorizes programming.`;
+const OPEN=['GPL-2.0-only','GPL-2.0-or-later','GPL-3.0-only','GPL-3.0-or-later','LGPL-2.1-only','LGPL-2.1-or-later','LGPL-3.0-only','LGPL-3.0-or-later','MIT','BSD-2-Clause','BSD-3-Clause','Apache-2.0','MPL-2.0','CC0-1.0','CC-BY-4.0','ISC','Zlib','Unlicense'];
+const $=id=>document.getElementById(id);
+const form=$('search'),results=$('results'),status=$('status');
 let generation=0;
+function field(card,label,value){const p=document.createElement('p');p.textContent=label+': '+String(value??'');card.append(p);}
 async function search(){
  const current=++generation;results.replaceChildren();status.textContent='Searching…';
  try{
- const response=await fetch('https://bms-firmware-api.shubietah.workers.dev/v1/catalog?'+new URLSearchParams({q:document.getElementById('q').value}),{credentials:'omit'});
- if(!response.ok)throw Error('Unavailable');
- const data=await response.json();if(current!==generation)return;
- for(const row of data.entries){
- const card=document.createElement('article'),title=document.createElement('h2');title.textContent=row.battery_model;card.append(title);
- for(const key of ['manufacturer','controller','hardware_revision','firmware_version','kind','status','byte_size','sha256']){
- const p=document.createElement('p');p.textContent=key.replaceAll('_',' ')+': '+String(row[key]??'');card.append(p);}
- results.append(card);}
- status.textContent=data.entries.length?data.entries.length+' verified records (up to 100 per search)':'No verified records found.';
+  const r=await fetch(API+'/v1/catalog?'+new URLSearchParams({q:$('q').value}),{credentials:'omit',cache:'no-store'});
+  if(!r.ok)throw Error('unavailable');
+  const data=await r.json();if(current!==generation)return;
+  const rows=Array.isArray(data.entries)?data.entries.filter(e=>/^[0-9a-f]{64}$/.test(e.sha256)&&['verified','bench_tested'].includes(e.status)):[];
+  for(const row of rows){
+   const card=document.createElement('article'),title=document.createElement('h3');title.textContent=row.battery_model;card.append(title);
+   const b=document.createElement('span');b.className='badge';b.textContent=String(row.status).replace('_',' ');card.append(b);
+   for(const [k,l] of [['manufacturer','Manufacturer'],['controller','Controller'],['hardware_revision','Board revision'],['firmware_version','Firmware'],['kind','Category'],['licence','Licence'],['byte_size','Bytes'],['sha256','SHA-256']])field(card,l,row[k]);
+   if(/^https:\/\/[^\s]+$/.test(row.source_url||'')){const a=document.createElement('a');a.href=row.source_url;a.rel='noopener noreferrer';a.target='_blank';a.textContent='Published source';card.append(a);}
+   results.append(card);}
+  const trust=data.signature?'signed catalogue':'unsigned catalogue (signing key not published yet)';
+  status.textContent=(rows.length?rows.length+' reviewed records (up to 100 per search)':'No reviewed records found.')+' · '+trust;
  }catch(e){if(current===generation)status.textContent='Global catalogue unavailable. Please try again later.';}
 }
-form.addEventListener('submit',e=>{e.preventDefault();search()});search();
+form.addEventListener('submit',e=>{e.preventDefault();search()});
+$('notice').textContent=NOTICE;
+const agree=$('agree'),cform=$('contribute'),cstatus=$('cstatus');
+function consent(){try{return localStorage.getItem('bmsShareConsent')==='v1';}catch(e){return false;}}
+function showConsent(){agree.checked=consent();cform.hidden=!agree.checked;$('withdraw').hidden=!consent();}
+agree.addEventListener('change',()=>{try{if(agree.checked)localStorage.setItem('bmsShareConsent','v1');else localStorage.removeItem('bmsShareConsent');}catch(e){}showConsent();});
+$('withdraw').addEventListener('click',()=>{localStorage.removeItem('bmsShareConsent');localStorage.removeItem('bmsShareClient');showConsent();cstatus.textContent='Sharing stopped for this browser.';});
+async function client(){
+ let saved=null;try{saved=JSON.parse(localStorage.getItem('bmsShareClient')||'null');}catch(e){}
+ if(saved&&/^[0-9a-f]{32}$/.test(saved.client_id)&&/^[0-9a-f]{64}$/.test(saved.token))return saved;
+ const r=await fetch(API+'/v1/clients',{method:'POST',credentials:'omit'});
+ const j=await r.json().catch(()=>({}));
+ if(r.status!==201)throw Error(j.error||('service answered '+r.status));
+ localStorage.setItem('bmsShareClient',JSON.stringify({client_id:j.client_id,token:j.token}));return j;
+}
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+cform.addEventListener('submit',async e=>{
+ e.preventDefault();if(!consent())return;
+ const f=$('file').files[0];const meta={};
+ for(const k of ['kind','manufacturer','battery_model','controller','hardware_revision','firmware_version','licence','source_url']){const v=$(k).value.trim();if(v)meta[k]=v;}
+ if(!f||f.size<1||f.size>4194304){cstatus.textContent='Blocked: choose a file of 1 byte to 4 MiB.';return;}
+ if(!OPEN.includes((meta.licence||'').split(/\s+/)[0])){cstatus.textContent='Blocked: an open licence that allows redistribution is needed (SPDX id).';return;}
+ if(!/^https:\/\//.test(meta.source_url||'')){cstatus.textContent='Blocked: the https address of the published source is needed.';return;}
+ $('send').disabled=true;cstatus.textContent='Uploading…';
+ try{
+  const bytes=await f.arrayBuffer();const sha=hex(await crypto.subtle.digest('SHA-256',bytes));const c=await client();
+  const m=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(meta)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const r=await fetch(API+'/v1/contributions',{method:'POST',credentials:'omit',body:bytes,headers:{'Authorization':'Bearer '+c.client_id+'.'+c.token,'Content-Type':'application/octet-stream','X-Content-SHA256':sha,'X-Contribution':m}});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401)localStorage.removeItem('bmsShareClient');
+  cstatus.textContent=r.ok?(j.status==='duplicate'?'Already in the library (SHA-256 '+sha.slice(0,12)+'…).':'Accepted, pending review. It stays unlisted until reviewed.')
+   :('Not accepted: '+((j.reasons||[]).join('; ')||j.error||('service answered '+r.status)));
+ }catch(err){cstatus.textContent='Failed: '+err.message+'. Nothing was stored; try again later.';}
+ finally{$('send').disabled=false;}
+});
+showConsent();search();
 </script></body></html>
