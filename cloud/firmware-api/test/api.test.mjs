@@ -151,7 +151,7 @@ test("authentication, size, digest and metadata are enforced", async () => {
   const auth = await client(e);
   const bytes = new TextEncoder().encode("abc");
   assert.equal((await upload(e, "Bearer " + "0".repeat(32) + "." + "0".repeat(64), bytes)).status, 401);
-  assert.equal((await upload(e, auth.slice(0, -1) + "0", bytes)).status, 401);
+  assert.equal((await upload(e, auth.slice(0, -1) + (auth.endsWith("0") ? "1" : "0"), bytes)).status, 401);
   assert.equal((await upload(e, auth, bytes, META, {"X-Content-SHA256": "f".repeat(64)})).status, 400);
   const big = env({MAX_UPLOAD_BYTES: "2"});
   const auth2 = await client(big);
