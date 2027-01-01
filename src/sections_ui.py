@@ -448,38 +448,7 @@ class SectionsUI:
             ttk.Radiobutton(row, text=text, value=value, variable=self.theme_choice,
                             command=self._theme_changed).pack(side="left", padx=(0, 16))
         kit.label(card.body, "The theme applies the next time the app starts.", 9, color=P["muted"], anchor="w").pack(fill="x")
-        kit.label(card.body, "Training", 12, "bold", anchor="w").pack(fill="x", pady=(12, 0))
-        self.sim_choice = tk.BooleanVar(value=bool(theme.load_settings().get("show_simulator")))
-        ttk.Checkbutton(card.body, text="Show the simulated pack in the adapter list (no hardware, not real measurements)",
-                        variable=self.sim_choice, command=self._sim_changed).pack(anchor="w", pady=(6, 0))
-        demo = kit.Card(page, pad=14)
-        demo.pack(fill="x", pady=(10, 0))
-        head = kit.frame(demo.body)
-        head.pack(fill="x")
-        kit.label(head, "Cell monitor preview", 12, "bold").pack(side="left")
-        kit.Badge(head, "Simulation", "blue").pack(side="right")
-        kit.label(demo.body, "Sample values only, to check how the monitor adapts to a pack size. Real packs show "
-                  "only cells the controller reports.", 9, color=P["text2"], anchor="w", justify="left",
-                  wraplength=860).pack(fill="x", pady=(4, 6))
-        sizes = (1, 3, 4, 5, 7, 13, 16, 20, 23)
-        self.cell_preview = None
-
-        def show(i):
-            self.cell_preview.set(__import__("cell_monitor").demo(sizes[i]), "simulation preview")
-        pills = kit.PillBar(demo.body, ["%dS" % n for n in sizes], on_select=show)
-        pills.pack(fill="x", pady=(0, 8))
-        import cell_monitor as cm
-        self.cell_preview = cm.CellMonitor(demo.body, title="Battery cell monitor")
-        self.cell_preview.pack(fill="x")
-        pills.select(5, notify=True)
         return page
-
-    def _sim_changed(self):
-        try:
-            theme.save_settings({"show_simulator": bool(self.sim_choice.get())})
-        except OSError as exc:
-            messagebox.showerror("Preferences", str(exc))
-        self.update_connection_options()
 
     def _theme_changed(self):
         try:
