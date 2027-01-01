@@ -1,0 +1,16 @@
+ok 1 - canonical JSON matches Python json.dumps(sort_keys, compact, ensure_ascii)
+ok 2 - uploads are off unless enabled with a strong secret
+ok 3 - no delete, put or patch endpoints
+ok 4 - contribution is stored content-addressed, pending, unlisted; duplicate is idempotent
+ok 5 - append-only tables refuse update and delete
+ok 6 - partial failure (R2 stored, D1 down) reconciles on retry
+ok 7 - authentication, size, digest and metadata are enforced
+ok 8 - secret-bearing content is refused before storage
+ok 9 - rate limits per client and per network address
+ok 10 - catalogue is signed when a key is configured and verifies
+ok 11 - match requires complete identity and never authorizes repair
+ok 12 - licence and metadata validators
+ok 13 - errors never leak internals
+# tests 13
+# pass 13
+# fail 0

@@ -2,14 +2,21 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.8.2
+### Portable desktop 1.9.0 (release candidate)
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). MCP2221(A) is an experimental read-only SBS option; EV2400 requires the installed TI runtime on Windows. See [release notes](RELEASE_NOTES.md).
+
+## New in 1.9.0 (not released yet)
+
+CP2112 Recovery Center (Connection › Adapter recovery), the shared global firmware library with one-time
+opt-in sharing of eligible open-licence firmware, fail-closed firmware identity checks and fuller laptop ACPI
+extraction. The simulated pack is no longer offered in the interface. Status and open issues:
+[docs/v1.9-status.md](docs/v1.9-status.md).
 
 ## New in 1.8.2
 
 Makita LXT wiring diagram for Uno/Nano and ESP32-C3, board pictures in the Battery workshop, and the simulated pack
-hidden from the adapter list (turn it on in Settings › Preferences to practise).
+hidden from the adapter list.
 
 ## New in 1.8.1
 

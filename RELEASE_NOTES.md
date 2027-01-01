@@ -1,3 +1,29 @@
+# Shubietah Battery BMS Analyzer 1.9.0 (release candidate, not published)
+
+CP2112 Recovery Center, a shared global firmware library with consent-based contributions, automatic firmware
+identity checks that fail closed, and fuller laptop ACPI extraction. Everything in 1.8.2 is kept. The simulated pack
+is no longer offered anywhere in the interface.
+
+## New in 1.9.0
+
+* **CP2112 Recovery Center** (Connection › Adapter recovery): pick the adapter yourself, validate it as a CP2112,
+  read its configuration, lock byte, USB configuration and strings, save a backup, cancel a stuck transfer or reset
+  it with confirmation, run the historical 100 kHz voltage test, save it as a verified adapter, export diagnostics.
+  One-time-programmable settings are read only and never written.
+* **Global firmware library**: search reviewed entries (Firmware library › Global library), see whether the
+  catalogue signature verified, use earlier results offline, download with a SHA-256 check.
+* **Sharing** (Settings › Preferences › Global firmware library, or Firmware library › Sharing & uploads): after one
+  opt-in, eligible open-licence firmware is uploaded automatically; each file shows its local and cloud state.
+  Maker firmware, data flash, EEPROM, original backups and ACPI tables are never uploaded. You can withdraw.
+* **Firmware identity**: after a real read, Detailed readings shows the observed identity and whether a global
+  lookup is possible. An incomplete identity is never matched.
+* **Laptop extraction**: ACPI completeness and checksums, a manifest that marks ACPI and EC data as host data,
+  controller hints.
+* **Simulated pack removed** from the adapter list, Preferences and help.
+
+Not verified: real Windows 7/10/11 PCs, physical adapters and packs, the live global library service (not yet
+deployed with uploads). See docs/v1.9-status.md.
+
 # Shubietah Battery BMS Analyzer 1.8.2
 
 Makita LXT wiring diagram (our own drawing), board pictures in the Battery workshop, and the simulated pack hidden from the adapter list. Everything in 1.8.1 is kept.

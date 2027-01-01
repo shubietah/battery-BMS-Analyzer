@@ -7,7 +7,7 @@ compatibility_date = "2026-01-01"
 #   wrangler secret put CATALOG_SIGNING_JWK     (Ed25519 private key as JWK JSON, see README.md)
 [vars]
 UPLOADS_ENABLED = "false"
-CATALOG_KEY_ID = "catalog-2027-1"
+CATALOG_KEY_ID = "catalog-2027-01"   # must equal key_id from tools/make_catalog_key.mjs
 MAX_UPLOAD_BYTES = "4194304"
 
 [[r2_buckets]]
