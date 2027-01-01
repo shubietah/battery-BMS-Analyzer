@@ -23,13 +23,13 @@ class LibraryPage(ttk.Frame):
         self.scope=tk.StringVar(self,value='All')
         self.summary=tk.StringVar(self)
         ttk.Label(self,text='Firmware Library & Recovery',font=('TkDefaultFont',14,'bold')).pack(anchor='w')
-        ttk.Label(self,text='Local archive and recovery review • no firmware is executed or written to hardware.',foreground='#006c67').pack(anchor='w')
+        ttk.Label(self,text='Local archive + global catalogue • no firmware is written to hardware.',foreground='#006c67').pack(anchor='w')
         line=ttk.Frame(self)
         line.pack(fill='x',pady=6)
         ttk.Label(line,text='Search').pack(side='left')
         ttk.Entry(line,textvariable=self.query).pack(side='left',fill='x',expand=True,padx=5)
         ttk.Combobox(line,textvariable=self.scope,state='readonly',width=15,values=('All','Local files','Sources','Original backup','Donor','Community image','OEM package','Controller image','Data flash / EEPROM')).pack(side='left')
-        self.actions(line,[('Visual Help & Pinouts',self.visual_help),('Target…',self.choose_target),('Clear',self.clear)])
+        self.actions(line,[('Global library',self.global_library),('Visual Help & Pinouts',self.visual_help),('Target…',self.choose_target),('Clear',self.clear)])
         ttk.Label(self,textvariable=self.summary,wraplength=780).pack(anchor='w')
         pane=ttk.Panedwindow(self,orient='vertical')
         pane.pack(fill='both',expand=True,pady=4)
@@ -57,6 +57,42 @@ class LibraryPage(ttk.Frame):
         self.bind('<Map>',lambda e:self.run(self.open_store) if self.store is None else None)
         self.bind('<Destroy>',self.close_db)
         self.refresh()
+
+    def global_library(self):
+        from urllib.request import urlopen
+        from urllib.parse import urlencode
+        import json
+        if getattr(self, 'global_busy', False):
+            return
+        self.global_busy = True
+        result = queue.Queue()
+        url = 'https://bms-firmware-api.shubietah.workers.dev/v1/catalog?' + urlencode({'q': self.query.get()})
+        def fetch():
+            try:
+                with urlopen(url, timeout=15) as response:
+                    raw = response.read(1024*1024+1)
+                if len(raw)>1024*1024:
+                    raise ValueError('Catalogue response too large')
+                result.put(json.loads(raw)['entries'])
+            except Exception as exc:
+                result.put(exc)
+        def poll():
+            if result.empty():
+                self.after(150,poll)
+                return
+            self.global_busy = False
+            rows = result.get()
+            if isinstance(rows, Exception):
+                self.display('Global catalogue unavailable. Local library remains available. '+str(rows))
+                return
+            lines = ['Global verified catalogue • metadata only • no repair authorization']
+            for row in rows:
+                lines.append(' | '.join(str(row.get(k,'')) for k in
+                    ('manufacturer','battery_model','controller','hardware_revision','firmware_version','kind','status','sha256')))
+            self.display('\n\n'.join(lines) if rows else lines[0]+'\nNo verified entries found.')
+        self.display('Searching global catalogue…')
+        threading.Thread(target=fetch,daemon=True).start()
+        self.after(150,poll)
 
     def visual_help(self):
         show_chip_guide(self.winfo_toplevel())
