@@ -206,6 +206,8 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         self._tab_chips(ref)
         self._tab_drivers(adapter)
         self._laptop_tab(plugs)
+        from cp2112_recovery_ui import Cp2112RecoveryPage
+        self.adapter_recovery = Cp2112RecoveryPage(connect, self)
         self._tab_preferences(settings)
         self._tab_help(notes)
         self._tab_about(notes)
@@ -219,7 +221,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
                 inner.insert(pos, page)
             inner.select(order[0])
         for group, order in ((home, ("Battery overview", "Summary", "Home")),
-                             (connect, ("Connection setup", "Adapter & wiring", "Connectors & pinouts")),
+                             (connect, ("Connection setup", "Adapter & wiring", "Connectors & pinouts", "Adapter recovery")),
                              (info, ("Diagnosis", "Cells", "Registers", "BMS profiles", pack_links_title)),
                              (ctl, ("Cell replacement", "Lock & security", "Reset & recovery", "Calibrate", "Advanced")),
                              (files, ("Firmware Studio", "Firmware library", "Library updates", "Protocol Studio", "Hardware firmware")),
