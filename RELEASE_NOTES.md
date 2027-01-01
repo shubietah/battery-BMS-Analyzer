@@ -9,7 +9,10 @@ is no longer offered anywhere in the interface.
 * **CP2112 Recovery Center** (Connection › Adapter recovery): pick the adapter yourself, validate it as a CP2112,
   read its configuration, lock byte, USB configuration and strings, save a backup, cancel a stuck transfer or reset
   it with confirmation, run the historical 100 kHz voltage test, save it as a verified adapter, export diagnostics.
-  One-time-programmable settings are read only and never written.
+  One-time-programmable settings are read only and never written there.
+* **Advanced OTP hardware lock** (separate, for new CP2112 adapters): permanently locks chosen USB identity
+  fields after a backup and typed confirmation. Physical writes are switched off in this build until bench
+  validation on a sacrificial adapter.
 * **Global firmware library**: search reviewed entries (Firmware library › Global library), see whether the
   catalogue signature verified, use earlier results offline, download with a SHA-256 check.
 * **Sharing** (Settings › Preferences › Global firmware library, or Firmware library › Sharing & uploads): after one

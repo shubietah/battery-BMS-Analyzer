@@ -33,7 +33,8 @@ class Cp2112RecoveryPage(ttk.Frame):
                            ("Save backup…", self.save_backup), ("Verify against backup", self.verify),
                            ("Voltage test (0x0B / 0x09)", self.voltage)),
                           (("Cancel stuck transfer…", self.cancel), ("Reset adapter…", self.reset),
-                           ("Save as verified profile", self.save_profile), ("Export diagnostics…", self.export))):
+                           ("Save as verified profile", self.save_profile), ("Export diagnostics…", self.export),
+                           ("Advanced OTP lock…", self.otp_lock))):
             bar = ttk.Frame(self)
             bar.pack(fill="x")
             for text, cmd in row_items:
@@ -274,3 +275,98 @@ class Cp2112RecoveryPage(ttk.Frame):
                       lambda r: self.write(json.dumps(r)))
         except rc.RecoveryError as exc:
             self.write("Refused: %s" % exc)
+
+    def otp_lock(self):
+        cand = self.selected()
+        if not cand:
+            return self.write("Pick one device first (Scan USB HID).")
+        if self.app.adapter is not None:
+            return self.write("Refused: disconnect the adapter in the top bar first.")
+        OtpLockDialog(self, rc.Session(self.hid(), cand))
+
+
+class OtpLockDialog(tk.Toplevel):
+    """Advanced OTP Hardware Lock: separate, off by default, fields unticked, typed confirmation, one write."""
+
+    def __init__(self, page, session):
+        super().__init__(page)
+        import cp2112_otp_lock as ol
+        from pathlib import Path
+        import theme
+        self.ol, self.page, self.session = ol, page, session
+        self.flow = ol.LockWorkflow(session, Path(theme.settings_path()).parent / "cp2112-backups")
+        self.title("Advanced OTP hardware lock (permanent)")
+        self.transient(page.winfo_toplevel())
+        body = ttk.Frame(self, padding=12)
+        body.pack(fill="both", expand=True)
+        ttk.Label(body, foreground="#b91c1c", wraplength=640, justify="left", text=(
+            "For NEW CP2112 adapters only. Locking clears bits of the adapter's one-time-programmable lock byte: the "
+            "selected USB identity fields can then never be changed again, by this app or any other tool. It cannot "
+            "be undone. The USB identity values themselves are not changed. Clone behaviour and compatibility with "
+            "vendor tools (for example BE2Works) are unverified, and locking does not protect against changes in any "
+            "software's licensing or authentication.")).pack(anchor="w")
+        state = "Physical writes: ENABLED for bench validation" if ol.writes_allowed() else \
+            "Physical writes: disabled in this build (bench validation on a sacrificial adapter pending)"
+        ttk.Label(body, text=state, foreground="#b45309").pack(anchor="w", pady=(6, 6))
+        ttk.Button(body, text="1. Validate and back up identity", command=self.prepare).pack(anchor="w")
+        self.info = ttk.Label(body, text="", wraplength=640, justify="left")
+        self.info.pack(anchor="w", pady=4)
+        self.fields = {}
+        box = ttk.LabelFrame(body, text="2. Fields to lock (none selected)", padding=6)
+        box.pack(fill="x")
+        for i, name in enumerate(ol.FIELDS):
+            var = tk.BooleanVar(value=False)
+            cb = ttk.Checkbutton(box, text=name, variable=var, state="disabled")
+            cb.grid(row=i // 4, column=i % 4, sticky="w", padx=4)
+            self.fields[name] = (var, cb)
+        ttk.Button(body, text="3. Show confirmation text", command=self.plan).pack(anchor="w", pady=(6, 0))
+        self.phrase = ttk.Label(body, text="", font=("TkFixedFont", 10, "bold"))
+        self.phrase.pack(anchor="w", pady=4)
+        self.typed = tk.StringVar()
+        ttk.Entry(body, textvariable=self.typed, width=70).pack(anchor="w")
+        self.go_btn = ttk.Button(body, text="4. Lock permanently", command=self.execute)
+        self.go_btn.state(["disabled"])
+        self.go_btn.pack(anchor="w", pady=6)
+        self.typed.trace_add("write", lambda *_: self.go_btn.state(
+            ["!disabled"] if self.flow.planned and self.typed.get() == self.flow.planned["phrase"] else ["disabled"]))
+        self.result = ttk.Label(body, text="", wraplength=640, justify="left")
+        self.result.pack(anchor="w")
+        self.protocol("WM_DELETE_WINDOW", self.close)
+
+    def close(self):
+        self.session.close()
+        self.destroy()
+
+    def prepare(self):
+        try:
+            self.session.open()
+            rec = self.flow.prepare()
+        except rc.RecoveryError as exc:
+            return self.info.configure(text="Refused: %s" % exc)
+        lock = rec["decoded_lock"]
+        self.info.configure(text="%s rev %d • VID %s PID %s • already locked: %s\nBackup: %s" % (
+            rec["usb_id"], rec["revision"], rec["decoded_usb"]["vid"], rec["decoded_usb"]["pid"],
+            ", ".join(lock["locked_or_customised"]) or "none", self.flow.backup_path))
+        for name, (var, cb) in self.fields.items():
+            var.set(False)
+            cb.configure(state="normal" if name in lock["programmable"] else "disabled")
+
+    def plan(self):
+        chosen = [n for n, (var, _) in self.fields.items() if var.get()]
+        try:
+            p = self.flow.plan(chosen)
+        except rc.RecoveryError as exc:
+            return self.phrase.configure(text="Refused: %s" % exc)
+        self.typed.set("")
+        self.phrase.configure(text=p["phrase"])
+
+    def execute(self):
+        try:
+            r = self.flow.execute(self.typed.get())
+        except rc.RecoveryError as exc:
+            return self.result.configure(text="Refused: %s" % exc, foreground="#b45309")
+        colour = {"locked": "#15803d", "failed": "#b45309"}.get(r["result"], "#b91c1c")
+        self.result.configure(text="%s: %s Run the voltage test to check SMBus still works." %
+                              (r["result"].upper(), r["detail"]), foreground=colour)
+        self.go_btn.state(["disabled"])
+        self.page.write("OTP lock: %s — %s" % (r["result"], r["detail"]))

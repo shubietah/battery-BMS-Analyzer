@@ -52,6 +52,11 @@ class FakeDevice:
             self.cfg = list(data[:14])
         elif rid == 0x01:
             self.bus.resets += 1
+        elif rid == 0x20:
+            if self.bus.fail_lock:
+                raise OSError("write failed")
+            if not self.bus.ignore_lock:
+                self.lock &= data[1]          # OTP: a bit can only go from 1 to 0
         return len(data)
 
     def write(self, data):
@@ -81,6 +86,7 @@ class FakeDevice:
 class FakeHid:
     def __init__(self, **kw):
         self.sent, self.resets, self.unplugged = [], 0, False
+        self.fail_lock = self.ignore_lock = False
         self.kw = kw
         self.items = [
             {"vendor_id": 0x89C4, "product_id": 0x001D, "path": b"p1", "usage_page": 0xFF00, "serial_number": "",
