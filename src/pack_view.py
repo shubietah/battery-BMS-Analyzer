@@ -102,6 +102,8 @@ class PackView:
 
         self.sample = ttk.Label(page,foreground=SLATE)
         self.sample.pack(fill="x",padx=4)
+        self.firmware_identity_label = ttk.Label(page, text="Firmware identity: waiting for battery reading", wraplength=700)
+        self.firmware_identity_label.pack(fill="x",padx=4)
         actions = ttk.Frame(page)
         actions.pack(fill="x",pady=(0,3))
         ttk.Button(actions,text="Identify chip…",command=self.reg_chip).pack(side="left")
@@ -258,6 +260,20 @@ class PackView:
                 identity.get("model") == result["DeviceName"] and identity.get("serial") == result["SerialNumber"]):
             result["device_type"] = identity.get("device_type") or EMPTY
             result["gauge_firmware"] = identity.get("version") or EMPTY
+        # Only report observed identity; SBS device name is not a controller ID.
+        self.firmware_observed = {}
+        if result and not isinstance(self.adapter,SimAdapter):
+            for field,key in (("manufacturer","ManufacturerName"),("battery_model","DeviceName"),("chemistry","DeviceChemistry"),("firmware_version","gauge_firmware")):
+                value = result.get(key)
+                if value and value != EMPTY:
+                    self.firmware_observed[field] = str(value)
+        if hasattr(self,"firmware_identity_label"):
+            observed = self.firmware_observed
+            self.firmware_identity_label.configure(text=(
+                "Firmware identity: "+observed.get("battery_model","unknown model")+
+                " | version: "+observed.get("firmware_version","unknown")+
+                " | controller and compatibility require verification"
+                if observed else "Firmware identity: no verified physical battery reading"))
         for name,field in self.fields.items():
             field.config(text=result.get(name,EMPTY))
         self.draw_bars()
