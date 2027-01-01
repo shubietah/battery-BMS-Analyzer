@@ -1,0 +1,182 @@
+.............................s............................sssssss../src/tests/test_bench.py:524: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpsadw28iv/dist/power_esp32c3.bin'>
+  open(os.path.join(d, "dist", "power_esp32c3.bin"), "wb").write(b"img")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/test_bench.py:526: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpsadw28iv/manifest.json' mode='w' encoding='UTF-8'>
+  json.dump({"boards": {"esp32c3_power": {"file": "power_esp32c3.bin", "tool": "esptool", "version": 1,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/src/hw_firmware.py:56: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpsadw28iv/dist/power_esp32c3.bin'>
+  digest = hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+........................invalid command name "139910506952256<lambda>"
+    while executing
+"139910506952256<lambda>"
+    ("after" script)
+.......................................................................................................................................invalid command name "139910490530176<lambda>"
+    while executing
+"139910490530176<lambda>"
+    ("after" script)
+..invalid command name "139910486034432<lambda>"
+    while executing
+"139910486034432<lambda>"
+    ("after" script)
+.......invalid command name "139910482141760<lambda>"
+    while executing
+"139910482141760<lambda>"
+    ("after" script)
+.......................................invalid command name "139910515078720tick"
+    while executing
+"139910515078720tick"
+    ("after" script)
+.................................................................................../src/tests/../tools/export_web.py:56: ResourceWarning: unclosed file <_io.TextIOWrapper name='/src/tools/../VERSION' mode='r' encoding='ascii'>
+  version = open(os.path.join(ROOT, "VERSION"), encoding="ascii").read().strip()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../src/tests/test_web_export.py:55: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/kb-ref/studio-bms.js' mode='w' encoding='UTF-8'>
+  open(t + "/kb-ref/studio-bms.js", "w").write("a\n/*BMS_APP_BEGIN*/ old /*BMS_APP_END*/\nb\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/test_web_export.py:56: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/kb-ref/fwstudio.js' mode='w' encoding='UTF-8'>
+  open(t + "/kb-ref/fwstudio.js", "w").write('const V="2612184",X=1;')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/test_web_export.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/tool_versions.js' mode='w' encoding='UTF-8'>
+  open(t + "/tool_versions.js", "w").write('var V={ecu: "1.2.0",\n bms: "0.0.1"};')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/test_web_export.py:58: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/site_config.js' mode='w' encoding='UTF-8'>
+  open(t + "/site_config.js", "w").write('{"tools": [\n  {\n   "id": "bms",\n   "shot": "x",\n   "name": "Battery BMS Analyzer",\n   "ver": "1.2.0",\n   "d": "y"\n  }]}')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/test_web_export.py:59: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/block.js' mode='w' encoding='UTF-8'>
+  open(t + "/block.js", "w").write(js)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/../tools/site_patch.py:17: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/block.js' mode='r' encoding='utf-8'>
+  block = open(block_file, encoding="utf-8").read().strip()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/../tools/site_patch.py:21: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/kb-ref/studio-bms.js' mode='r' encoding='utf-8'>
+  s = open(p, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/../tools/site_patch.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/kb-ref/studio-bms.js' mode='w' encoding='utf-8'>
+  open(p, "w", encoding="utf-8").write(new)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/../tools/site_patch.py:31: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/tool_versions.js' mode='r' encoding='utf-8'>
+  s = open(p, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/../tools/site_patch.py:36: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/tool_versions.js' mode='w' encoding='utf-8'>
+  open(p, "w", encoding="utf-8").write(s2)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/../tools/site_patch.py:38: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/site_config.js' mode='r' encoding='utf-8'>
+  s = open(p, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/../tools/site_patch.py:43: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/site_config.js' mode='w' encoding='utf-8'>
+  open(p, "w", encoding="utf-8").write(s3)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/../tools/site_patch.py:49: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/kb-ref/fwstudio.js' mode='r' encoding='utf-8'>
+  s = open(p, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/../tools/site_patch.py:53: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/kb-ref/fwstudio.js' mode='w' encoding='utf-8'>
+  open(p, "w", encoding="utf-8").write(s2)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/test_web_export.py:61: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/kb-ref/studio-bms.js' mode='r' encoding='UTF-8'>
+  s = open(t + "/kb-ref/studio-bms.js").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/test_web_export.py:63: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/tool_versions.js' mode='r' encoding='UTF-8'>
+  self.assertIn('bms: "9.8.7"', open(t + "/tool_versions.js").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/test_web_export.py:64: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/kb-ref/fwstudio.js' mode='r' encoding='UTF-8'>
+  self.assertNotIn('"2612184"', open(t + "/kb-ref/fwstudio.js").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/src/tests/test_web_export.py:65: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpr1w4pz_8/site_config.js' mode='r' encoding='UTF-8'>
+  self.assertIn('"ver": "9.8.7"', open(t + "/site_config.js").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../src/tests/test_web_export.py:22: ResourceWarning: unclosed file <_io.TextIOWrapper name='/src/tests/../VERSION' mode='r' encoding='UTF-8'>
+  self.assertEqual(self.d["version"], open(os.path.join(ROOT, "VERSION")).read().strip())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..........................invalid command name "139910490338240tick"
+    while executing
+"139910490338240tick"
+    ("after" script)
+invalid command name "139910486211392tick"
+    while executing
+"139910486211392tick"
+    ("after" script)
+invalid command name "139910481860096tick"
+    while executing
+"139910481860096tick"
+    ("after" script)
+invalid command name "139910477669056<lambda>"
+    while executing
+"139910477669056<lambda>"
+    ("after" script)
+can't invoke "event" command: application has been destroyed
+    while executing
+"event generate $w <<ThemeChanged>>"
+    (procedure "ttk::ThemeChanged" line 6)
+    invoked from within
+"ttk::ThemeChanged"
+invalid command name "139910473629440<lambda>"
+    while executing
+"139910473629440<lambda>"
+    ("after" script)
+can't invoke "event" command: application has been destroyed
+    while executing
+"event generate $w <<ThemeChanged>>"
+    (procedure "ttk::ThemeChanged" line 6)
+    invoked from within
+"ttk::ThemeChanged"
+invalid command name "139910451441856<lambda>"
+    while executing
+"139910451441856<lambda>"
+    ("after" script)
+can't invoke "event" command: application has been destroyed
+    while executing
+"event generate $w <<ThemeChanged>>"
+    (procedure "ttk::ThemeChanged" line 6)
+    invoked from within
+"ttk::ThemeChanged"
+invalid command name "139910477948416<lambda>"
+    while executing
+"139910477948416<lambda>"
+    ("after" script)
+can't invoke "event" command: application has been destroyed
+    while executing
+"event generate $w <<ThemeChanged>>"
+    (procedure "ttk::ThemeChanged" line 6)
+    invoked from within
+"ttk::ThemeChanged"
+invalid command name "139910453261888<lambda>"
+    while executing
+"139910453261888<lambda>"
+    ("after" script)
+can't invoke "event" command: application has been destroyed
+    while executing
+"event generate $w <<ThemeChanged>>"
+    (procedure "ttk::ThemeChanged" line 6)
+    invoked from within
+"ttk::ThemeChanged"
+..can't invoke "event" command: application has been destroyed
+    while executing
+"event generate $w <<ThemeChanged>>"
+    (procedure "ttk::ThemeChanged" line 6)
+    invoked from within
+"ttk::ThemeChanged"
+....can't invoke "event" command: application has been destroyed
+    while executing
+"event generate $w <<ThemeChanged>>"
+    (procedure "ttk::ThemeChanged" line 6)
+    invoked from within
+"ttk::ThemeChanged"
+can't invoke "event" command: application has been destroyed
+    while executing
+"event generate $w <<ThemeChanged>>"
+    (procedure "ttk::ThemeChanged" line 6)
+    invoked from within
+"ttk::ThemeChanged"
+can't invoke "event" command: application has been destroyed
+    while executing
+"event generate $w <<ThemeChanged>>"
+    (procedure "ttk::ThemeChanged" line 6)
+    invoked from within
+"ttk::ThemeChanged"
+..s................................
+----------------------------------------------------------------------
+Ran 429 tests in 22.021s
+
+OK (skipped=9)
+ALL 304 BMS DESKTOP CHECKS PASSED
+site patched
