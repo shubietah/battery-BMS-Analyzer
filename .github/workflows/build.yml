@@ -42,6 +42,7 @@ jobs:
           python -I tests/test_cp2112_recovery.py
           python -I tests/test_cp2112_otp_lock.py
           python -I tests/test_fw_contrib.py
+          python -I tests/test_catalog_key.py
           python -I tests/test_firmware_detection.py
           python -I tests/test_laptop_extraction_19.py
           python -I tests/test_web_library.py

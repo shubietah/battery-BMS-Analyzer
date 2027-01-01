@@ -32,3 +32,17 @@ Windows 10/11 rebuild, 1 Jan 2027 (first real-PC result):
     1.9.0 Windows 7 exe: pass (its Tcl does not use zlib1.dll); 1.8.2 Windows 10/11 and Windows 7: pass.
   Rebuilt exe: single file --self-test under Wine rc 0. Started on the owner's real Windows 10/11 PC,
   1 Jan 2027 11:38 UTC (owner's report: "It starts now"). Only start-up was reported; no adapter or pack test.
+
+Final 1.9.0 packages, 1 Jan 2027 (catalogue signing key pinned in data/library_keys.json; includes the zlib1.dll fix):
+e6df7ea6a4df6320b431bc8e3a6bde8ce98c49e8ed5e531aad5f406945eb4c5e  battery-BMS-Analyzer.exe
+18bd67db9378098fcc5ef7820bd2a08c7edc3d4bf19b56ec04473cc65d93c0fd  battery-BMS-Analyzer-v1.9.0-win7-x86.exe
+cdcd5f0f383838f13835ae93f13f166d636dd04a7d40c3433fe509abd5dc388d  battery-BMS-Analyzer-linux-x86_64.tar.gz
+7a39d3dfe40eb42500539c1fc8417498a1481a61c513d034b7b963d4a10612a0  bridge_uno.hex
+2695c317f3950b721395d429aae80ac3b114a837482e7c75831df1205ee91cd0  bridge_esp32c3.bin
+  Same source as the earlier builds apart from data/library_keys.json (checked file by file).
+  Windows 10/11 (Python 3.12.10, PyInstaller 6.22.3) and Windows 7 (Python 3.8.10, PyInstaller 5.13.2):
+    single file --self-test under Wine rc 0; tools/check_bundle_dlls.py pass for both; pinned key present in both.
+  Linux (Python 3.10.12, PyInstaller 6.22.3): unittest discover OK (9 skipped), test_bms 304 checks,
+    single file --self-test passed, GLIBC_2.14, pinned key present.
+  These final files were not yet started on a real PC (the earlier Windows 10/11 rebuild, same source minus the
+  key file, was).
