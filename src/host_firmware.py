@@ -88,6 +88,52 @@ def scan_tables(tables):
     return found
 
 
+HEADER_LEN = 36
+GAUGE_HINTS = (b"BQ20Z", b"BQ30Z", b"BQ40Z", b"BQ4050", b"BQ78350", b"BQ28Z", b"RAJ240", b"SMART BATTERY", b"SBS")
+
+
+def table_check(name, data):
+    """ACPI table header check: signature, declared length against bytes read, and the one-byte checksum."""
+    out = {"name": name, "bytes": len(data), "signature": "", "declared_length": None, "checksum_ok": False,
+           "complete": False}
+    if len(data) < HEADER_LEN:
+        out["problem"] = "shorter than an ACPI table header"
+        return out
+    out["signature"] = data[:4].decode("ascii", "replace")
+    out["declared_length"] = struct.unpack_from("<I", data, 4)[0]
+    out["checksum_ok"] = sum(data) & 0xFF == 0
+    out["complete"] = out["declared_length"] == len(data) and out["checksum_ok"]
+    if out["declared_length"] != len(data):
+        out["problem"] = "declared %d bytes, read %d" % (out["declared_length"], len(data))
+    elif not out["checksum_ok"]:
+        out["problem"] = "checksum does not add up"
+    return out
+
+
+def controller_hints(tables):
+    """Gauge family names written in the AML (strings or comments). A hint for the technician, never an ID."""
+    hints = []
+    for name, data in sorted(tables.items()):
+        upper = data.upper()
+        for h in GAUGE_HINTS:
+            if h in upper and h not in (b"SBS",):
+                hints.append("%s mentions %s" % (name, h.decode()))
+    return hints
+
+
+def completeness(tables, problems):
+    checks = [table_check(n, d) for n, d in sorted(tables.items())]
+    have_dsdt = any(c["signature"] == "DSDT" and c["complete"] for c in checks)
+    incomplete = [c["name"] for c in checks if not c["complete"]]
+    if not tables:
+        state = "none"
+    elif have_dsdt and not incomplete and not problems:
+        state = "complete"
+    else:
+        state = "partial"
+    return {"state": state, "tables": checks, "incomplete": incomplete, "dsdt": have_dsdt, "problems": list(problems)}
+
+
 def scan_text(found):
     lines = ["ACPI battery scan (raw AML, best effort)", "Tables: " + (", ".join(found["tables"]) or "none"),
              "Control-method battery devices (PNP0C0A): %d" % found["control_method_battery"],
@@ -201,7 +247,12 @@ def extract(dest, batteries, include_ec=False, tables_reader=acpi_tables, ec_rea
             (dest / "acpi" / (name + ".bin")).write_bytes(data)
             saved.append("acpi/%s.bin (%d bytes)" % (name, len(data)))
     found = scan_tables(tables)
-    (dest / "acpi-battery-scan.txt").write_text(scan_text(found), encoding="utf-8")
+    done = completeness(tables, issues)
+    hints = controller_hints(tables)
+    scan = scan_text(found) + "\nCompleteness: %s%s\n" % (done["state"], (" (incomplete: " + ", ".join(
+        done["incomplete"]) + ")") if done["incomplete"] else "")
+    scan += "Controller hints in AML (not an identification): " + ("; ".join(hints) or "none") + "\n"
+    (dest / "acpi-battery-scan.txt").write_text(scan, encoding="utf-8")
     saved.append("acpi-battery-scan.txt")
     if include_ec:
         data, issue = ec_reader()
@@ -211,11 +262,29 @@ def extract(dest, batteries, include_ec=False, tables_reader=acpi_tables, ec_rea
             saved += ["ec-ram.bin", "ec-ram.txt"]
         if issue:
             problems.append(issue)
+    import hashlib
+    import json
+    files = [{"file": "acpi/%s.bin" % n, "category": "acpi_reference", "sha256": hashlib.sha256(d).hexdigest(),
+              "bytes": len(d), "complete": table_check(n, d)["complete"], "battery_firmware": False, "flashable": False}
+             for n, d in sorted(tables.items())]
+    if (dest / "ec-ram.bin").exists():
+        ec = (dest / "ec-ram.bin").read_bytes()
+        files.append({"file": "ec-ram.bin", "category": "ec_ram_snapshot", "sha256": hashlib.sha256(ec).hexdigest(),
+                      "bytes": len(ec), "battery_firmware": False, "flashable": False})
+    manifest = {"tool": "BMS Analyzer laptop extraction", "schema": 1, "completeness": done,
+                "controller_hints": hints, "host_path": found["verdict"], "files": files,
+                "note": "ACPI tables and EC RAM are the laptop's host data. They are not the battery gauge's firmware "
+                        "or data flash and are never offered for programming or shared to the global library."}
+    (dest / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    saved.append("manifest.json")
     summary = ["Shubietah Battery BMS Analyzer: laptop battery extraction (read-only)",
                time.strftime("%Y-%m-%d %H:%M:%S"), "", "Saved:"] + ["  " + s for s in saved]
     if problems:
         summary += ["", "Not saved:"] + ["  " + p for p in problems]
-    summary += ["", "Host path to the gauge: " + found["verdict"], "", GAUGE_NOTE]
+    summary += ["", "ACPI capture: %s%s" % (done["state"], ("; incomplete " + ", ".join(done["incomplete"]))
+                                             if done["incomplete"] else ""),
+                "Controller hints (not an identification): " + ("; ".join(hints) or "none"),
+                "", "Host path to the gauge: " + found["verdict"], "", GAUGE_NOTE]
     text = "\n".join(summary) + "\n"
     (dest / "README.txt").write_text(text, encoding="utf-8")
     return text
