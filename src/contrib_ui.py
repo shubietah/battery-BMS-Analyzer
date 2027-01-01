@@ -9,7 +9,10 @@ from tkinter import filedialog, messagebox, ttk
 
 import fw_contrib as fc
 
-VERSION_FILE = None
+KIND_LABELS = {"community_image": "Open firmware", "adapter_firmware": "Adapter firmware",
+               "controller_profile": "Controller profile", "gauge_firmware": "Gauge firmware",
+               "ec_firmware": "EC firmware", "data_flash": "Data flash", "eeprom": "EEPROM",
+               "acpi_reference": "ACPI tables", "original_backup": "Original backup", "oem_package": "OEM package"}
 
 
 def app_version():
@@ -193,7 +196,7 @@ class StatusWindow(tk.Toplevel):
         top = ttk.Frame(self, padding=8)
         top.pack(fill="x")
         self.summary = ttk.Label(top, wraplength=940)
-        self.summary.pack(anchor="w")
+        self.summary.pack(fill="x", anchor="w")
         bar = ttk.Frame(top)
         bar.pack(fill="x", pady=4)
         ttk.Button(bar, text="Sharing settings…", command=self.settings).pack(side="left")
@@ -210,7 +213,8 @@ class StatusWindow(tk.Toplevel):
         self.summary.configure(text=self.ctl.state_text() + ".  Local saves never depend on uploads.")
         self.tree.delete(*self.tree.get_children())
         for e in self.ctl.queue.entries():
-            self.tree.insert("", "end", values=(e.get("label") or e["sha256"][:16], e.get("kind", ""),
+            self.tree.insert("", "end", values=(e.get("label") or e["sha256"][:16],
+                                                KIND_LABELS.get(e.get("kind", ""), e.get("kind", "")),
                                                 e.get("local", ""), fc.STATE_LABELS.get(e["state"], e["state"]),
                                                 " ".join(e.get("reasons") or []) or e["sha256"]))
 
@@ -252,7 +256,7 @@ class CatalogWindow(tk.Toplevel):
         ttk.Button(top, text="Download & verify", command=self.download).pack(side="left", padx=6)
         self.status = ttk.Label(self, padding=(8, 0), wraplength=980,
                                 text="Reviewed entries only • metadata from the shared library • no entry authorizes programming.")
-        self.status.pack(anchor="w")
+        self.status.pack(fill="x", anchor="w")
         cols = (("model", "Battery", 200), ("manufacturer", "Maker", 110), ("controller", "Controller", 150),
                 ("hw", "Board / rev", 90), ("version", "Firmware", 130), ("kind", "Category", 120),
                 ("review", "Review", 90), ("licence", "Licence", 120))
@@ -289,7 +293,7 @@ class CatalogWindow(tk.Toplevel):
         for i, e in enumerate(self.rows):
             self.tree.insert("", "end", iid=str(i), values=(e.get("battery_model"), e.get("manufacturer"),
                              e.get("controller"), e.get("hardware_revision"), e.get("firmware_version"),
-                             e.get("kind"), e.get("status"), e.get("licence")))
+                             KIND_LABELS.get(e.get("kind"), e.get("kind")), e.get("status"), e.get("licence")))
         trust = {"signed": "signature verified", "unsigned": "UNSIGNED catalogue (no signing key published yet)"}[r["trust"]]
         self.status.configure(text="%d reviewed entr%s • %s • %s%s • no entry authorizes programming." % (
             len(self.rows), "y" if len(self.rows) == 1 else "ies", trust, r["source"],

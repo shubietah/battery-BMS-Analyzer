@@ -28,17 +28,18 @@ class Cp2112RecoveryPage(ttk.Frame):
             "Pick the device yourself; nothing is sent until it answers as a CP2112 (part 0x0C). The one-time "
             "programmable USB identity, strings and lock byte are read only and never written. Disconnect the adapter "
             "in the top bar first.")).pack(anchor="w", pady=(2, 6))
-        bar = ttk.Frame(self)
-        bar.pack(fill="x")
         self.buttons = []
-        for text, cmd in (("Scan USB HID", self.scan), ("Validate & read report", self.inspect),
-                          ("Save backup…", self.save_backup), ("Voltage test (0x0B / 0x09)", self.voltage),
-                          ("Cancel stuck transfer…", self.cancel), ("Reset adapter…", self.reset),
-                          ("Verify against backup", self.verify), ("Save as verified profile", self.save_profile),
-                          ("Export diagnostics…", self.export)):
-            b = ttk.Button(bar, text=text, command=cmd)
-            b.pack(side="left", padx=(0, 4), pady=2)
-            self.buttons.append(b)
+        for row_items in ((("Scan USB HID", self.scan), ("Validate & read report", self.inspect),
+                           ("Save backup…", self.save_backup), ("Verify against backup", self.verify),
+                           ("Voltage test (0x0B / 0x09)", self.voltage)),
+                          (("Cancel stuck transfer…", self.cancel), ("Reset adapter…", self.reset),
+                           ("Save as verified profile", self.save_profile), ("Export diagnostics…", self.export))):
+            bar = ttk.Frame(self)
+            bar.pack(fill="x")
+            for text, cmd in row_items:
+                b = ttk.Button(bar, text=text, command=cmd)
+                b.pack(side="left", padx=(0, 4), pady=2)
+                self.buttons.append(b)
         self.devices = ttk.Treeview(self, columns=("id", "known", "product", "serial", "iface"), show="headings",
                                     height=4, selectmode="browse")
         for col, label, w in (("id", "VID:PID", 90), ("known", "Known CP2112 ID", 110), ("product", "Product", 260),
@@ -63,7 +64,9 @@ class Cp2112RecoveryPage(ttk.Frame):
         b = ttk.Button(con, text="Send", command=self.console)
         b.pack(side="left", padx=4)
         self.buttons.append(b)
-        ttk.Label(con, text="Blocked always: 0x01, 0x02, 0x04, 0x06, 0x14, 0x20-0x24.", foreground="#6b7280").pack(side="left")
+        ttk.Label(self, text="Console never sends 0x01 reset, 0x02/0x04 GPIO, 0x06 configuration, 0x14 SMBus "
+                  "writes or 0x20-0x24 one-time programmable reports.", foreground="#6b7280",
+                  wraplength=860).pack(anchor="w")
         self.out = tk.Text(self, height=16, wrap="word")
         self.out.pack(fill="both", expand=True)
 
