@@ -448,6 +448,25 @@ class SectionsUI:
             ttk.Radiobutton(row, text=text, value=value, variable=self.theme_choice,
                             command=self._theme_changed).pack(side="left", padx=(0, 16))
         kit.label(card.body, "The theme applies the next time the app starts.", 9, color=P["muted"], anchor="w").pack(fill="x")
+        share = kit.Card(page, pad=14)
+        share.pack(fill="x", pady=(10, 0))
+        kit.label(share.body, "Global firmware library", 12, "bold", anchor="w").pack(fill="x")
+        kit.label(share.body, "Share eligible open-licence firmware automatically after one opt-in. Local saving "
+                  "never depends on it. Maker firmware, data flash, EEPROM and ACPI tables are never uploaded.", 9,
+                  color=P["text2"], anchor="w", justify="left", wraplength=860).pack(fill="x", pady=(4, 4))
+        self.share_status = kit.label(share.body, "", 9, anchor="w", justify="left", wraplength=860)
+        self.share_status.pack(fill="x")
+        row = kit.frame(share.body)
+        row.pack(fill="x", pady=(6, 0))
+        ttk.Button(row, text="Sharing & uploads…", command=lambda: self.contrib.open_status()).pack(side="left")
+
+        def refresh_share():
+            contrib = getattr(self, "contrib", None)
+            if contrib is not None:
+                self.share_status.configure(text=contrib.state_text())
+        self.refresh_share_status = refresh_share
+        self.root.after(1000, lambda: (refresh_share(), getattr(self, "contrib", None) and
+                                       self.contrib.listeners.append(refresh_share)))
         return page
 
     def _theme_changed(self):

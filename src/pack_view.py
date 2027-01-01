@@ -104,6 +104,8 @@ class PackView:
         self.sample.pack(fill="x",padx=4)
         self.firmware_identity_label = ttk.Label(page, text="Firmware identity: waiting for battery reading", wraplength=700)
         self.firmware_identity_label.pack(fill="x",padx=4)
+        self.firmware_lookup_label = ttk.Label(page, text="Global library: waiting for a physical battery reading", wraplength=700, foreground=SLATE)
+        self.firmware_lookup_label.pack(fill="x",padx=4)
         actions = ttk.Frame(page)
         actions.pack(fill="x",pady=(0,3))
         ttk.Button(actions,text="Identify chip…",command=self.reg_chip).pack(side="left")
@@ -253,6 +255,45 @@ class PackView:
             if mv:
                 chart.create_rectangle(35,y-4,35+(right-35)*mv/scale,y+4,fill="#3685ab",outline="")
 
+    def global_lookup(self, observed):
+        """Automatic global-library lookup on a physical read. Fails closed: an incomplete identity is not sent."""
+        import threading
+        import fw_contrib
+        key = tuple(sorted(observed.items()))
+        if getattr(self, "_lookup_key", None) == key:
+            return
+        self._lookup_key = key
+        observed.setdefault("kind", "gauge_firmware")
+        first = fw_contrib.lookup(observed, opener=lambda *a, **k: (_ for _ in ()).throw(OSError("deferred")))
+        if first["state"] == "incomplete":
+            self._show_lookup("Global library: no lookup; identity incomplete (missing " + ", ".join(first["missing"]) +
+                              "). Unknown identity never matches firmware.")
+            return
+
+        def work():
+            r = fw_contrib.lookup(observed)
+            try:
+                self.root.after(0, lambda: self._show_lookup(self._lookup_text(r)))
+            except RuntimeError:
+                pass
+        threading.Thread(target=work, daemon=True).start()
+        self._show_lookup("Global library: checking reviewed candidates…")
+
+    @staticmethod
+    def _lookup_text(r):
+        if r["state"] != "checked":
+            return "Global library: %s (%s). Local library unaffected." % (r["state"], r.get("error", ""))
+        exact = [c for c in r["candidates"] if c["state"] == "metadata_match"]
+        return ("Global library: %d reviewed candidate(s), %d with every identity field matching. No candidate "
+                "authorizes programming; back up, check electrically and verify readback first." %
+                (len(r["candidates"]), len(exact)))
+
+    def _show_lookup(self, text):
+        label = getattr(self, "firmware_lookup_label", None)
+        if label is not None:
+            label.configure(text=text)
+        self.firmware_lookup_text = text
+
     def show_sample(self,rows):
         result = values(rows)
         identity = getattr(self,"pack_identity",{})
@@ -267,6 +308,9 @@ class PackView:
                 value = result.get(key)
                 if value and value != EMPTY:
                     self.firmware_observed[field] = str(value)
+            device_type = result.get("device_type")
+            if device_type and device_type != EMPTY:
+                self.firmware_observed["controller"] = str(device_type)   # from read-only chip identification
         if hasattr(self,"firmware_identity_label"):
             observed = self.firmware_observed
             self.firmware_identity_label.configure(text=(
@@ -274,6 +318,8 @@ class PackView:
                 " | version: "+observed.get("firmware_version","unknown")+
                 " | controller and compatibility require verification"
                 if observed else "Firmware identity: no verified physical battery reading"))
+            if observed:
+                self.global_lookup(dict(observed))
         for name,field in self.fields.items():
             field.config(text=result.get(name,EMPTY))
         self.draw_bars()

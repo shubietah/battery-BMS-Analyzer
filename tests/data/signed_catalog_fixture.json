@@ -1,0 +1,35 @@
+{
+ "public_key": "ZO+tASrwFmKGV34UZ6yx/nEVbA3r9/BCytcLnnmdVbg=",
+ "key_id": "test-1",
+ "signed": {
+  "schema": 2,
+  "generated_at": "2027-01-01T12:00:00Z",
+  "query": "dyson",
+  "limit": 100,
+  "repair_authorized": false,
+  "entries": [
+   {
+    "sha256": "8560a5b12688e93dd49b1258ed334ddf118c97d83010b03212f6d735b33280e3",
+    "kind": "community_image",
+    "byte_size": 41436,
+    "manufacturer": "Dyson",
+    "battery_model": "V6 SV04",
+    "controller": "PIC16LF1847",
+    "hardware_revision": "61462",
+    "firmware_version": "FU-Dyson-BMS V1",
+    "memory_layout": "",
+    "chemistry": "Li-ion",
+    "series": "6",
+    "licence": "GPL-3.0-only",
+    "source_url": "https://github.com/tinfever/FW-Dyson-BMS/releases/tag/release-v1",
+    "status": "verified",
+    "note": "café"
+   }
+  ],
+  "signature": {
+   "alg": "ed25519",
+   "key_id": "test-1",
+   "value": "Bn3GHFSuuS9it27a99exqrTtQ/rjBLO+C9qycvCONLtsnor9p2O2pqiwUcjwN/hJVXeXMCgBCM7xGXLueSDHAQ=="
+  }
+ }
+}

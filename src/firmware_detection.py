@@ -4,7 +4,7 @@ import hashlib
 FIELDS = ("manufacturer", "battery_model", "controller", "hardware_revision",
           "firmware_version", "kind", "memory_layout", "chemistry", "series")
 UNKNOWN = {"", "unknown", "n/a", "?", "-", "—", "unspecified", "stock"}
-KINDS = {"gauge_firmware", "data_flash", "eeprom", "ec_firmware"}
+KINDS = {"gauge_firmware", "data_flash", "eeprom", "ec_firmware", "community_image"}
 
 def normalize(value):
     return str(value).strip().casefold() if value is not None else ""

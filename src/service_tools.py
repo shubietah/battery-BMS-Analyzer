@@ -54,6 +54,9 @@ class Refused(ValueError):
 
 # ---- backup ----
 
+EXTRACTION_LISTENERS = []   # callbacks(data, meta) after a backup is saved locally
+
+
 def can_backup(adapter):
     return hasattr(adapter, "read_df_block")
 
@@ -93,6 +96,11 @@ def backup(adapter, chip, folder, pack_id, progress=None):
             "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "time": time.time(),
             "device": _device(adapter), "source": core.SVC[chip]["doc"]}
     base.with_suffix(".json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    for listener in list(EXTRACTION_LISTENERS):
+        try:     # recorded for the sharing status only: data flash is never uploaded (keys, serials)
+            listener(data, {"kind": "data_flash", "controller": chip, "label": base.name + ".bin"})
+        except Exception:
+            pass
     return base.with_suffix(".json")
 
 

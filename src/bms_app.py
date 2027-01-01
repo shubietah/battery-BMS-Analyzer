@@ -196,6 +196,8 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         self.studio = Studio(files, self)
         from library_ui import LibraryPage
         self.fw_library = LibraryPage(files)
+        from contrib_ui import Contributions
+        self.contrib = self.fw_library.contrib = Contributions(self)
         self._tab_library_updates(files)
         self._tab_recover(advanced)
         self._tab_eeprom(advanced)
