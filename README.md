@@ -4,7 +4,7 @@
 
 ### Portable desktop 1.8.2
 
-Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. MCP2221(A) is an experimental read-only SBS option; EV2400 requires the installed TI runtime on Windows. See [release notes](RELEASE_NOTES.md).
+Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). MCP2221(A) is an experimental read-only SBS option; EV2400 requires the installed TI runtime on Windows. See [release notes](RELEASE_NOTES.md).
 
 ## New in 1.8.2
 
@@ -122,8 +122,8 @@ See the [controller matrix and bench guide](docs/PROFILES.md) for the exact scop
 
 ### BQ40Z50-R4 fault reports
 
-Connect the simulator first. Open Service (writes) → Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
-The simulator starts with capacity degradation. Clear comparison or disconnect when changing packs.
+Connect the pack first. Open Service (writes) → Reset → Read R4 faults, repeat to compare with the preceding successful snapshot, then Save fault report.
+Clear comparison or disconnect when changing packs.
 For real hardware independently verify the exact revision, stop scripts and polling, and compare the three full values against the manufacturer's tool.
 The revision is operator-selected. Other revisions have no verified decoder here.
 See [TI SLUUCH2](https://www.ti.com/lit/ug/sluuch2/sluuch2.pdf), SafetyStatus, PFStatus and OperationStatus.
@@ -251,8 +251,7 @@ Linux the app reports it as unavailable.
 ```
 python3 src/bms_app.py
 ```
-It opens on a **simulated pack**: click **Connect**, accept the notice on **About**, and every tab works. Then pick a
-real adapter in the top bar.
+Pick the adapter in the top bar, click **Connect** and accept the notice on **About**.
 
 1. Wire your adapter (see below) and connect the pack's SDA / SCL / GND.
 2. **Read / Health** → read the pack. Read it twice and compare.

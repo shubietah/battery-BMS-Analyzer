@@ -12,6 +12,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
+import os as _os
+_os.environ.setdefault("FWSTUDIO_BMS_FAKE", "1")  # tests use the internal simulated pack; the UI never offers it
 os.environ.setdefault("BMS_THEME", "dark")
 
 import bms_adapters as adapters  # noqa: E402
@@ -406,7 +408,7 @@ class Gui(unittest.TestCase):
         finally:
             app.disconnect()
             app.manual_series.set(0)
-        self.assertEqual(len(app.cell_preview.cells.indices()), 13)
+        self.assertFalse(hasattr(app, "cell_preview"))   # 1.9: no simulated preview in Preferences
 
     def test_saved_setup_and_capabilities(self):
         app = self.app
@@ -427,15 +429,28 @@ class Gui(unittest.TestCase):
         self.app.open_wizard()
         self.assertEqual(len(self.app.wz_steps), 7)
 
-    def test_simulator_hidden_unless_turned_on(self):
+    def test_simulator_never_offered_to_users(self):
         import os, tempfile, theme
         from unittest import mock
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "settings.json")
             with mock.patch.dict(os.environ, {"FWSTUDIO_BMS_FAKE": ""}):
                 self.assertFalse(theme.show_simulator(path))
-                theme.save_settings({"show_simulator": True}, path)
-                self.assertTrue(theme.show_simulator(path))
+                theme.save_settings({"show_simulator": True}, path)   # an old 1.8.2 setting is ignored
+                self.assertFalse(theme.show_simulator(path))
+
+    def test_adapter_list_has_no_simulator_for_users(self):
+        import os
+        from unittest import mock
+        before = self.app._adapter_cb.get()
+        with mock.patch.dict(os.environ, {"FWSTUDIO_BMS_FAKE": ""}):
+            self.app.update_connection_options()
+            values = list(self.app._adapter_cb.cget("values"))
+            self.assertTrue(values)
+            self.assertFalse([v for v in values if v.lower().startswith("sim")], values)
+        self.app.update_connection_options()
+        self.app._adapter_cb.set(before)
+        self.app.adapter_changed()
 
     def test_workshop_board_pictures(self):
         import workshop14

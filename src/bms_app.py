@@ -3,9 +3,9 @@
 
 A local Windows/desktop tool for servicing battery packs you own or are authorised to service, modelled on
 the layout of tools like NLBA but with NO scraped key database. It reuses the Firmware Studio command logic
-(bms_core / bms_service) and adapter drivers. Run with no hardware using the built-in simulated pack.
+(bms_core / bms_service) and adapter drivers.
 
-    python3 bms_app.py            # opens on the simulated pack
+    python3 bms_app.py
 
 Safety rules (enforced in bms_core / bms_service): writes only to ManufacturerAccess (SMBus 0x00); documented
 command values only; the key store starts empty and is the user's own; charge/discharge is monitor+log only.
