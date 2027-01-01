@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Global BMS Firmware Library</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#16334a;font:16px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}header{border-bottom:3px solid #006c67;padding-bottom:12px}form{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}input{flex:1;min-width:180px;padding:12px;border:1px solid #94a3b8;border-radius:6px;font:inherit}button{background:#006c67;color:white;border:0;border-radius:6px;padding:12px 20px;font:inherit}article{background:white;border:1px solid #dbe3ea;border-radius:8px;padding:16px;overflow-wrap:anywhere}#results{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}small{color:#475569}
+</style></head><body><main><header><h1>Global BMS Firmware Library</h1><p>Verified firmware catalogue · shared with Battery BMS Analyzer</p></header>
+<form id="search"><label for="q">Search manufacturer, model or controller</label><input id="q" maxlength="128" type="search"><button>Search</button></form>
+<p id="status" role="status">Loading catalogue…</p><section id="results" aria-label="Firmware records"></section><p><small>Metadata only. A catalogue match does not authorize firmware programming.</small></p></main>
+<script>
+const form=document.getElementById('search'), results=document.getElementById('results'), status=document.getElementById('status');
+let generation=0;
+async function search(){
+ const current=++generation;results.replaceChildren();status.textContent='Searching…';
+ try{
+ const response=await fetch('https://bms-firmware-api.shubietah.workers.dev/v1/catalog?'+new URLSearchParams({q:document.getElementById('q').value}),{credentials:'omit'});
+ if(!response.ok)throw Error('Unavailable');
+ const data=await response.json();if(current!==generation)return;
+ for(const row of data.entries){
+ const card=document.createElement('article'),title=document.createElement('h2');title.textContent=row.battery_model;card.append(title);
+ for(const key of ['manufacturer','controller','hardware_revision','firmware_version','kind','status','byte_size','sha256']){
+ const p=document.createElement('p');p.textContent=key.replaceAll('_',' ')+': '+String(row[key]??'');card.append(p);}
+ results.append(card);}
+ status.textContent=data.entries.length?data.entries.length+' verified records (up to 100 per search)':'No verified records found.';
+ }catch(e){if(current===generation)status.textContent='Global catalogue unavailable. Please try again later.';}
+}
+form.addEventListener('submit',e=>{e.preventDefault();search()});search();
+</script></body></html>
