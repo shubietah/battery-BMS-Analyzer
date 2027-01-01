@@ -57,6 +57,16 @@ NOTICE = (
     "of secrets, and never authorizes programming a battery.")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: uploads and catalogue reads go to the fixed API host only."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, "redirect refused", headers, fp)
+
+
+OPEN_URL = urllib.request.build_opener(_NoRedirect).open
+
+
 def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -295,7 +305,7 @@ def _client_file():
 class Uploader:
     """Background uploads with bounded retries. Only https to the fixed API host."""
 
-    def __init__(self, queue, api=API_BASE, opener=urllib.request.urlopen, client_path=None, clock=time.time,
+    def __init__(self, queue, api=API_BASE, opener=OPEN_URL, client_path=None, clock=time.time,
                  app_version=""):
         if not api.startswith("https://"):
             raise ValueError("API must be https")
@@ -465,7 +475,7 @@ def validate_entries(entries):
 
 
 class Catalog:
-    def __init__(self, api=API_BASE, opener=urllib.request.urlopen, cache=None, keys=None):
+    def __init__(self, api=API_BASE, opener=OPEN_URL, cache=None, keys=None):
         self.api, self.opener = api.rstrip("/"), opener
         self.cache = Path(cache) if cache else data_dir() / "global-catalog-cache.json"
         self.keys = trusted_catalog_keys() if keys is None else keys
@@ -524,7 +534,7 @@ class Catalog:
 REQUIRED_FOR_LOOKUP = ("manufacturer", "battery_model", "controller", "hardware_revision", "firmware_version", "kind")
 
 
-def lookup(observed, api=API_BASE, opener=urllib.request.urlopen, keys=None):
+def lookup(observed, api=API_BASE, opener=OPEN_URL, keys=None):
     """Candidate firmware for a connected pack. Fails closed: missing identity -> no query at all."""
     import firmware_detection as fd
     missing = [f for f in REQUIRED_FOR_LOOKUP if fd.normalize(observed.get(f)) in fd.UNKNOWN]

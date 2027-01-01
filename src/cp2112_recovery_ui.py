@@ -48,8 +48,8 @@ class Cp2112RecoveryPage(ttk.Frame):
             self.devices.column(col, width=w, anchor="w")
         self.devices.pack(fill="x", pady=4)
         self.devices.bind("<<TreeviewSelect>>", lambda e: self._forget_session())
-        self.state = ttk.Label(self, text="No device selected.", foreground="#b45309")
-        self.state.pack(anchor="w")
+        self.status_label = ttk.Label(self, text="No device selected.", foreground="#b45309")
+        self.status_label.pack(anchor="w")
         con = ttk.LabelFrame(self, text="Advanced HID console (read-only feature reports and allow-listed requests)",
                              padding=6)
         con.pack(fill="x", pady=4)
@@ -86,7 +86,7 @@ class Cp2112RecoveryPage(ttk.Frame):
             self.session.close()
         self.session = None
         cand = self.selected()
-        self.state.configure(text=("Selected %s, not validated yet." % cand["usb_id"]) if cand else "No device selected.",
+        self.status_label.configure(text=("Selected %s, not validated yet." % cand["usb_id"]) if cand else "No device selected.",
                              foreground="#b45309")
 
     def selected(self):
@@ -168,7 +168,7 @@ class Cp2112RecoveryPage(ttk.Frame):
         def done(snap):
             self.last = snap
             d = snap.get("decoded", {})
-            self.state.configure(text="Validated CP2112 %s, revision %d." % (snap["device"]["usb_id"], snap["revision"]),
+            self.status_label.configure(text="Validated CP2112 %s, revision %d." % (snap["device"]["usb_id"], snap["revision"]),
                                  foreground="#15803d")
             self.write(json.dumps({"part": "0x0C", "revision": snap["revision"], "smbus": d.get("smbus"),
                                    "usb_configuration": d.get("usb"), "lock": d.get("lock"),

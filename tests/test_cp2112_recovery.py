@@ -380,7 +380,7 @@ class Page(unittest.TestCase):
         self.root.update()
         page.inspect()
         self.pump(lambda: page.last is not None and not page.busy)
-        self.assertIn("Validated CP2112 89C4:001D", page.state.cget("text"))
+        self.assertIn("Validated CP2112 89C4:001D", page.status_label.cget("text"))
         page.c_action.set("out")
         page.c_id.set("20")
         page.c_payload.set("00")

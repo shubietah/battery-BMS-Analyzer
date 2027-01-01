@@ -215,6 +215,14 @@ class QueueAndUpload(unittest.TestCase):
         self.assertEqual(r["state"], "blocked")
         self.assertFalse([c for c in srv.calls if c[1].endswith("/v1/contributions")])
 
+    def test_redirects_are_refused(self):
+        import http.client
+        h = fc._NoRedirect()
+        req = urllib.request.Request(fc.API_BASE + "/v1/contributions", data=b"x", method="POST")
+        with self.assertRaises(urllib.error.HTTPError):
+            h.redirect_request(req, io.BytesIO(b""), 302, "Found", http.client.HTTPMessage(), "https://evil.example/")
+        self.assertIs(fc.Uploader(fresh(True)).opener, fc.OPEN_URL)
+
     def test_https_only(self):
         with self.assertRaises(ValueError):
             fc.Uploader(fresh(True), api="http://example.org")
