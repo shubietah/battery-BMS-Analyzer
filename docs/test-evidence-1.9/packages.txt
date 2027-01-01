@@ -30,4 +30,5 @@ Windows 10/11 rebuild, 1 Jan 2027 (first real-PC result):
   tools/check_bundle_dlls.py (import tables of every bundled binary vs bundled files and Windows DLLs):
     rebuilt Windows 10/11 exe: pass; first 1.9.0 Windows 10/11 exe: MISSING zlib1.dll needed by tcl86t.dll;
     1.9.0 Windows 7 exe: pass (its Tcl does not use zlib1.dll); 1.8.2 Windows 10/11 and Windows 7: pass.
-  Rebuilt exe: single file --self-test under Wine rc 0. Still needs a start on the real PC.
+  Rebuilt exe: single file --self-test under Wine rc 0. Started on the owner's real Windows 10/11 PC,
+  1 Jan 2027 11:38 UTC (owner's report: "It starts now"). Only start-up was reported; no adapter or pack test.
