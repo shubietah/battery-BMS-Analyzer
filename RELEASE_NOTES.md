@@ -1,4 +1,4 @@
-# Shubietah Battery BMS Analyzer 1.9.0 (release candidate, not published)
+# Shubietah Battery BMS Analyzer 1.9.0
 
 CP2112 Recovery Center, a shared global firmware library with consent-based contributions, automatic firmware
 identity checks that fail closed, and fuller laptop ACPI extraction. Everything in 1.8.2 is kept. The simulated pack
@@ -13,7 +13,7 @@ is no longer offered anywhere in the interface.
 * **Advanced OTP hardware lock** (separate, for new CP2112 adapters): permanently locks chosen USB identity
   fields after a backup and typed confirmation. Physical writes are switched off in this build until bench
   validation on a sacrificial adapter.
-* **Global firmware library**: search reviewed entries (Firmware library › Global library), see whether the
+* **Global firmware library** (live service, signed catalogue): search reviewed entries (Firmware library › Global library), see whether the
   catalogue signature verified, use earlier results offline, download with a SHA-256 check.
 * **Sharing** (Settings › Preferences › Global firmware library, or Firmware library › Sharing & uploads): after one
   opt-in, eligible open-licence firmware is uploaded automatically; each file shows its local and cloud state.
@@ -24,8 +24,15 @@ is no longer offered anywhere in the interface.
   controller hints.
 * **Simulated pack removed** from the adapter list, Preferences and help.
 
-Not verified: real Windows 7/10/11 PCs, physical adapters and packs, the live global library service (not yet
-deployed with uploads). See docs/v1.9-status.md.
+What was checked: all 33 Python test files and the 13 library service tests pass; the three packages pass their
+own self-test (Linux in a container, both Windows builds under Wine) and a check that every DLL they need is
+included; the Windows 10/11 exe started on a real Windows 10/11 PC (the build just before the signing key was
+added). The global library service is live with uploads
+switched off, and the catalogue it serves verifies against the key built into the app.
+
+Not verified yet: real CP2112 adapters and packs (Recovery Center, voltage test, readings), the OTP lock (it cannot
+write in this build), Windows 7 and Linux on real PCs, and uploads (off until a security review). The global
+catalogue is empty until entries are reviewed. See docs/v1.9-status.md.
 
 # Shubietah Battery BMS Analyzer 1.8.2
 
