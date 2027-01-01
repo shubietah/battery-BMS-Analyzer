@@ -74,7 +74,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
         self.last_report = None
         self.pack_identity = {}
         self.adapter = None
-        self.adapter_kind = tk.StringVar(value="sim")
+        self.adapter_kind = tk.StringVar(value="sim" if os.environ.get("FWSTUDIO_BMS_FAKE") else "cp2112")
         self.chip = tk.StringVar(value="bq40z50")
         self.accepted = tk.BooleanVar(value=False)
         self.autosave = tk.BooleanVar(value=False)
@@ -390,7 +390,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
             messagebox.showinfo(APP,"Stop the battery reader before starting another operation.")
             return False
         if not self.adapter:
-            messagebox.showwarning(APP, "Connect an adapter first. To practise without hardware, turn on the simulated pack in Settings › Preferences.")
+            messagebox.showwarning(APP, "Connect a physical adapter first.")
             return False
         return True
 
