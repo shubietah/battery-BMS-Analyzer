@@ -132,7 +132,7 @@ class PinoutFinderWindow:
             self.stop.set()
             return
         if not getattr(self.app, "adapter", None):
-            messagebox.showwarning("Pinout finder", "Connect an adapter first (Simulated pack works for a demo).",
+            messagebox.showwarning("Pinout finder", "Connect an adapter first. For a demo, turn on the simulated pack in Settings › Preferences.",
                                    parent=self.win)
             return
         cands = self.check_pads()

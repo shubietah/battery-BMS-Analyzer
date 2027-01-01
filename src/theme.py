@@ -64,6 +64,14 @@ def load_settings(path=None):
         return {}
 
 
+def show_simulator(path=None):
+    """The simulated pack is hidden from the adapter lists unless turned on in Settings › Preferences
+    (or for automated tests, which set FWSTUDIO_BMS_FAKE)."""
+    if os.environ.get("FWSTUDIO_BMS_FAKE"):
+        return True
+    return bool(load_settings(path).get("show_simulator"))
+
+
 def save_settings(values, path=None):
     path = path or settings_path()
     data = load_settings(path)

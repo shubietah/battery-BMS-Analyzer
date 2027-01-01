@@ -390,7 +390,7 @@ class App(SectionsUI, LibraryUpdatesMixin, DashboardUI, ConnectionUI, HomeUI, Se
             messagebox.showinfo(APP,"Stop the battery reader before starting another operation.")
             return False
         if not self.adapter:
-            messagebox.showwarning(APP, "Connect an adapter first (the simulated pack needs no hardware).")
+            messagebox.showwarning(APP, "Connect an adapter first. To practise without hardware, turn on the simulated pack in Settings › Preferences.")
             return False
         return True
 

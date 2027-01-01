@@ -427,6 +427,52 @@ class Gui(unittest.TestCase):
         self.app.open_wizard()
         self.assertEqual(len(self.app.wz_steps), 7)
 
+    def test_simulator_hidden_unless_turned_on(self):
+        import os, tempfile, theme
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "settings.json")
+            with mock.patch.dict(os.environ, {"FWSTUDIO_BMS_FAKE": ""}):
+                self.assertFalse(theme.show_simulator(path))
+                theme.save_settings({"show_simulator": True}, path)
+                self.assertTrue(theme.show_simulator(path))
+
+    def test_workshop_board_pictures(self):
+        import workshop14
+        from tkinter import ttk
+        frame = ttk.Frame(self.root)
+        refs = []
+        self.assertEqual(workshop14.photo_panel(frame, "Dyson V11 click-in", refs), 1 if workshop14_pillow() else 0)
+        self.assertEqual(workshop14.photo_panel(frame, "Dyson V12 Detect Slim", refs), 0)
+        frame.destroy()
+
+    def test_makita_wiring_diagram(self):
+        app = self.app
+        for key, supply, enable, data in (("Uno R3 / Nano • Makita OBI", "5 V", "D8", "D6"),
+                                          ("ESP32-C3 • Makita OBI", "3.3 V", "GPIO0", "GPIO1")):
+            app.go(app.wire_page)
+            app.wire_pick.set(key)
+            app.render_wire()
+            self.root.update()
+            texts = " ".join(app.canvas_wire.itemcget(i, "text") for i in app.canvas_wire.find_all()
+                             if app.canvas_wire.type(i) == "text")
+            for word in (supply, enable, data, "4.7 kΩ", "120 Ω", "1 kΩ", "VBAT+", "VBAT−", "Enable", "1-Wire data"):
+                self.assertIn(word, texts, key)
+            note = app.wire_note.get("1.0", "end")
+            self.assertIn("Blown fuse", note)
+            self.assertIn("Broken balance tab", note)
+        app.wire_pick.set("CP2112")
+        app.render_wire()
+        self.assertEqual(int(app.canvas_wire.cget("height")), 205)
+
+
+def workshop14_pillow():
+    try:
+        import PIL  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
 
 if __name__ == "__main__":
     unittest.main()

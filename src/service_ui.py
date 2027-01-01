@@ -96,7 +96,7 @@ class ServiceTools(ttk.Frame):
     def _adapter(self):
         a = getattr(self.app, "adapter", None)
         if a is None:
-            raise ValueError("Connect the adapter (top bar) first. The simulated pack needs no hardware.")
+            raise ValueError("Connect the adapter (top bar) first. To practise without hardware, turn on the simulated pack in Settings › Preferences.")
         return a
 
     def run(self, action):

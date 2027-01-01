@@ -2,9 +2,14 @@
 
 **© 2026 Shubietah · Windows and Linux**
 
-### Portable desktop 1.8.1
+### Portable desktop 1.8.2
 
 Windows users can run the single executable from [Releases](../../releases) without pip. For USB setup see **Connect → USB drivers** (or the USB setup button at the top right). Start with the simulator. MCP2221(A) is an experimental read-only SBS option; EV2400 requires the installed TI runtime on Windows. See [release notes](RELEASE_NOTES.md).
+
+## New in 1.8.2
+
+Makita LXT wiring diagram for Uno/Nano and ESP32-C3, board pictures in the Battery workshop, and the simulated pack
+hidden from the adapter list (turn it on in Settings › Preferences to practise).
 
 ## New in 1.8.1
 

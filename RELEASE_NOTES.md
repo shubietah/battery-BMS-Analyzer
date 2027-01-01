@@ -1,11 +1,24 @@
-# Shubietah Battery BMS Analyzer 1.8.1
+# Shubietah Battery BMS Analyzer 1.8.2
+
+Makita LXT wiring diagram (our own drawing), board pictures in the Battery workshop, and the simulated pack hidden from the adapter list. Everything in 1.8.1 is kept.
+
+## New in 1.8.2
+
+* **Makita LXT wiring:** Connection › Adapter & wiring › Wiring now draws the ArduinoOBI circuit for an Uno/Nano (D8 enable, D6 1-Wire, 5 V pull-ups) and an ESP32-C3 (GPIO0 enable, GPIO1 1-Wire, 3.3 V pull-ups), with 4.7 kΩ pull-ups, 120 Ω series resistors and the optional 1 kΩ wake-up load, plus notes on blown fuses and broken balance tabs.
+* **Board pictures in the Battery workshop:** Dyson V11 click-in, V11 screw-in and V15 Detect show the bundled SWD header picture (click to enlarge). Packs without a bundled picture say so.
+* **Simulated pack hidden:** it no longer appears in the adapter list. To practise without hardware, turn it on in Settings › Preferences › Training.
+* **Detailed readings:** the SOC, SOH and cell charts now follow the dark theme.
+
+Not verified: real Windows 10/11 and Windows 7 PCs, physical adapters and packs. Builds were checked with the app's self-test (Windows under Wine).
+
+## 1.8.1
 
 New dark workshop design with the approved sections (Overview, Connection, Diagnostics, Battery service, Firmware, Bench testing, Database, Settings), a colourful Overview dashboard, independent battery lock / security / permanent-failure status, read-only controller identification, a dynamic 1S-32S cell monitor, a 7-step cell replacement and firmware library updates that do not need a new app release. Every 1.8.0 page, adapter, controller profile and firmware file is kept (see docs/PARITY-1.8.1.md). No 1.8.1 function has been tried on a real pack, a real adapter or a Windows 7 PC yet.
 
 ## Choose one download
 
 * **Windows x86 (also runs on x64 Windows)** — Run `battery-BMS-Analyzer.exe` directly. The portable build includes the Python runtime, desktop UI, serial and HID modules, device data, adapter firmware and flashing utilities. No source tree or Python installation is needed. Windows may still require hardware drivers. TI EV2300/EV2400 requires the separate legacy TI control. See Connection → Adapter & wiring or Settings → Help & about.
-* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.8.1-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
+* **Windows 7 (32-bit, also 64-bit Windows 7 SP1)** — Run `battery-BMS-Analyzer-v1.8.2-win7-x86.exe`. Same features, built with Python 3.8 for Windows 7. Needs the Universal C Runtime update (KB2999226). The normal Windows file needs Windows 8.1 or later. See docs/WINDOWS7.md.
 * **Linux x86-64** — Extract `battery-BMS-Analyzer-linux-x86_64.tar.gz` and run `./battery-BMS-Analyzer` in a graphical desktop. USB permissions and system libraries apply. Adapter updates on Linux need avrdude or esptool.
 * **SHA256SUMS.txt** — Compare with the SHA-256 of the downloaded file.
 * **bridge_uno.hex** — Optional standalone SMBus adapter firmware. It is already inside both applications.
