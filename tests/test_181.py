@@ -427,6 +427,25 @@ class Gui(unittest.TestCase):
         self.app.open_wizard()
         self.assertEqual(len(self.app.wz_steps), 7)
 
+    def test_makita_wiring_diagram(self):
+        app = self.app
+        for key, supply, enable, data in (("Uno R3 / Nano • Makita OBI", "5 V", "D8", "D6"),
+                                          ("ESP32-C3 • Makita OBI", "3.3 V", "GPIO0", "GPIO1")):
+            app.go(app.wire_page)
+            app.wire_pick.set(key)
+            app.render_wire()
+            self.root.update()
+            texts = " ".join(app.canvas_wire.itemcget(i, "text") for i in app.canvas_wire.find_all()
+                             if app.canvas_wire.type(i) == "text")
+            for word in (supply, enable, data, "4.7 kΩ", "120 Ω", "1 kΩ", "VBAT+", "VBAT−", "Enable", "1-Wire data"):
+                self.assertIn(word, texts, key)
+            note = app.wire_note.get("1.0", "end")
+            self.assertIn("Blown fuse", note)
+            self.assertIn("Broken balance tab", note)
+        app.wire_pick.set("CP2112")
+        app.render_wire()
+        self.assertEqual(int(app.canvas_wire.cget("height")), 205)
+
 
 if __name__ == "__main__":
     unittest.main()

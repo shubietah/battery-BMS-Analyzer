@@ -135,6 +135,84 @@ def draw(canvas, name):
             canvas.create_text(w*x,y,text=txt,fill=color,font=("TkDefaultFont",10,"bold"))
 
 
+# Makita LXT schematic (our own drawing). Pins follow the bundled ArduinoOBI firmware (MIT, Martin Jansson):
+# Uno/Nano D8 = enable, D6 = 1-Wire data; ESP32-C3 GPIO0 = enable, GPIO1 = 1-Wire data.
+MAKITA_PINS = {"Uno R3 / Nano • Makita OBI": ("Arduino Uno / Nano", "5 V", "D8", "D6"),
+               "ESP32-C3 • Makita OBI": ("ESP32-C3", "3.3 V", "GPIO0", "GPIO1")}
+MAKITA_NOTES = (
+    "Pull-ups: one 4.7 kΩ resistor from each signal to the board's own logic supply ({vcc}). "
+    "On an ESP32-C3 that is the 3.3 V pin, never 5 V.\n"
+    "Series resistors: a 120 Ω resistor in the enable line and another in the 1-Wire line, at the battery side, "
+    "protect the board pins if a pack holds a line high or low. Recommended, not required by the firmware.\n"
+    "Wake-up load (optional): a pack in deep sleep may not answer until current flows from its power terminals. "
+    "A 1 kΩ resistor rated 0.5 W or more across VBAT+ and VBAT− wakes it, and so does putting it on a Makita charger or tool "
+    "for a moment. Remove the load after reading.\n"
+    "Ground: connect the board GND to VBAT− only. The board never takes power from the pack.\n\n"
+    "AFTER READING\n"
+    "Blown fuse: clearing errors doesn't repair hardware. If a tool or charger still gets no power, open the pack and check "
+    "the fuse between the cells and the output. Power on the outer terminals with none at the inner + terminal also points to the fuse.\n"
+    "Broken balance tab: a normal pack voltage with one cell group reading very low next to one reading very high usually means "
+    "a cracked tab between the board and that cell group, often after a drop. Check each tab and resolder it before clearing errors, "
+    "or the pack will lock again.")
+
+
+def draw_makita(canvas, name):
+    board, vcc, en, ow = MAKITA_PINS[name]
+    canvas.delete("all")
+    w = max(canvas.winfo_width(), 620)
+    ink, blue, green, grey, amber = "#173650", "#205ba4", "#036b65", "#515d70", "#92400e"
+    font, bold = ("TkDefaultFont", 9), ("TkDefaultFont", 10, "bold")
+
+    def res(x, y, label, vertical=False, color=ink, side="left"):
+        if vertical:
+            canvas.create_rectangle(x-6, y-16, x+6, y+16, outline=color, width=2, fill="white")
+            if side == "left":
+                canvas.create_text(x-10, y, text=label, anchor="e", fill=color, font=font)
+            else:
+                canvas.create_text(x+10, y, text=label, anchor="w", fill=color, font=font)
+        else:
+            canvas.create_rectangle(x-18, y-6, x+18, y+6, outline=color, width=2, fill="white")
+            canvas.create_text(x, y-15, text=label, fill=color, font=font)
+
+    def dot(x, y, color):
+        canvas.create_oval(x-4, y-4, x+4, y+4, fill=color, outline="")
+
+    left, right = 20, w*.30
+    canvas.create_rectangle(left, 16, right, 284, fill="#f2f7fb", outline="#c8d8e6")
+    canvas.create_rectangle(left, 16, right, 48, fill=ink, outline="")
+    canvas.create_text((left+right)/2, 32, text=board, fill="white", font=bold)
+    pack_l, pack_r = w*.78, w-20
+    canvas.create_rectangle(pack_l, 16, pack_r, 284, fill="#f2f7fb", outline="#c8d8e6")
+    canvas.create_rectangle(pack_l, 16, pack_r, 48, fill=ink, outline="")
+    canvas.create_text((pack_l+pack_r)/2, 32, text="Makita LXT pack", fill="white", font=bold)
+    y_vcc, y_en, y_ow, y_gnd, y_bp = 70, 130, 180, 256, 222
+    for y, pin, color in ((y_vcc, vcc, amber), (y_en, en + "  enable", blue), (y_ow, ow + "  1-Wire", green), (y_gnd, "GND", grey)):
+        canvas.create_text(right-8, y, text=pin, anchor="e", fill=color, font=bold)
+        dot(right, y, color)
+    for y, pin, color in ((y_en, "Enable", blue), (y_ow, "1-Wire data", green), (y_bp, "VBAT+", amber), (y_gnd, "VBAT−", grey)):
+        canvas.create_text(pack_l+10, y, text=pin, anchor="w", fill=color, font=bold)
+        dot(pack_l, y, color)
+    x_pu1, x_pu2, x_sr = w*.38, w*.46, w*.64
+    canvas.create_line(right, y_vcc, x_pu2, y_vcc, fill=amber, width=2)
+    for x, y, color in ((x_pu1, y_en, blue), (x_pu2, y_ow, green)):
+        canvas.create_line(x, y_vcc, x, y, fill=color, width=2)
+        mid = (y_vcc+y_en)/2 if y == y_en else (y_en+y_ow)/2
+        res(x, mid, "4.7 kΩ", vertical=True, color=color, side="left" if y == y_en else "right")
+        dot(x, y_vcc, amber)
+        dot(x, y, color)
+        canvas.create_line(right, y, pack_l, y, fill=color, width=2)
+        res(x_sr, y, "120 Ω", color=color)
+    canvas.create_line(right, y_gnd, pack_l, y_gnd, fill=grey, width=2)
+    x_ld = w*.72
+    canvas.create_line(x_ld, y_bp, pack_l, y_bp, fill=amber, width=2, dash=(4, 3))
+    canvas.create_line(x_ld, y_bp, x_ld, y_gnd, fill=amber, width=2, dash=(4, 3))
+    res(x_ld, (y_bp+y_gnd)/2, "", vertical=True, color=amber)
+    dot(x_ld, y_gnd, grey)
+    canvas.create_text(x_ld-14, y_bp-8, text="optional 1 kΩ wake-up load", anchor="e", fill=amber, font=font)
+    canvas.create_text(w*.53, 296, text="Signal names only: confirm the pad positions on your own pack before connecting.",
+                       fill=grey, font=font)
+
+
 class USBHelp:
     def _tab_drivers(self, nb):
         self.help_nb = nb
@@ -239,10 +317,16 @@ class USBHelp:
 
     def render_wire(self,event=None):
         name = self.wire_pick.get()
-        draw(self.canvas_wire,name)
+        makita = name in MAKITA_PINS
+        height = 310 if makita else 205
+        if int(self.canvas_wire.cget("height")) != height:
+            self.canvas_wire.configure(height=height)
+        (draw_makita if makita else draw)(self.canvas_wire,name)
         box = self.wire_note
         box.configure(state="normal")
         box.delete("1.0","end")
         box.insert("end",WIRING[name][-1]+"\n\n")
+        if makita:
+            box.insert("end",MAKITA_NOTES.format(vcc=MAKITA_PINS[name][1])+"\n\n")
         box.insert("end","Signal map only. Confirm the exact connector orientation, ground, voltage and circuit before wiring. Leave pack power and adapter power pins disconnected from each other. Disconnect the pack before flashing. USB serial chips alone cannot read a battery.","warn")
         box.configure(state="disabled")
