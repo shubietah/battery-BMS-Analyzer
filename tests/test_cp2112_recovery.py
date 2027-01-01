@@ -336,5 +336,73 @@ class Profiles(unittest.TestCase):
             self.assertEqual(rc.load_profiles(path), [])
 
 
+class Page(unittest.TestCase):
+    """Window page with the mock transport (needs Tk and a display)."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import tkinter as tk
+            cls.root = tk.Tk()
+        except Exception as exc:   # no Tk or no display
+            raise unittest.SkipTest(str(exc))
+        import os
+        os.environ.setdefault("FWSTUDIO_BMS_FAKE", "1")
+        import bms_app
+        cls.app = bms_app.App(cls.root)
+        cls.root.update()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.root.destroy()
+
+    def pump(self, until, limit=200):
+        for _ in range(limit):
+            self.root.update()
+            if until():
+                return
+            import time
+            time.sleep(0.01)
+        self.fail("timed out")
+
+    def test_page_reachable_scan_validate_and_blocked_console(self):
+        page = self.app.adapter_recovery
+        self.app.go(page)
+        self.assertIs(self.app.nav.current_page(), page)
+        hid = FakeHid()
+        page._hid = hid
+        page.scan()
+        self.assertEqual(len(page.devices.get_children()), 1)
+        self.assertEqual(hid.sent, [])
+        page.inspect()                                   # nothing selected -> refused, nothing sent
+        self.assertEqual(hid.sent, [])
+        page.devices.selection_set("0")
+        self.root.update()
+        page.inspect()
+        self.pump(lambda: page.last is not None and not page.busy)
+        self.assertIn("Validated CP2112 89C4:001D", page.state.cget("text"))
+        page.c_action.set("out")
+        page.c_id.set("20")
+        page.c_payload.set("00")
+        page.console()
+        self.pump(lambda: not page.busy)
+        self.assertIn("Refused", page.out.get("1.0", "end"))
+        self.assertEqual(otp_writes(hid), [])
+
+    def test_refused_while_adapter_connected(self):
+        page = self.app.adapter_recovery
+        page._hid = FakeHid()
+        page.scan()
+        page.devices.selection_set("0")
+        self.root.update()
+        self.app.connect()
+        try:
+            page.inspect()
+            self.root.update()
+            self.assertIn("Disconnect the adapter", page.out.get("1.0", "end"))
+        finally:
+            self.app.disconnect()
+
+
 if __name__ == "__main__":
     unittest.main()
