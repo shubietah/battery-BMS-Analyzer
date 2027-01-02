@@ -1,0 +1,49 @@
+{
+  "recipes": {
+    "test": {
+      "description": "Desktop suite in simulation, firmware host tests and firmware API tests. Needs python3-tk, xvfb and gcc",
+      "cache": true,
+      "steps": [
+        {
+          "name": "venv",
+          "argv": [
+            "python3",
+            "-m",
+            "venv",
+            "/work/.venv"
+          ],
+          "timeout": 300
+        },
+        {
+          "name": "install Node 22 and Pillow",
+          "argv": [
+            "bash",
+            "-c",
+            "pip install -q nodejs-wheel==22.20.0 Pillow==10.4.0 && node -v"
+          ],
+          "timeout": 900,
+          "network": true
+        },
+        {
+          "name": "desktop suite",
+          "argv": [
+            "bash",
+            "-c",
+            "FWSTUDIO_BMS_FAKE=1 xvfb-run -a python3 -m unittest discover -s tests"
+          ],
+          "timeout": 1800
+        },
+        {
+          "name": "firmware API",
+          "argv": [
+            "bash",
+            "-c",
+            "node --test test/api.test.mjs"
+          ],
+          "timeout": 600,
+          "cwd": "cloud/firmware-api"
+        }
+      ]
+    }
+  }
+}
